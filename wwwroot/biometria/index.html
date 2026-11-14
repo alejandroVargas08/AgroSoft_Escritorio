@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Verificación AgroSoft</title>
+<style>
+*{box-sizing:border-box;font-family:"Segoe UI",sans-serif}
+body{margin:0;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#F7F9F6;color:#16301F}
+h1{font-size:22px;margin:0 0 4px}
+p{margin:0;color:#5F6F64;font-size:14px;text-align:center}
+#visor{width:400px;height:300px;margin:18px 0;border-radius:18px;overflow:hidden;background:#1F5B34;display:flex;align-items:center;justify-content:center;color:#fff;font-size:15px;text-align:center}
+#visor canvas{width:100%;height:100%;display:block}
+#barra{width:400px;height:8px;border-radius:8px;background:#DDE6DF;overflow:hidden}
+#progreso{width:0;height:100%;background:#2C7A40;transition:width .15s}
+#estado{margin-top:12px;min-height:20px}
+#camaras{margin-top:10px;width:400px;height:34px;border:1px solid #DDE6DF;border-radius:10px;background:#fff;color:#16301F;font-size:13px;padding:0 8px;display:none}
+#acciones{display:flex;gap:12px;margin-top:16px}
+button{width:160px;height:42px;border:1px solid #DDE6DF;border-radius:12px;background:#fff;font-size:14px;font-weight:600;color:#16301F;cursor:pointer}
+#comenzar{background:#2C7A40;border-color:#2C7A40;color:#fff}
+button:disabled,select:disabled{opacity:.55;cursor:default}
+</style>
+</head>
+<body>
+<h1 id="titulo"></h1>
+<p id="ayuda"></p>
+<div id="visor">Abriendo cámara...</div>
+<div id="barra"><div id="progreso"></div></div>
+<p id="estado"></p>
+<select id="camaras"></select>
+<div id="acciones">
+<button id="comenzar" disabled>Comenzar</button>
+<button id="cancelar">Cancelar</button>
+</div>
+<script>
+const parametros = new URLSearchParams(location.search);
+const modo = parametros.get("modo");
+const accion = parametros.get("accion");
+const referencia = accion === "referencia";
+const registro = accion === "registro" || referencia;
+const MUESTRAS = registro ? 40 : 5;
+const INTERVALO_MS = registro ? 200 : 350;
+const RECORTE = 0.75;
+const TAMANO = 224;
+const CALIDAD = 0.9;
+const EXCLUIR = ["smart", "virtual", "obs", "manycam", "snap", "droidcam", "iriun", "epoccam"];
+const CLAVE_CAMARA = "agrosoft_camara";
+
+const visor = document.getElementById("visor");
+const estado = document.getElementById("estado");
+const progreso = document.getElementById("progreso");
+const selector = document.getElementById("camaras");
+const comenzar = document.getElementById("comenzar");
+let terminado = false;
+let capturando = false;
+let camara = null;
+
+const enviar = m => window.chrome.webview.postMessage(m);
+
+function terminar(mensaje) {
+  if (terminado) return;
+  terminado = true;
+  if (camara) camara.getTracks().forEach(t => t.stop());
+  enviar(mensaje);
+}
+
+function leerGuardada() {
+  try { return localStorage.getItem(CLAVE_CAMARA); } catch (e) { return null; }
+}
+
+function guardar(id) {
+  try { localStorage.setItem(CLAVE_CAMARA, id); } catch (e) {}
+}
+
+function explicarError(e) {
+  if (e.name === "NotReadableError" || e.name === "TrackStartError") {
+    return "Otro programa está usando esa cámara (por ejemplo SmartConnect). Ciérralo e intenta de nuevo.";
+  }
+  if (e.name === "NotAllowedError") {
+    return "Windows bloqueó la cámara. Actívala en Configuración > Privacidad > Cámara.";
+  }
+  if (e.name === "NotFoundError" || e.name === "OverconstrainedError") {
+    return "No se encontró esa cámara.";
+  }
+  return "No se pudo abrir la cámara (" + e.name + ").";
+}
+
+async function abrirCamara(video, id) {
+  if (camara) camara.getTracks().forEach(t => t.stop());
+  const restricciones = { width: 640, height: 480 };
+  if (id) restricciones.deviceId = { exact: id };
+  camara = await navigator.mediaDevices.getUserMedia({ video: restricciones, audio: false });
+  video.srcObject = camara;
+  await video.play();
+}
+
+async function prepararCamara(video) {
+  const guardada = leerGuardada();
+  try {
+    await abrirCamara(video, guardada);
+  } catch (e) {
+    await abrirCamara(video, null);
+  }
+
+  const camaras = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === "videoinput");
+  const actual = camara.getVideoTracks()[0].getSettings().deviceId;
+  const esVirtual = c => EXCLUIR.some(p => c.label.toLowerCase().includes(p));
+  const elegida = camaras.find(c => c.deviceId === guardada) || camaras.find(c => !esVirtual(c));
+
+  if (elegida && elegida.deviceId !== actual) {
+    try {
+      await abrirCamara(video, elegida.deviceId);
+    } catch (e) {
+      estado.textContent = explicarError(e);
+      await abrirCamara(video, actual);
+    }
+  }
+
+  const enUso = camara.getVideoTracks()[0].getSettings().deviceId;
+  selector.replaceChildren(...camaras.map((c, i) => new Option(c.label || "Cámara " + (i + 1), c.deviceId, false, c.deviceId === enUso)));
+  selector.style.display = camaras.length > 1 ? "block" : "none";
+  selector.onchange = async () => {
+    const anterior = camara ? camara.getVideoTracks()[0].getSettings().deviceId : null;
+    try {
+      await abrirCamara(video, selector.value);
+      guardar(selector.value);
+      estado.textContent = "Revisa que se vea tu cara y presiona Comenzar";
+    } catch (e) {
+      estado.textContent = explicarError(e);
+      try {
+        await abrirCamara(video, anterior);
+        selector.value = anterior;
+      } catch (_) {}
+    }
+  };
+}
+
+async function iniciarRostro() {
+  const video = document.createElement("video");
+  video.muted = true;
+  video.playsInline = true;
+  await prepararCamara(video);
+
+  const vista = document.createElement("canvas");
+  vista.width = 400;
+  vista.height = 300;
+  const vc = vista.getContext("2d");
+  visor.replaceChildren(vista);
+
+  const lienzo = document.createElement("canvas");
+  lienzo.width = TAMANO;
+  lienzo.height = TAMANO;
+  const lc = lienzo.getContext("2d");
+
+  const fotos = [];
+  let ultimo = 0;
+
+  const tomarFoto = () => {
+    const lado = Math.min(video.videoWidth, video.videoHeight) * RECORTE;
+    lc.save();
+    lc.translate(TAMANO, 0);
+    lc.scale(-1, 1);
+    lc.drawImage(video, (video.videoWidth - lado) / 2, (video.videoHeight - lado) / 2, lado, lado, 0, 0, TAMANO, TAMANO);
+    lc.restore();
+    return lienzo.toDataURL("image/jpeg", CALIDAD).split(",")[1];
+  };
+
+  const dibujar = () => {
+    vc.save();
+    vc.translate(vista.width, 0);
+    vc.scale(-1, 1);
+    vc.drawImage(video, 0, 0, vista.width, vista.height);
+    vc.restore();
+    const lado = vista.height * RECORTE;
+    vc.strokeStyle = capturando ? "#4ADE80" : "rgba(255,255,255,.85)";
+    vc.lineWidth = 3;
+    vc.strokeRect((vista.width - lado) / 2, (vista.height - lado) / 2, lado, lado);
+  };
+
+  const ciclo = () => {
+    if (terminado) return;
+    if (video.readyState >= 2 && video.videoWidth) {
+      dibujar();
+      const ahora = performance.now();
+      if (capturando && ahora - ultimo >= INTERVALO_MS) {
+        ultimo = ahora;
+        fotos.push(tomarFoto());
+        progreso.style.width = Math.min(100, fotos.length / MUESTRAS * 100) + "%";
+        if (fotos.length >= MUESTRAS) {
+          terminar({ tipo: "capturado", fotos });
+          return;
+        }
+      }
+    }
+    requestAnimationFrame(ciclo);
+  };
+  ciclo();
+}
+
+async function principal() {
+  if (modo !== "rostro") {
+    terminar({ tipo: "error", mensaje: "Este método estará disponible pronto." });
+    return;
+  }
+  const textos = {
+    login: ["Iniciar sesión con rostro", "Pon tu cara dentro del recuadro y mira de frente."],
+    registro: ["Registrar rostro", "Pon tu cara dentro del recuadro. Durante la captura mueve la cabeza despacio a los lados."],
+    referencia: ["Cara de referencia", "Pide a una persona que NO sea usuario de AgroSoft que ponga su cara en el recuadro y mueva la cabeza despacio."]
+  };
+  const [titulo, ayuda] = textos[referencia ? "referencia" : registro ? "registro" : "login"];
+  document.getElementById("titulo").textContent = titulo;
+  document.getElementById("ayuda").textContent = ayuda;
+  try {
+    await iniciarRostro();
+    if (!estado.textContent) estado.textContent = "Revisa que se vea tu cara y presiona Comenzar";
+    comenzar.disabled = false;
+  } catch (e) {
+    terminar({ tipo: "error", mensaje: explicarError(e) });
+  }
+}
+
+comenzar.onclick = () => {
+  if (capturando) return;
+  capturando = true;
+  comenzar.disabled = true;
+  selector.disabled = true;
+  estado.textContent = registro ? "Capturando fotos, mueve la cabeza despacio..." : "Capturando...";
+};
+
+document.getElementById("cancelar").onclick = () => terminar({ tipo: "cancelar" });
+principal();
+</script>
+</body>
+</html>

@@ -63,6 +63,7 @@ namespace Trabajo_Janier
             formularios["Dashboard"] = dashboard;
             formularios["Alertas"] = alertasForm;
             formularios["Conexiones"] = CrearVista("Conexiones", "Conexiones activas y servicios");
+            formularios["Perfil"] = new PerfilForm();
             alertaService.OnAlerta += AlertaRecibida;
 
             AbrirFormulario(formularios["Dashboard"]);
@@ -108,9 +109,11 @@ namespace Trabajo_Janier
                 Margin = new Padding(0)
             };
             layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+            layout.RowCount = 5;
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 90F));
             layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 1F));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 53F));
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 50F));
 
             var panelMarca = CrearPanelMarca();
@@ -167,10 +170,23 @@ namespace Trabajo_Janier
             botonCerrarSesion = botonCerrar;
             toolTipMenu.SetToolTip(botonCerrar, "Cerrar sesión");
 
+                        var botonPerfil = CrearBotonMenu("Perfil", "Perfil");
+            botonPerfil.Dock = DockStyle.Fill;
+            botonesMenu.Add(botonPerfil);
+            var contenedorPerfil = new Panel
+            {
+                Dock = DockStyle.Fill,
+                BackColor = Tema.Blanco,
+                Padding = new Padding(12, 4, 12, 4),
+                Margin = new Padding(0)
+            };
+            contenedorPerfil.Controls.Add(botonPerfil);
+
             layout.Controls.Add(panelMarca, 0, 0);
             layout.Controls.Add(menu, 0, 1);
             layout.Controls.Add(separador, 0, 2);
-            layout.Controls.Add(botonCerrar, 0, 3);
+            layout.Controls.Add(contenedorPerfil, 0, 3);
+            layout.Controls.Add(botonCerrar, 0, 4);
             panelSidebar.Controls.Add(layout);
 
             return panelSidebar;
@@ -620,6 +636,7 @@ namespace Trabajo_Janier
                 "Dashboard" => "\uE80F",
                 "Alertas" => "\uE7BA",
                 "Conexiones" => "\uE701",
+                "Perfil" => "\uE77B",
                 _ => string.Empty
             };
             using var pincel = new SolidBrush(boton.ForeColor);
