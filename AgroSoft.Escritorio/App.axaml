@@ -1,0 +1,86 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="AgroSoft.Escritorio.App"
+             RequestedThemeVariant="Light">
+
+    <Application.Resources>
+        <SolidColorBrush x:Key="VerdeOscuro" Color="#0F4D2A"/>
+        <SolidColorBrush x:Key="VerdeHover" Color="#166534"/>
+        <SolidColorBrush x:Key="VerdeSuave" Color="#EBF5EE"/>
+        <SolidColorBrush x:Key="VerdeBienvenida" Color="#0F3822"/>
+        <SolidColorBrush x:Key="FondoGeneral" Color="#F8FAF9"/>
+        <SolidColorBrush x:Key="FondoCampo" Color="#F1F5F3"/>
+        <SolidColorBrush x:Key="BordeCampo" Color="#D1D5DB"/>
+        <SolidColorBrush x:Key="BordeSuave" Color="#E2E8F0"/>
+        <SolidColorBrush x:Key="TextoOscuro" Color="#1C2826"/>
+        <SolidColorBrush x:Key="TextoMuted" Color="#6B7280"/>
+        <SolidColorBrush x:Key="Rojo" Color="#B91C1C"/>
+    </Application.Resources>
+
+    <Application.Styles>
+        <FluentTheme />
+
+        <Style Selector="TextBlock.etiqueta">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="#4A5568"/>
+            <Setter Property="Margin" Value="0,0,0,4"/>
+        </Style>
+
+        <Style Selector="TextBox.campo">
+            <Setter Property="Height" Value="44"/>
+            <Setter Property="Padding" Value="12,0"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="Background" Value="{StaticResource FondoCampo}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BordeCampo}"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+
+        <Style Selector="Button.primario">
+            <Setter Property="Background" Value="{StaticResource VerdeOscuro}"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Height" Value="46"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Button.primario:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{StaticResource VerdeHover}"/>
+            <Setter Property="Foreground" Value="White"/>
+        </Style>
+        <Style Selector="Button.primario:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#9CA3AF"/>
+            <Setter Property="Foreground" Value="White"/>
+        </Style>
+
+        <Style Selector="Button.secundario">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="Foreground" Value="{StaticResource TextoOscuro}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BordeCampo}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Height" Value="40"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+
+        <Style Selector="Button.menu">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{StaticResource TextoOscuro}"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="Padding" Value="14,11"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+        <Style Selector="Button.menu:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{StaticResource VerdeSuave}"/>
+            <Setter Property="Foreground" Value="{StaticResource VerdeOscuro}"/>
+        </Style>
+        <Style Selector="Button.menu.activo">
+            <Setter Property="Background" Value="{StaticResource VerdeSuave}"/>
+            <Setter Property="Foreground" Value="{StaticResource VerdeOscuro}"/>
+        </Style>
+    </Application.Styles>
+</Application>

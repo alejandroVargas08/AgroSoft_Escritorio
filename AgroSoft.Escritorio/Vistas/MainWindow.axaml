@@ -1,0 +1,37 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="AgroSoft.Escritorio.Vistas.MainWindow"
+        Title="Agrosoft SENA"
+        Width="1200" Height="750"
+        MinWidth="1000" MinHeight="650"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource FondoGeneral}">
+
+    <Grid ColumnDefinitions="240,*">
+        <Border Grid.Column="0" Background="White" BorderBrush="{StaticResource BordeSuave}" BorderThickness="0,0,1,0">
+            <DockPanel Margin="14,22">
+                <StackPanel DockPanel.Dock="Top" Margin="8,0,0,26" Spacing="2">
+                    <TextBlock Text="Agrosoft SENA" FontSize="18" FontWeight="Bold" Foreground="{StaticResource VerdeOscuro}"/>
+                    <TextBlock x:Name="LblUsuario" FontSize="12" Foreground="{StaticResource TextoMuted}" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+
+                <Button DockPanel.Dock="Bottom" Classes="menu" Content="Cerrar sesión" Foreground="{StaticResource Rojo}" Click="CerrarSesion_Click"/>
+
+                <StackPanel x:Name="PanelMenu" Spacing="4">
+                    <Button Classes="menu" Tag="Dashboard" Content="Dashboard" Click="Menu_Click"/>
+                    <Button Classes="menu" Tag="Alertas" Content="Alertas" Click="Menu_Click"/>
+                    <Button Classes="menu" Tag="Conexiones" Content="Conexiones" Click="Menu_Click"/>
+                    <Button Classes="menu" Tag="Drones" Content="Drones" Click="Menu_Click"/>
+                    <Button Classes="menu" Tag="AgroBot" Content="AgroBot" Click="Menu_Click"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <DockPanel Grid.Column="1">
+            <Border DockPanel.Dock="Top" Background="White" BorderBrush="{StaticResource BordeSuave}" BorderThickness="0,0,0,1" Padding="28,16">
+                <TextBlock x:Name="LblTitulo" FontSize="20" FontWeight="Bold" Foreground="{StaticResource TextoOscuro}"/>
+            </Border>
+            <ContentControl x:Name="Contenido" Margin="28,24"/>
+        </DockPanel>
+    </Grid>
+</Window>
