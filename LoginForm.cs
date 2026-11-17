@@ -1,425 +1,215 @@
-using System;
-using System.Drawing;
-using System.Drawing.Drawing2D;
-using System.Windows.Forms;
-
 namespace Trabajo_Janier
 {
     public class LoginForm : Form
     {
-        private static readonly Color Fondo = Tema.FondoGeneral;
-        private static readonly Color FondoCampo = Tema.FondoCampo;
-        private static readonly Color BordeCampo = Tema.BordeCampo;
-        private static readonly Color Texto = Tema.TextoOscuro;
-        private static readonly Color TextoSubtitulo = Tema.TextoMuted;
-        private static readonly Color TextoPlaceholder = Tema.TextoPlaceholder;
-        private static readonly Color VerdeInstitucional = Tema.VerdeOscuro;
-        private static readonly Color VerdeOscuro = Tema.VerdeBienvenida;
-        private static readonly Color VerdeAccion = Tema.VerdeOscuro;
-        private static readonly Color VerdeHover = Tema.VerdeHover;
+        private static readonly Color Fondo = Color.FromArgb(247, 249, 246);
+        private static readonly Color Texto = Color.FromArgb(22, 48, 31);
+        private static readonly Color Gris = Color.FromArgb(95, 111, 100);
+        private static readonly Color Linea = Color.FromArgb(221, 230, 223);
+        private static readonly Color Verde = Color.FromArgb(44, 122, 64);
+        private static readonly Color VerdeHover = Color.FromArgb(34, 104, 54);
 
-        private const string PlaceholderUsuario = "Usuario o correo";
-        private const string PlaceholderPassword = "Contraseña";
+        private const int MargenX = 87;
+        private const int AnchoContenido = 387;
+        private const int FotosReferenciaRecomendadas = 120;
 
-        private readonly TextBox txtUsuario;
-        private readonly TextBox txtPassword;
+        private readonly CampoRedondeado campoCorreo;
+        private readonly CampoRedondeado campoPassword;
         private readonly Label lblError;
-        private readonly Panel panelCampoUsuario;
-        private readonly Panel panelCampoPassword;
-        private readonly Panel panelBienvenida;
+        private readonly BotonRedondeado btnIngresar;
+        private readonly BotonRedondeado btnRostro;
+        private readonly BotonRedondeado btnPostura;
+        private readonly BotonRedondeado btnVoz;
         private bool arrastrando;
         private Point desplazamientoArrastre;
 
         public LoginForm()
         {
-            Text = "Agrosoft SENA | Iniciar sesión";
-            ClientSize = new Size(850, 500);
+            Text = "AgroSoft | Iniciar sesión";
+            ClientSize = new Size(1152, 640);
             StartPosition = FormStartPosition.CenterScreen;
             FormBorderStyle = FormBorderStyle.None;
             MaximizeBox = false;
-            MinimizeBox = false;
             ShowIcon = false;
             BackColor = Fondo;
             DoubleBuffered = true;
-            KeyPreview = true;
 
-            txtUsuario = CrearCampo(PlaceholderUsuario);
-            txtPassword = CrearCampo(PlaceholderPassword);
+            campoCorreo = new CampoRedondeado(Icono.Correo, "usuario@sena.edu.co", false);
+            campoPassword = new CampoRedondeado(Icono.Candado, "Contraseña", true);
             lblError = new Label();
-            panelCampoUsuario = CrearContenedorCampo(txtUsuario);
-            panelCampoPassword = CrearContenedorCampo(txtPassword);
-            panelBienvenida = new Panel
+            btnIngresar = new BotonRedondeado
             {
-                Dock = DockStyle.Fill,
-                BackColor = VerdeOscuro,
-                Padding = new Padding(46, 80, 34, 36)
+                Text = "Iniciar Sesión",
+                ColorFondo = Verde,
+                ColorHover = VerdeHover,
+                ColorTexto = Color.White,
+                Font = new Font("Segoe UI Semibold", 12F),
+                Radio = 18
             };
+            btnRostro = CrearBotonBiometrico("Rostro", Icono.Rostro);
+            btnPostura = CrearBotonBiometrico("Postura", Icono.Postura);
+            btnVoz = CrearBotonBiometrico("Voz", Icono.Microfono);
 
             ConstruirInterfaz();
-            ConfigurarPlaceholders();
-            HabilitarArrastre(this);
-            HabilitarArrastre(Controls[0]);
+        }
+
+        private static BotonRedondeado CrearBotonBiometrico(string texto, Icono icono)
+        {
+            return new BotonRedondeado
+            {
+                Text = texto,
+                IconoBoton = icono,
+                ColorFondo = Color.White,
+                ColorHover = Color.FromArgb(235, 245, 238),
+                ColorBorde = Color.FromArgb(221, 230, 223),
+                ColorTexto = Color.FromArgb(22, 48, 31),
+                Font = new Font("Segoe UI Semibold", 10.5F),
+                Radio = 14
+            };
         }
 
         private void ConstruirInterfaz()
         {
-            var split = new TableLayoutPanel
-            {
-                Dock = DockStyle.Fill,
-                ColumnCount = 2,
-                RowCount = 1,
-                BackColor = Fondo,
-                Margin = new Padding(0),
-                Padding = new Padding(0)
-            };
-            split.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 55F));
-            split.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 45F));
-            split.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            var izquierdo = new PanelMarca { Location = Point.Empty, Size = new Size(590, 640) };
 
-            var panelLogin = new Panel
-            {
-                Dock = DockStyle.Fill,
-                BackColor = Fondo,
-                Padding = new Padding(42, 38, 42, 28)
-            };
+            var derecho = new PanelDoble { Location = new Point(590, 0), Size = new Size(562, 640), BackColor = Fondo };
+            derecho.Paint += PintarPanelDerecho;
 
-            var layoutLogin = new TableLayoutPanel
-            {
-                Dock = DockStyle.Fill,
-                ColumnCount = 1,
-                RowCount = 11,
-                BackColor = Fondo,
-                Margin = new Padding(0)
-            };
-            layoutLogin.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-            layoutLogin.RowStyles.Add(new RowStyle(SizeType.Absolute, 26F));
-            layoutLogin.RowStyles.Add(new RowStyle(SizeType.Absolute, 50F));
-            layoutLogin.RowStyles.Add(new RowStyle(SizeType.Absolute, 42F));
-            layoutLogin.RowStyles.Add(new RowStyle(SizeType.Absolute, 28F));
-            layoutLogin.RowStyles.Add(new RowStyle(SizeType.Absolute, 50F));
-            layoutLogin.RowStyles.Add(new RowStyle(SizeType.Absolute, 16F));
-            layoutLogin.RowStyles.Add(new RowStyle(SizeType.Absolute, 28F));
-            layoutLogin.RowStyles.Add(new RowStyle(SizeType.Absolute, 50F));
-            layoutLogin.RowStyles.Add(new RowStyle(SizeType.Absolute, 34F));
-            layoutLogin.RowStyles.Add(new RowStyle(SizeType.Absolute, 28F));
-            layoutLogin.RowStyles.Add(new RowStyle(SizeType.Absolute, 52F));
+            var titulo = CrearLabel("Bienvenido", new Font("Segoe UI", 21F, FontStyle.Bold), Texto, new Rectangle(MargenX - 4, 20, AnchoContenido, 46));
+            var subtitulo = CrearLabel("Inicia sesión en tu cuenta", new Font("Segoe UI", 11F), Gris, new Rectangle(MargenX - 2, 66, AnchoContenido, 26));
+            var etiquetaCorreo = CrearLabel("Correo electrónico", new Font("Segoe UI Semibold", 10.5F), Texto, new Rectangle(MargenX - 2, 115, AnchoContenido, 24));
+            var etiquetaPassword = CrearLabel("Contraseña", new Font("Segoe UI Semibold", 10.5F), Texto, new Rectangle(MargenX - 2, 208, AnchoContenido, 24));
 
-            var marca = new Label
-            {
-                Dock = DockStyle.Fill,
-                Text = "AGROSOFT SENA",
-                ForeColor = VerdeInstitucional,
-                Font = new Font("Segoe UI", 9F, FontStyle.Bold),
-                TextAlign = ContentAlignment.MiddleLeft
-            };
-            var titulo = new Label
-            {
-                Dock = DockStyle.Fill,
-                Text = "Iniciar Sesión",
-                ForeColor = Texto,
-                Font = new Font("Segoe UI", 25F, FontStyle.Bold),
-                TextAlign = ContentAlignment.MiddleLeft
-            };
-            var subtitulo = new Label
-            {
-                Dock = DockStyle.Fill,
-                Text = "Usa tus credenciales de Agrosoft SENA",
-                ForeColor = TextoSubtitulo,
-                Font = new Font("Segoe UI", 10F),
-                TextAlign = ContentAlignment.TopLeft
-            };
-            var etiquetaUsuario = CrearEtiquetaCampo("USUARIO O CORREO");
-            var etiquetaPassword = CrearEtiquetaCampo("CONTRASEÑA");
+            campoCorreo.SetBounds(MargenX, 144, AnchoContenido, 46);
+            campoPassword.SetBounds(MargenX, 235, AnchoContenido, 46);
 
-            var btnOlvido = new LinkLabel
+            var lnkOlvido = new LinkLabel
             {
-                Dock = DockStyle.Fill,
                 Text = "¿Olvidaste tu contraseña?",
-                BackColor = Fondo,
-                LinkColor = Tema.VerdeHover,
-                ActiveLinkColor = Tema.VerdeOscuro,
-                VisitedLinkColor = Tema.VerdeHover,
-                LinkBehavior = LinkBehavior.HoverUnderline,
-                Font = new Font("Segoe UI", 9F),
+                Bounds = new Rectangle(MargenX, 298, AnchoContenido, 26),
                 TextAlign = ContentAlignment.MiddleRight,
-                Padding = new Padding(0)
+                Font = new Font("Segoe UI", 10.5F),
+                LinkColor = Verde,
+                ActiveLinkColor = VerdeHover,
+                VisitedLinkColor = Verde,
+                LinkBehavior = LinkBehavior.HoverUnderline
             };
-            btnOlvido.LinkClicked += (_, _) => MessageBox.Show(
-                this,
+            lnkOlvido.LinkClicked += (_, _) => MessageBox.Show(this,
                 "Comunícate con el administrador del sistema para restablecer tu contraseña.",
-                "Recuperación de acceso",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Information);
+                "Recuperación de acceso", MessageBoxButtons.OK, MessageBoxIcon.Information);
 
-            lblError.Dock = DockStyle.Fill;
+            btnIngresar.SetBounds(MargenX, 342, AnchoContenido, 52);
+            btnIngresar.Click += async (_, _) => await IngresarConPassword();
+
+            lblError.Bounds = new Rectangle(MargenX, 397, AnchoContenido, 32);
             lblError.ForeColor = Tema.Rojo;
-            lblError.Font = new Font("Segoe UI", 9F);
-            lblError.TextAlign = ContentAlignment.MiddleLeft;
+            lblError.Font = new Font("Segoe UI", 8.5F);
+            lblError.TextAlign = ContentAlignment.MiddleCenter;
             lblError.Visible = false;
 
-            var btnIngresar = new Button
+            const int separacion = 12;
+            int anchoBoton = (AnchoContenido - separacion * 2) / 3;
+            btnRostro.SetBounds(MargenX, 452, anchoBoton, 46);
+            btnPostura.SetBounds(MargenX + anchoBoton + separacion, 452, anchoBoton, 46);
+            btnVoz.SetBounds(MargenX + (anchoBoton + separacion) * 2, 452, anchoBoton, 46);
+            btnRostro.Click += async (_, _) => await IngresarBiometrico(ModoBiometrico.Rostro);
+            btnPostura.Click += async (_, _) => await IngresarBiometrico(ModoBiometrico.Postura);
+            btnVoz.Click += async (_, _) => await IngresarBiometrico(ModoBiometrico.Voz);
+
+            const string textoRegistro = "¿No tienes cuenta? Regístrate aquí";
+            const string enlaceRegistro = "Regístrate aquí";
+            var lnkRegistro = new LinkLabel
             {
-                Dock = DockStyle.Fill,
-                Text = "INICIAR SESIÓN",
-                FlatStyle = FlatStyle.Flat,
-                BackColor = VerdeAccion,
-                ForeColor = Color.White,
-                Font = new Font("Segoe UI", 10F, FontStyle.Bold),
-                Cursor = Cursors.Hand,
-                UseVisualStyleBackColor = false
+                Text = textoRegistro,
+                Bounds = new Rectangle(MargenX, 520, AnchoContenido, 28),
+                TextAlign = ContentAlignment.MiddleCenter,
+                Font = new Font("Segoe UI", 11F),
+                ForeColor = Gris,
+                LinkColor = Verde,
+                ActiveLinkColor = VerdeHover,
+                VisitedLinkColor = Verde,
+                LinkBehavior = LinkBehavior.HoverUnderline,
+                LinkArea = new LinkArea(textoRegistro.IndexOf(enlaceRegistro, StringComparison.Ordinal), enlaceRegistro.Length)
             };
-            btnIngresar.FlatAppearance.BorderSize = 0;
-            btnIngresar.FlatAppearance.MouseDownBackColor = VerdeAccion;
-            btnIngresar.MouseEnter += (_, _) => btnIngresar.BackColor = VerdeHover;
-            btnIngresar.MouseLeave += (_, _) => btnIngresar.BackColor = VerdeAccion;
-            btnIngresar.Click += BtnIngresar_Click;
+            lnkRegistro.LinkClicked += (_, _) => AbrirRegistro();
 
-            layoutLogin.Controls.Add(marca, 0, 0);
-            layoutLogin.Controls.Add(titulo, 0, 1);
-            layoutLogin.Controls.Add(subtitulo, 0, 2);
-            layoutLogin.Controls.Add(etiquetaUsuario, 0, 3);
-            layoutLogin.Controls.Add(panelCampoUsuario, 0, 4);
-            layoutLogin.Controls.Add(etiquetaPassword, 0, 6);
-            layoutLogin.Controls.Add(panelCampoPassword, 0, 7);
-            layoutLogin.Controls.Add(btnOlvido, 0, 8);
-            layoutLogin.Controls.Add(lblError, 0, 9);
-            layoutLogin.Controls.Add(btnIngresar, 0, 10);
-            panelLogin.Controls.Add(layoutLogin);
+            var pie = CrearLabel("© 2024 AgroSoft — SENA Colombia. Todos los derechos reservados.",
+                new Font("Segoe UI", 9.5F), Gris, new Rectangle(0, 595, 562, 40));
+            pie.TextAlign = ContentAlignment.MiddleCenter;
 
-            var layoutBienvenida = new TableLayoutPanel
+            var cerrar = new Label
             {
-                Dock = DockStyle.Fill,
-                ColumnCount = 1,
-                RowCount = 5,
-                BackColor = VerdeOscuro,
-                Margin = new Padding(0)
+                Text = "✕",
+                Bounds = new Rectangle(522, 8, 32, 30),
+                TextAlign = ContentAlignment.MiddleCenter,
+                Font = new Font("Segoe UI", 11F),
+                ForeColor = Gris,
+                Cursor = Cursors.Hand
             };
-            layoutBienvenida.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-            layoutBienvenida.RowStyles.Add(new RowStyle(SizeType.Percent, 36F));
-            layoutBienvenida.RowStyles.Add(new RowStyle(SizeType.Absolute, 58F));
-            layoutBienvenida.RowStyles.Add(new RowStyle(SizeType.Absolute, 90F));
-            layoutBienvenida.RowStyles.Add(new RowStyle(SizeType.Absolute, 64F));
-            layoutBienvenida.RowStyles.Add(new RowStyle(SizeType.Percent, 64F));
+            cerrar.MouseEnter += (_, _) => cerrar.ForeColor = Tema.Rojo;
+            cerrar.MouseLeave += (_, _) => cerrar.ForeColor = Gris;
+            cerrar.Click += (_, _) => Close();
 
-            var tituloBienvenida = new Label
+            derecho.Controls.AddRange(new Control[]
             {
-                Dock = DockStyle.Fill,
-                Text = "¡Bienvenido!",
-                ForeColor = Color.White,
-                Font = new Font("Segoe UI", 25F, FontStyle.Bold),
-                TextAlign = ContentAlignment.BottomLeft
-            };
-            var descripcion = new Label
+                titulo, subtitulo, etiquetaCorreo, campoCorreo, etiquetaPassword, campoPassword, lnkOlvido,
+                btnIngresar, lblError, btnRostro, btnPostura, btnVoz, lnkRegistro, pie, cerrar
+            });
+
+            Controls.Add(izquierdo);
+            Controls.Add(derecho);
+
+            campoCorreo.Caja.TextChanged += (_, _) => lblError.Visible = false;
+            campoPassword.Caja.TextChanged += (_, _) => lblError.Visible = false;
+            campoCorreo.Caja.KeyDown += (_, e) =>
             {
-                Dock = DockStyle.Fill,
-                Text = "Sistema integral de gestión y monitoreo agrícola Agrosoft SENA.",
-                ForeColor = Tema.TextoSobreVerde,
-                Font = new Font("Segoe UI", 10.5F),
-                TextAlign = ContentAlignment.TopLeft,
-                Padding = new Padding(0, 10, 0, 0)
+                if (e.KeyCode == Keys.Enter)
+                {
+                    e.SuppressKeyPress = true;
+                    campoPassword.Caja.Focus();
+                }
             };
-            var btnSaberMas = new Button
+            campoPassword.Caja.KeyDown += async (_, e) =>
             {
-                Size = new Size(142, 42),
-                Anchor = AnchorStyles.Top | AnchorStyles.Left,
-                Text = "Saber más",
-                FlatStyle = FlatStyle.Flat,
-                BackColor = VerdeOscuro,
-                ForeColor = Color.White,
-                Font = new Font("Segoe UI", 9.5F, FontStyle.Bold),
-                Cursor = Cursors.Hand,
-                UseVisualStyleBackColor = false
+                if (e.KeyCode == Keys.Enter)
+                {
+                    e.SuppressKeyPress = true;
+                    await IngresarConPassword();
+                }
             };
-            btnSaberMas.FlatAppearance.BorderColor = Tema.Blanco;
-            btnSaberMas.FlatAppearance.BorderSize = 1;
-            btnSaberMas.FlatAppearance.MouseOverBackColor = Color.FromArgb(64, 255, 255, 255);
-            btnSaberMas.Click += (_, _) => MessageBox.Show(
-                this,
-                "Agrosoft SENA integra herramientas para consultar sensores, conexiones y datos de gestión agrícola.",
-                "Acerca de Agrosoft SENA",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Information);
 
-            layoutBienvenida.Controls.Add(tituloBienvenida, 0, 1);
-            layoutBienvenida.Controls.Add(descripcion, 0, 2);
-            layoutBienvenida.Controls.Add(btnSaberMas, 0, 3);
-            panelBienvenida.Controls.Add(layoutBienvenida);
-            panelBienvenida.Resize += (_, _) => ActualizarFormaBienvenida();
-
-            split.Controls.Add(panelLogin, 0, 0);
-            split.Controls.Add(panelBienvenida, 1, 0);
-            Controls.Add(split);
-            Controls.Add(CrearBotonCerrar());
-
-            HabilitarArrastre(panelLogin);
-            HabilitarArrastre(layoutLogin);
-            HabilitarArrastre(marca);
+            HabilitarArrastre(izquierdo);
+            HabilitarArrastre(derecho);
             HabilitarArrastre(titulo);
             HabilitarArrastre(subtitulo);
-            HabilitarArrastre(panelBienvenida);
-            HabilitarArrastre(layoutBienvenida);
-            HabilitarArrastre(tituloBienvenida);
-            HabilitarArrastre(descripcion);
-
-            AcceptButton = btnIngresar;
-            Shown += (_, _) => ActualizarFormaBienvenida();
         }
 
-        private static TextBox CrearCampo(string placeholder)
-        {
-            return new TextBox
-            {
-                Dock = DockStyle.Fill,
-                Text = placeholder,
-                BorderStyle = BorderStyle.None,
-                BackColor = FondoCampo,
-                ForeColor = TextoPlaceholder,
-                Font = new Font("Segoe UI", 10F),
-                UseSystemPasswordChar = false,
-                Margin = new Padding(0),
-                TabStop = true
-            };
-        }
-
-        private Panel CrearContenedorCampo(TextBox campo)
-        {
-            var contenedor = new Panel
-            {
-                Dock = DockStyle.Fill,
-                BackColor = FondoCampo,
-                Padding = new Padding(13, 13, 12, 8),
-                Margin = new Padding(0)
-            };
-            contenedor.Controls.Add(campo);
-            contenedor.Paint += (_, e) =>
-            {
-                var colorBorde = campo.Focused ? VerdeInstitucional : BordeCampo;
-                using var pen = new Pen(colorBorde);
-                e.Graphics.DrawRectangle(pen, 0, 0,
-                    Math.Max(0, contenedor.ClientSize.Width - 1),
-                    Math.Max(0, contenedor.ClientSize.Height - 1));
-            };
-            campo.Enter += (_, _) => contenedor.Invalidate();
-            campo.Leave += (_, _) => contenedor.Invalidate();
-            campo.TextChanged += (_, _) => lblError.Visible = false;
-            return contenedor;
-        }
-
-        private void ConfigurarPlaceholders()
-        {
-            txtUsuario.Enter += (_, _) => LimpiarPlaceholder(txtUsuario, PlaceholderUsuario, false);
-            txtUsuario.Leave += (_, _) => RestaurarPlaceholder(txtUsuario, PlaceholderUsuario, false);
-            txtPassword.Enter += (_, _) => LimpiarPlaceholder(txtPassword, PlaceholderPassword, true);
-            txtPassword.Leave += (_, _) => RestaurarPlaceholder(txtPassword, PlaceholderPassword, true);
-            txtPassword.TextChanged += (_, _) =>
-            {
-                txtPassword.UseSystemPasswordChar = txtPassword.Focused &&
-                    txtPassword.Text.Length > 0 && txtPassword.Text != PlaceholderPassword;
-            };
-
-            txtUsuario.KeyDown += (_, e) =>
-            {
-                if (e.KeyCode == Keys.Enter)
-                {
-                    txtPassword.Focus();
-                    e.Handled = true;
-                    e.SuppressKeyPress = true;
-                }
-            };
-            txtPassword.KeyDown += (_, e) =>
-            {
-                if (e.KeyCode == Keys.Enter)
-                {
-                    BtnIngresar_Click(this, EventArgs.Empty);
-                    e.Handled = true;
-                    e.SuppressKeyPress = true;
-                }
-            };
-        }
-
-        private static void LimpiarPlaceholder(TextBox campo, string placeholder, bool esPassword)
-        {
-            if (campo.Text == placeholder)
-            {
-                campo.Clear();
-                campo.ForeColor = Texto;
-            }
-
-            if (esPassword)
-            {
-                campo.UseSystemPasswordChar = campo.Text.Length > 0;
-            }
-        }
-
-        private static void RestaurarPlaceholder(TextBox campo, string placeholder, bool esPassword)
-        {
-            if (string.IsNullOrWhiteSpace(campo.Text))
-            {
-                campo.UseSystemPasswordChar = false;
-                campo.Text = placeholder;
-                campo.ForeColor = TextoPlaceholder;
-            }
-            else if (esPassword)
-            {
-                campo.UseSystemPasswordChar = true;
-            }
-        }
-
-        private static Label CrearEtiquetaCampo(string texto)
+        private static Label CrearLabel(string texto, Font fuente, Color color, Rectangle limites)
         {
             return new Label
             {
-                Dock = DockStyle.Fill,
                 Text = texto,
-                ForeColor = Color.FromArgb(74, 85, 104),
-                Font = new Font("Segoe UI", 8F, FontStyle.Bold),
-                TextAlign = ContentAlignment.BottomLeft,
-                Padding = new Padding(0, 0, 0, 4)
+                Font = fuente,
+                ForeColor = color,
+                Bounds = limites,
+                TextAlign = ContentAlignment.MiddleLeft
             };
         }
 
-        private Button CrearBotonCerrar()
+        private void PintarPanelDerecho(object? sender, PaintEventArgs e)
         {
-            var boton = new Button
-            {
-                Size = new Size(38, 34),
-                Location = new Point(ClientSize.Width - 48, 10),
-                Anchor = AnchorStyles.Top | AnchorStyles.Right,
-                Text = "✕",
-                FlatStyle = FlatStyle.Flat,
-                BackColor = VerdeOscuro,
-                ForeColor = Tema.TextoMuted,
-                Font = new Font("Segoe UI", 11F, FontStyle.Regular),
-                Cursor = Cursors.Hand,
-                UseVisualStyleBackColor = false
-            };
-            boton.FlatAppearance.BorderSize = 0;
-            boton.FlatAppearance.MouseOverBackColor = VerdeOscuro;
-            boton.MouseEnter += (_, _) => boton.ForeColor = Tema.RojoHover;
-            boton.MouseLeave += (_, _) => boton.ForeColor = Tema.TextoMuted;
-            boton.Click += (_, _) => Close();
-            return boton;
-        }
+            var g = e.Graphics;
+            const string texto = "o inicia sesión con";
+            using var fuente = new Font("Segoe UI", 9.5F);
+            var medida = TextRenderer.MeasureText(g, texto, fuente);
+            int centro = MargenX + AnchoContenido / 2;
+            const int y = 438;
 
-        private void ActualizarFormaBienvenida()
-        {
-            if (panelBienvenida.ClientSize.Width <= 0 || panelBienvenida.ClientSize.Height <= 0)
-            {
-                return;
-            }
-
-            int ancho = panelBienvenida.ClientSize.Width;
-            int alto = panelBienvenida.ClientSize.Height;
-            using var path = new GraphicsPath();
-            path.AddBezier(54, 0, 18, alto * 0.16F, 0, alto * 0.32F, 0, alto * 0.5F);
-            path.AddBezier(0, alto * 0.5F, 0, alto * 0.72F, 22, alto * 0.9F, 54, alto);
-            path.AddLine(54, alto, ancho, alto);
-            path.AddLine(ancho, alto, ancho, 0);
-            path.CloseFigure();
-
-            var regionAnterior = panelBienvenida.Region;
-            panelBienvenida.Region = new Region(path);
-            regionAnterior?.Dispose();
+            using var pen = new Pen(Linea);
+            g.DrawLine(pen, MargenX, y, centro - medida.Width / 2 - 10, y);
+            g.DrawLine(pen, centro + medida.Width / 2 + 10, y, MargenX + AnchoContenido, y);
+            g.DrawLine(pen, 0, 594, 562, 594);
+            TextRenderer.DrawText(g, texto, fuente, new Point(centro - medida.Width / 2, y - medida.Height / 2), Gris);
         }
 
         private void HabilitarArrastre(Control control)
@@ -434,7 +224,7 @@ namespace Trabajo_Janier
             };
             control.MouseMove += (_, _) =>
             {
-                if (arrastrando && Control.MouseButtons == MouseButtons.Left)
+                if (arrastrando && MouseButtons == MouseButtons.Left)
                 {
                     Location = new Point(Cursor.Position.X - desplazamientoArrastre.X,
                         Cursor.Position.Y - desplazamientoArrastre.Y);
@@ -443,34 +233,265 @@ namespace Trabajo_Janier
             control.MouseUp += (_, _) => arrastrando = false;
         }
 
-        private void BtnIngresar_Click(object? sender, EventArgs e)
+        private void AbrirRegistro()
         {
-            const string usuarioCorrecto = "admin";
-            const string passwordCorrecto = "admin123";
-
-            string usuario = txtUsuario.Text == PlaceholderUsuario ? string.Empty : txtUsuario.Text.Trim();
-            string password = txtPassword.Text == PlaceholderPassword ? string.Empty : txtPassword.Text.Trim();
-
-            if (usuario == usuarioCorrecto && password == passwordCorrecto)
+            lblError.Visible = false;
+            Hide();
+            using (var registro = new RegistroForm())
             {
-                string usuarioIngresado = txtUsuario.Text.Trim();
-                if (string.IsNullOrWhiteSpace(usuarioIngresado) || usuarioIngresado == PlaceholderUsuario)
-                {
-                    usuarioIngresado = "Admin";
-                }
+                registro.ShowDialog();
+            }
+            Show();
+        }
 
-                var mainForm = new Form1(usuarioIngresado);
-                mainForm.Show();
-                this.Hide();
+        private async Task IngresarConPassword()
+        {
+            if (!btnIngresar.Enabled)
+            {
                 return;
             }
 
-            lblError.Text = "Usuario o contraseña incorrectos. Verifica tus datos.";
+            string correo = campoCorreo.Caja.Text.Trim();
+            string password = campoPassword.Caja.Text;
+
+            if (correo.Length == 0 || password.Length == 0)
+            {
+                MostrarError("Ingresa tu correo y contraseña.");
+                return;
+            }
+
+            await ProcesarLogin(() => ApiAuth.LoginAsync(correo, password), true);
+        }
+
+        private async Task IngresarBiometrico(ModoBiometrico modo)
+        {
+            if (!btnIngresar.Enabled)
+            {
+                return;
+            }
+
+            if (modo != ModoBiometrico.Rostro)
+            {
+                MostrarError("Este método de acceso estará disponible pronto.");
+                return;
+            }
+
+            string correo = campoCorreo.Caja.Text.Trim();
+            if (correo.Length == 0)
+            {
+                MostrarError("Escribe tu correo para iniciar sesión con rostro.");
+                campoCorreo.Caja.Focus();
+                return;
+            }
+
+            if (!System.Net.Mail.MailAddress.TryCreate(correo, out var direccion) || direccion.Address != correo)
+            {
+                MostrarError("Escribe un correo electrónico válido.");
+                campoCorreo.Caja.Focus();
+                return;
+            }
+
+            lblError.Visible = false;
+            string[] fotos;
+
+            using (var dialogo = new BiometriaForm(modo, AccionCaptura.Login))
+            {
+                var resultado = dialogo.ShowDialog(this);
+
+                if (resultado == DialogResult.Abort)
+                {
+                    MostrarError(dialogo.MensajeError);
+                    return;
+                }
+
+                if (resultado != DialogResult.OK || dialogo.Fotos.Length == 0)
+                {
+                    return;
+                }
+
+                fotos = dialogo.Fotos;
+            }
+
+            await ProcesarLogin(() => ApiAuth.LoginRostroAsync(correo, fotos), false);
+        }
+
+        private async Task ProcesarLogin(Func<Task<ResultadoLogin>> accion, bool conPassword)
+        {
+            lblError.Visible = false;
+            EstablecerOcupado(true);
+            ResultadoLogin resultado;
+
+            try
+            {
+                resultado = await accion();
+            }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+            {
+                MostrarError("No se pudo conectar con el servidor. Verifica tu conexión.");
+                return;
+            }
+            finally
+            {
+                EstablecerOcupado(false);
+            }
+
+            if (!resultado.Exitoso)
+            {
+                MostrarError(resultado.Mensaje);
+                if (conPassword)
+                {
+                    campoPassword.Caja.Clear();
+                    campoPassword.Caja.Focus();
+                }
+                return;
+            }
+
+            Sesion.Token = resultado.Token;
+            Sesion.Nombre = resultado.Nombre;
+            Sesion.Correo = resultado.Correo;
+            campoPassword.Caja.Clear();
+
+            if (conPassword)
+            {
+                await OfrecerRegistroRostro();
+            }
+
+            var principal = new Form1(resultado.Nombre);
+            principal.Show();
+            Hide();
+        }
+
+        private async Task OfrecerRegistroRostro()
+        {
+            try
+            {
+                if (await ApiAuth.TieneRostroAsync())
+                {
+                    return;
+                }
+            }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
+            {
+                return;
+            }
+
+            var respuesta = MessageBox.Show(this,
+                "Tu cuenta no tiene rostro registrado. ¿Quieres registrarlo ahora para iniciar sesión con tu correo y tu rostro?",
+                "Acceso con rostro", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+
+            if (respuesta != DialogResult.Yes)
+            {
+                return;
+            }
+
+            var fotos = CapturarFotos(AccionCaptura.Registro);
+            if (fotos == null)
+            {
+                return;
+            }
+
+            var envio = await EnviarFotos(() => ApiAuth.GuardarRostroAsync(fotos));
+            MessageBox.Show(this,
+                envio.Exitoso
+                    ? "Tu rostro quedó registrado. En unos segundos podrás entrar con tu correo y el botón Rostro."
+                    : envio.Mensaje,
+                "Acceso con rostro", MessageBoxButtons.OK, envio.Exitoso ? MessageBoxIcon.Information : MessageBoxIcon.Warning);
+        }
+
+        private async Task ConfigurarReferencias()
+        {
+            EstadoReconocimiento estado;
+            try
+            {
+                estado = await ApiAuth.EstadoReconocimientoAsync();
+            }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException or KeyNotFoundException)
+            {
+                return;
+            }
+
+            if (!estado.EsAdministrador || estado.FotosReferencia >= FotosReferenciaRecomendadas)
+            {
+                return;
+            }
+
+            string mensaje =
+                "Para que el inicio con rostro sea seguro, AgroSoft necesita caras de referencia: personas que NO sean usuarios.\n\n" +
+                $"Hay {estado.FotosReferencia} de {FotosReferenciaRecomendadas} fotos recomendadas (unas 3 personas). ¿Quieres capturar una persona ahora?";
+
+            while (MessageBox.Show(this, mensaje, "Caras de referencia", MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
+            {
+                var fotos = CapturarFotos(AccionCaptura.Referencia);
+                if (fotos == null)
+                {
+                    return;
+                }
+
+                var envio = await EnviarFotos(() => ApiAuth.AgregarReferenciaAsync(fotos));
+                if (!envio.Exitoso)
+                {
+                    MessageBox.Show(this, envio.Mensaje, "Caras de referencia", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+
+                int total = estado.FotosReferencia;
+                try
+                {
+                    total = (await ApiAuth.EstadoReconocimientoAsync()).FotosReferencia;
+                }
+                catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException or KeyNotFoundException)
+                {
+                }
+
+                mensaje = total >= FotosReferenciaRecomendadas
+                    ? $"Ya hay {total} fotos de referencia, suficiente para empezar. ¿Quieres capturar otra persona para mejorar la seguridad?"
+                    : $"Hay {total} de {FotosReferenciaRecomendadas} fotos de referencia recomendadas. ¿Quieres capturar otra persona?";
+            }
+        }
+
+        private string[]? CapturarFotos(AccionCaptura accion)
+        {
+            using var dialogo = new BiometriaForm(ModoBiometrico.Rostro, accion);
+            var resultado = dialogo.ShowDialog(this);
+
+            if (resultado == DialogResult.Abort)
+            {
+                MessageBox.Show(this, dialogo.MensajeError, "Cámara", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return null;
+            }
+
+            return resultado == DialogResult.OK && dialogo.Fotos.Length > 0 ? dialogo.Fotos : null;
+        }
+
+        private async Task<ResultadoOperacion> EnviarFotos(Func<Task<ResultadoOperacion>> envio)
+        {
+            UseWaitCursor = true;
+            try
+            {
+                return await envio();
+            }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+            {
+                return new ResultadoOperacion(false, "No se pudo conectar con el servidor.");
+            }
+            finally
+            {
+                UseWaitCursor = false;
+            }
+        }
+
+        private void EstablecerOcupado(bool ocupado)
+        {
+            btnIngresar.Enabled = !ocupado;
+            btnRostro.Enabled = !ocupado;
+            btnPostura.Enabled = !ocupado;
+            btnVoz.Enabled = !ocupado;
+            btnIngresar.Text = ocupado ? "Validando..." : "Iniciar Sesión";
+        }
+
+        private void MostrarError(string mensaje)
+        {
+            lblError.Text = mensaje;
             lblError.Visible = true;
-            txtPassword.Clear();
-            txtPassword.UseSystemPasswordChar = true;
-            txtPassword.ForeColor = Texto;
-            txtPassword.Focus();
         }
     }
 }
