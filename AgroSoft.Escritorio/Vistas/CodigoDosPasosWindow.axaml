@@ -1,0 +1,19 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="AgroSoft.Escritorio.Vistas.CodigoDosPasosWindow"
+        Title="Verificación en dos pasos"
+        Width="420" Height="250"
+        CanResize="False"
+        WindowStartupLocation="CenterOwner"
+        Background="{StaticResource FondoGeneral}">
+
+    <StackPanel Margin="26,22" Spacing="10">
+        <TextBlock Text="Revisa tu correo" FontSize="20" FontWeight="Bold" Foreground="{StaticResource TextoOscuro}"/>
+        <TextBlock x:Name="LblMensaje" FontSize="13" Foreground="{StaticResource TextoMuted}" TextWrapping="Wrap"/>
+        <TextBox x:Name="TxtCodigo" Classes="campo" FontSize="20" FontWeight="Bold" HorizontalContentAlignment="Center" MaxLength="10"/>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10" Margin="0,6,0,0">
+            <Button Classes="secundario" Content="Cancelar" Width="110" IsCancel="True" Click="Cancelar_Click"/>
+            <Button Classes="primario" Content="Verificar" Width="110" Height="40" IsDefault="True" Click="Verificar_Click"/>
+        </StackPanel>
+    </StackPanel>
+</Window>
