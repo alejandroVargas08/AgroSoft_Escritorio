@@ -3,9 +3,12 @@ using System.Collections.Generic;
 using System.Linq;
 using AgroSoft.Escritorio.Api;
 using AgroSoft.Escritorio.Vistas.Comun;
+using AgroSoft.Escritorio.Vistas.Cultivos;
 using AgroSoft.Escritorio.Vistas.Drones;
+using AgroSoft.Escritorio.Vistas.Inicio;
 using AgroSoft.Escritorio.Vistas.Login;
 using AgroSoft.Escritorio.Vistas.Perfil;
+using AgroSoft.Escritorio.Vistas.Territorio;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
@@ -99,14 +102,23 @@ public partial class MainWindow : Window
         {
             case "drones":
                 return new DronesView(MostrarVista);
+            case "lotes":
+                return new LotesView(MostrarVista);
+            case "cultivos":
+                return new CultivosView();
             case "perfil":
                 return new PerfilView(sesion);
             case "notificaciones":
                 return new EnConstruccionView("Notificaciones", "Alertas de sensores, vuelos, tareas y novedades.");
             case "configuracion":
                 return new EnConstruccionView("Configuración", "Preferencias de la aplicación de escritorio.");
-            case "inicio" when sesion?.Rol != RolUsuario.Administrador:
-                return new EnConstruccionView($"Hola, {sesion?.Nombre ?? "bienvenido"}", opciones[0].Descripcion);
+            case "inicio":
+                return (sesion?.Rol ?? RolUsuario.Usuario) switch
+                {
+                    RolUsuario.Administrador => new InicioAdminView(Abrir),
+                    RolUsuario.Instructor => new InicioInstructorView(Abrir),
+                    _ => new InicioAprendizView(Abrir),
+                };
         }
 
         var opcion = opciones.FirstOrDefault(o => o.Clave == seccion) ?? opciones[0];
