@@ -20,6 +20,7 @@ namespace AgroSoft.Escritorio.Api
         public int NumeroCaptura { get; set; }
         public double? AltitudRelativaM { get; set; }
         public string? TomadaEn { get; set; }
+        public Ubicacion? Ubicacion { get; set; }
         public Dictionary<string, ArchivoBanda> Archivos { get; set; } = new();
         public bool Completa { get; set; }
         public List<string> BandasFaltantes { get; set; } = new();

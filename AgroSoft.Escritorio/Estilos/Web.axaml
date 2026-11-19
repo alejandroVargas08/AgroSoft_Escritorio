@@ -1,0 +1,176 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Style Selector="Button.btn">
+        <Setter Property="CornerRadius" Value="8"/>
+        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Padding" Value="16,8"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
+        <Setter Property="HorizontalContentAlignment" Value="Center"/>
+        <Setter Property="Cursor" Value="Hand"/>
+    </Style>
+    <Style Selector="Button.btn.sm">
+        <Setter Property="Padding" Value="12,6"/>
+        <Setter Property="FontSize" Value="13"/>
+    </Style>
+    <Style Selector="Button.btn:disabled /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Opacity" Value="0.5"/>
+    </Style>
+
+    <Style Selector="Button.btn.primary">
+        <Setter Property="Background" Value="#2D7A3E"/>
+        <Setter Property="Foreground" Value="White"/>
+    </Style>
+    <Style Selector="Button.btn.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.btn.primary:pressed /template/ ContentPresenter#PART_ContentPresenter, Button.btn.primary:disabled /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="#428751"/>
+        <Setter Property="Foreground" Value="White"/>
+    </Style>
+
+    <Style Selector="Button.btn.outline">
+        <Setter Property="Background" Value="White"/>
+        <Setter Property="Foreground" Value="#1A2E1A"/>
+        <Setter Property="BorderBrush" Value="#262D7A3E"/>
+    </Style>
+    <Style Selector="Button.btn.outline:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.btn.outline:pressed /template/ ContentPresenter#PART_ContentPresenter, Button.btn.outline:disabled /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="#E8F0E6"/>
+        <Setter Property="BorderBrush" Value="#262D7A3E"/>
+        <Setter Property="Foreground" Value="#1A2E1A"/>
+    </Style>
+
+    <Style Selector="Button.btn.ghost">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Foreground" Value="#1A2E1A"/>
+    </Style>
+    <Style Selector="Button.btn.ghost:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.btn.ghost:pressed /template/ ContentPresenter#PART_ContentPresenter, Button.btn.ghost:disabled /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="#E8F0E6"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="Foreground" Value="#1A2E1A"/>
+    </Style>
+    <Style Selector="Button.btn.ghost.rojo">
+        <Setter Property="Foreground" Value="#DC2626"/>
+    </Style>
+    <Style Selector="Button.btn.ghost.rojo:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Foreground" Value="#DC2626"/>
+    </Style>
+
+    <Style Selector="Button.btn.danger">
+        <Setter Property="Background" Value="#DC2626"/>
+        <Setter Property="Foreground" Value="White"/>
+    </Style>
+    <Style Selector="Button.btn.danger:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.btn.danger:pressed /template/ ContentPresenter#PART_ContentPresenter, Button.btn.danger:disabled /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="#B91C1C"/>
+        <Setter Property="Foreground" Value="White"/>
+    </Style>
+
+    <Style Selector="Button.chip">
+        <Setter Property="CornerRadius" Value="8"/>
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Padding" Value="12,6"/>
+        <Setter Property="Background" Value="White"/>
+        <Setter Property="Foreground" Value="#1A2E1A"/>
+        <Setter Property="BorderBrush" Value="#262D7A3E"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="Cursor" Value="Hand"/>
+    </Style>
+    <Style Selector="Button.chip:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.chip:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="#E8F0E6"/>
+        <Setter Property="Foreground" Value="#1A2E1A"/>
+        <Setter Property="BorderBrush" Value="#262D7A3E"/>
+    </Style>
+    <Style Selector="Button.chip.activo">
+        <Setter Property="Background" Value="#2D7A3E"/>
+        <Setter Property="Foreground" Value="White"/>
+        <Setter Property="BorderBrush" Value="#2D7A3E"/>
+    </Style>
+    <Style Selector="Button.chip.activo:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="#2D7A3E"/>
+        <Setter Property="Foreground" Value="White"/>
+        <Setter Property="BorderBrush" Value="#2D7A3E"/>
+    </Style>
+    <Style Selector="Button.chip:disabled /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Opacity" Value="0.4"/>
+    </Style>
+
+    <Style Selector="Button.segmento">
+        <Setter Property="CornerRadius" Value="6"/>
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Padding" Value="12,4"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Foreground" Value="#5A6C5A"/>
+        <Setter Property="Cursor" Value="Hand"/>
+    </Style>
+    <Style Selector="Button.segmento:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Foreground" Value="#1A2E1A"/>
+    </Style>
+    <Style Selector="Button.segmento.activo">
+        <Setter Property="Background" Value="White"/>
+        <Setter Property="Foreground" Value="#2D7A3E"/>
+    </Style>
+    <Style Selector="Button.segmento.activo:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="White"/>
+        <Setter Property="Foreground" Value="#2D7A3E"/>
+    </Style>
+    <Style Selector="Button.segmento.grande">
+        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="Padding" Value="8,6"/>
+        <Setter Property="HorizontalAlignment" Value="Stretch"/>
+        <Setter Property="HorizontalContentAlignment" Value="Center"/>
+    </Style>
+
+    <Style Selector="Button.pestana">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Foreground" Value="#5A6C5A"/>
+        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Padding" Value="16,10"/>
+        <Setter Property="CornerRadius" Value="0"/>
+        <Setter Property="BorderThickness" Value="0,0,0,2"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="Cursor" Value="Hand"/>
+    </Style>
+    <Style Selector="Button.pestana:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.pestana:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Foreground" Value="#1A2E1A"/>
+    </Style>
+    <Style Selector="Button.pestana.activa">
+        <Setter Property="Foreground" Value="#2D7A3E"/>
+        <Setter Property="BorderBrush" Value="#2D7A3E"/>
+    </Style>
+    <Style Selector="Button.pestana.activa:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Foreground" Value="#2D7A3E"/>
+        <Setter Property="BorderBrush" Value="#2D7A3E"/>
+    </Style>
+
+    <Style Selector="Button.plano">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="CornerRadius" Value="12"/>
+        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+        <Setter Property="VerticalContentAlignment" Value="Stretch"/>
+        <Setter Property="Cursor" Value="Hand"/>
+    </Style>
+    <Style Selector="Button.plano:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.plano:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="Transparent"/>
+    </Style>
+
+    <Style Selector="Border.card">
+        <Setter Property="Background" Value="White"/>
+        <Setter Property="BorderBrush" Value="#262D7A3E"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="12"/>
+        <Setter Property="Padding" Value="16"/>
+        <Setter Property="BoxShadow" Value="0 1 2 0 #0D000000"/>
+    </Style>
+    <Style Selector="Border.card.clic">
+        <Setter Property="Cursor" Value="Hand"/>
+    </Style>
+    <Style Selector="Border.card.clic:pointerover">
+        <Setter Property="BoxShadow" Value="0 4 12 0 #1A000000"/>
+    </Style>
+</Styles>

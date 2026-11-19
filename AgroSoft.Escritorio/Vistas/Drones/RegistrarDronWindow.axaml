@@ -8,55 +8,58 @@
         Background="{DynamicResource Tarjeta}">
 
     <StackPanel Margin="24" Spacing="16">
-        <TextBlock Text="Registrar dron" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource Texto}"/>
-
-        <StackPanel>
-            <TextBlock Classes="etiquetaForm" Text="Nombre"/>
-            <TextBox x:Name="TxtNombre" Classes="formulario" PlaceholderText="Ej: Drone Alpha"/>
-        </StackPanel>
-
-        <StackPanel>
-            <TextBlock Classes="etiquetaForm" Text="Modelo"/>
-            <TextBox x:Name="TxtModelo" Classes="formulario" PlaceholderText="Ej: DJI Phantom 4 Multispectral"/>
-        </StackPanel>
-
-        <StackPanel>
-            <TextBlock Classes="etiquetaForm" Text="Número de serie (opcional)"/>
-            <TextBox x:Name="TxtSerie" Classes="formulario" PlaceholderText="Ej: DJI-PH4M-001"/>
-        </StackPanel>
-
-        <StackPanel>
-            <TextBlock Classes="etiquetaForm" Text="Tipo de cámara" Margin="0,0,0,8"/>
-            <Grid ColumnDefinitions="*,8,*">
-                <Button x:Name="BtnRgb" Grid.Column="0" Classes="opcion seleccionada" Tag="RGB" Click="Camara_Click">
-                    <StackPanel>
-                        <TextBlock Text="RGB" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource Texto}"/>
-                        <TextBlock Text="Fotografía estándar, ideal para mapeo visual" Classes="pequeno" TextWrapping="Wrap" Margin="0,2,0,0"/>
-                    </StackPanel>
-                </Button>
-                <Button x:Name="BtnMulti" Grid.Column="2" Classes="opcion" Tag="MULTIESPECTRAL" Click="Camara_Click">
-                    <StackPanel>
-                        <TextBlock Text="Multiespectral" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource Texto}"/>
-                        <TextBlock Text="Índices NDVI/NDRE, análisis de salud vegetal" Classes="pequeno" TextWrapping="Wrap" Margin="0,2,0,0"/>
-                    </StackPanel>
-                </Button>
-            </Grid>
-        </StackPanel>
-
-        <Border Background="{DynamicResource MutedFondo}" CornerRadius="12" Padding="12">
-            <Grid ColumnDefinitions="*,Auto">
-                <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="Tiene RTK" FontSize="14" FontWeight="Medium" Foreground="{DynamicResource Texto}"/>
-                    <TextBlock Text="Posicionamiento de alta precisión" Classes="pequeno"/>
-                </StackPanel>
-                <ToggleSwitch x:Name="SwRtk" Grid.Column="1" OnContent="" OffContent="" VerticalAlignment="Center"/>
-            </Grid>
-        </Border>
+        <TextBlock x:Name="LblTitulo" Text="Registrar dron" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource Texto}"/>
 
         <Border x:Name="PanelError" Classes="alertaError" IsVisible="False">
             <TextBlock x:Name="LblError" FontSize="14" Foreground="#B91C1C" TextWrapping="Wrap"/>
         </Border>
 
-        <Button x:Name="BtnGuardar" Classes="primario" Content="Registrar dron" HorizontalAlignment="Stretch" IsDefault="True" Click="Guardar_Click"/>
+        <StackPanel>
+            <TextBlock Classes="etiquetaForm" Text="Nombre"/>
+            <TextBox x:Name="TxtNombre" Classes="formulario" PlaceholderText="Ej: Dron SENA 1"/>
+        </StackPanel>
+
+        <StackPanel>
+            <TextBlock Classes="etiquetaForm" Text="Modelo"/>
+            <TextBox x:Name="TxtModelo" Classes="formulario" PlaceholderText="Ej: DJI Mavic 3 Multispectral"/>
+        </StackPanel>
+
+        <StackPanel>
+            <TextBlock Classes="etiquetaForm" Text="Número de serie (opcional)"/>
+            <TextBox x:Name="TxtSerie" Classes="formulario"/>
+        </StackPanel>
+
+        <StackPanel>
+            <TextBlock Classes="etiquetaForm" Text="Tipo de cámara" Margin="0,0,0,8"/>
+            <Grid ColumnDefinitions="*,8,*">
+                <Button x:Name="BtnMulti" Grid.Column="0" Classes="opcion seleccionada" Tag="MULTIESPECTRAL" Click="Camara_Click">
+                    <StackPanel>
+                        <TextBlock Text="Multiespectral" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource Texto}"/>
+                        <TextBlock Text="Bandas G, R, RE y NIR. Permite calcular NDVI y la salud del cultivo." Classes="pequeno" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </Button>
+                <Button x:Name="BtnRgb" Grid.Column="2" Classes="opcion" Tag="RGB" Click="Camara_Click">
+                    <StackPanel>
+                        <TextBlock Text="RGB" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource Texto}"/>
+                        <TextBlock Text="Solo fotos a color. Sirve para inspección visual." Classes="pequeno" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </StackPanel>
+
+        <Border BorderBrush="{DynamicResource Borde}" BorderThickness="1" CornerRadius="12" Padding="12">
+            <Grid ColumnDefinitions="*,Auto">
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="Tiene RTK" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource Texto}"/>
+                    <TextBlock Text="Posicionamiento de alta precisión" Classes="pequeno"/>
+                </StackPanel>
+                <CheckBox x:Name="ChkRtk" Grid.Column="1" VerticalAlignment="Center"/>
+            </Grid>
+        </Border>
+
+        <Grid ColumnDefinitions="*,12,Auto">
+            <Button x:Name="BtnGuardar" Classes="btn primary" Content="Registrar dron" HorizontalAlignment="Stretch" IsDefault="True" Click="Guardar_Click"/>
+            <Button Grid.Column="2" Classes="btn outline" Content="Cancelar" Click="Cancelar_Click"/>
+        </Grid>
     </StackPanel>
 </Window>

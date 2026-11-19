@@ -1,134 +1,39 @@
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
-using System.ComponentModel;
-using System.IO;
 using System.Linq;
-using System.Runtime.CompilerServices;
-using System.Text.RegularExpressions;
-using System.Threading;
 using System.Threading.Tasks;
 using AgroSoft.Escritorio.Api;
+using AgroSoft.Escritorio.Vistas.Comun;
+using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
-using Avalonia.Media.Imaging;
-using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 
 namespace AgroSoft.Escritorio.Vistas.Drones;
 
-public class FilaArchivo : INotifyPropertyChanged
-{
-    private string estado = "EN_COLA";
-    private string motivo = string.Empty;
-
-    public IStorageFile? Archivo { get; init; }
-    public string Nombre { get; init; } = string.Empty;
-    public long Bytes { get; init; }
-    public string Banda { get; init; } = string.Empty;
-    public bool TieneBanda => Banda.Length > 0;
-    public string Tamano => Bytes < 1024 * 1024 ? $"{Bytes / 1024.0:0} KB" : $"{Bytes / (1024.0 * 1024.0):0.0} MB";
-    public string Detalle => motivo.Length > 0 ? $"{Tamano} · {motivo}" : Tamano;
-
-    public string Estado
-    {
-        get => estado;
-        set
-        {
-            estado = value;
-            Avisar(nameof(EstadoTexto));
-            Avisar(nameof(EstadoFondo));
-            Avisar(nameof(EstadoColor));
-        }
-    }
-
-    public string Motivo
-    {
-        get => motivo;
-        set
-        {
-            motivo = value;
-            Avisar(nameof(Detalle));
-        }
-    }
-
-    public string EstadoTexto => estado switch
-    {
-        "SUBIENDO" => "Subiendo",
-        "LISTO" => "Listo",
-        "RECHAZADO" => "Rechazado",
-        "ERROR" => "Error",
-        "CANCELADO" => "Cancelado",
-        _ => "En cola",
-    };
-
-    public IBrush EstadoFondo => FormatoDron.Color(estado switch
-    {
-        "SUBIENDO" => "#FEF3C7",
-        "LISTO" => "#D1FAE5",
-        "RECHAZADO" or "ERROR" => "#FEE2E2",
-        _ => "#F3F4F6",
-    });
-
-    public IBrush EstadoColor => FormatoDron.Color(estado switch
-    {
-        "SUBIENDO" => "#B45309",
-        "LISTO" => "#047857",
-        "RECHAZADO" or "ERROR" => "#B91C1C",
-        _ => "#6B7280",
-    });
-
-    public event PropertyChangedEventHandler? PropertyChanged;
-
-    private void Avisar([CallerMemberName] string? propiedad = null) =>
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propiedad));
-}
-
-public class TarjetaCaptura : INotifyPropertyChanged
-{
-    private Bitmap? imagen;
-
-    public Captura Captura { get; init; } = new();
-    public string Numero => $"#{Captura.NumeroCaptura}";
-    public IBrush Borde => FormatoDron.Color(Captura.Completa ? "#262D7A3E" : "#F87171");
-    public string Detalle => Captura.Completa
-        ? $"Captura {Captura.NumeroCaptura} completa"
-        : $"Captura {Captura.NumeroCaptura} · faltan: {string.Join(", ", Captura.BandasFaltantes)}";
-
-    public Bitmap? Imagen
-    {
-        get => imagen;
-        set
-        {
-            imagen = value;
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Imagen)));
-        }
-    }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
-}
-
 public partial class DetalleVueloView : UserControl
 {
-    private const int MaxArchivosPorEnvio = 5;
-    private const long MaxBytesPorEnvio = 100L * 1024 * 1024;
-    private const long MaxBytesArchivo = 60L * 1024 * 1024;
-    private const int MaxMiniaturas = 24;
-    private static readonly Regex PatronBanda = new(@"_\d{4}_(D|G|R|RE|NIR|MS_G|MS_R|MS_RE|MS_NIR)\.(jpe?g|tiff?)$", RegexOptions.IgnoreCase);
-    private static readonly Regex PatronExtension = new(@"\.(jpe?g|tiff?)$", RegexOptions.IgnoreCase);
-
     private readonly Action<Control> navegar;
     private readonly int vueloId;
     private readonly bool puedeCargar;
     private readonly bool puedeAnalizar;
+    private readonly bool puedeGestionar;
     private readonly DispatcherTimer temporizador = new() { Interval = TimeSpan.FromSeconds(3) };
-    private readonly ObservableCollection<FilaArchivo> archivos = new();
+    private readonly CargaImagenes carga;
+    private readonly Border tarjetaCarga;
     private Vuelo? vuelo;
+    private List<Captura> capturas = new();
     private List<Analisis> analisis = new();
-    private int? analisisListoId;
-    private CancellationTokenSource? carga;
+    private List<Dron> drones = new();
+    private string? lote;
+    private string? sublote;
+    private string? cultivo;
+    private string pestana;
+    private string filtro = "todas";
+    private string? error;
+    private bool cargando = true;
+    private bool cargandoCapturas = true;
     private bool refrescando;
     private bool visible = true;
 
@@ -141,56 +46,79 @@ public partial class DetalleVueloView : UserControl
         InitializeComponent();
         this.navegar = navegar;
         this.vueloId = vueloId;
-        puedeCargar = SesionActual.Usuario?.Puede(Permisos.CargarImagenes) == true;
-        puedeAnalizar = SesionActual.Usuario?.Puede(Permisos.SolicitarAnalisis) == true;
-        ListaArchivos.ItemsSource = archivos;
+        this.pestana = pestana == "analisis" ? "analisis" : "imagenes";
+        var usuario = SesionActual.Usuario;
+        puedeCargar = usuario?.Puede(Permisos.CargarImagenes) == true;
+        puedeAnalizar = usuario?.Puede(Permisos.SolicitarAnalisis) == true;
+        puedeGestionar = usuario?.Puede(Permisos.GestionarVuelos) == true;
+
+        carga = new CargaImagenes(vueloId, resultado => _ = RefrescarTodoAsync());
+        var contenidoCarga = new StackPanel { Spacing = 12 };
+        contenidoCarga.Children.Add(UiDron.T("Subir imágenes", 15, UiDron.Texto, FontWeight.SemiBold));
+        contenidoCarga.Children.Add(carga);
+        tarjetaCarga = UiDron.Card(contenidoCarga);
 
         temporizador.Tick += async (_, _) => await RefrescarAsync();
         DetachedFromVisualTree += (_, _) =>
         {
             visible = false;
             temporizador.Stop();
-            carga?.Cancel();
         };
 
-        MostrarPestana(pestana);
+        Pintar();
         _ = CargarAsync();
     }
 
+    private static bool EnCurso(Analisis a) => a.Estado is "PENDIENTE" or "PROCESANDO";
+
+    private Analisis? AnalisisEnCurso => analisis.OrderByDescending(a => a.Id).FirstOrDefault(EnCurso);
+    private Analisis? UltimoCompletado => analisis.OrderByDescending(a => a.Id).FirstOrDefault(a => a.Estado == "COMPLETADO");
+    private int Completas => capturas.Count(c => c.Completa);
+    private bool Analizando => vuelo?.Estado == "ANALIZANDO" || AnalisisEnCurso != null;
+
     private async Task CargarAsync()
     {
-        PanelError.IsVisible = false;
+        cargando = true;
+        Pintar();
         var r = await AnalisisService.ObtenerVueloAsync(vueloId);
+        if (!visible) return;
         if (!r.Ok || r.Dato == null)
         {
-            LblTitulo.Text = "Vuelo";
-            LblError.Text = $"No se pudo cargar el vuelo. {r.Mensaje}";
-            PanelError.IsVisible = true;
+            error = string.IsNullOrWhiteSpace(r.Mensaje) ? "El vuelo no existe o no tienes acceso a él." : r.Mensaje;
+            cargando = false;
+            Pintar();
             return;
         }
         vuelo = r.Dato;
 
-        var drones = await DronesService.ListarDronesAsync();
-        var lotes = await DronesService.ListarLotesAsync();
-        var cultivos = await DronesService.ListarCultivosAsync(vuelo.LoteId);
+        var rDrones = await DronesService.ListarDronesAsync();
+        var rLotes = await DronesService.ListarLotesAsync();
+        drones = rDrones.Dato ?? new List<Dron>();
+        lote = rLotes.Dato?.FirstOrDefault(l => l.Id == vuelo.LoteId)?.Nombre;
+        if (vuelo.SubLoteId is int s)
+        {
+            var rSub = await DronesService.ListarSublotesAsync(vuelo.LoteId);
+            sublote = rSub.Dato?.FirstOrDefault(x => x.Id == s)?.Nombre;
+        }
+        if (vuelo.CultivoId is int c)
+        {
+            var rCult = await DronesService.ListarCultivosAsync(vuelo.LoteId);
+            cultivo = rCult.Dato?.FirstOrDefault(x => x.Id == c)?.NombreCultivo;
+        }
         var rAnalisis = await AnalisisService.AnalisisDelVueloAsync(vueloId);
         analisis = rAnalisis.Dato ?? new List<Analisis>();
-
-        var dron = drones.Dato?.FirstOrDefault(d => d.Id == vuelo.DronId)?.Nombre ?? "—";
-        var lote = lotes.Dato?.FirstOrDefault(l => l.Id == vuelo.LoteId)?.Nombre ?? $"Lote #{vuelo.LoteId}";
-        var cultivo = cultivos.Dato?.FirstOrDefault(c => c.Id == vuelo.CultivoId)?.NombreCultivo ?? "—";
-
-        LblTitulo.Text = vuelo.Nombre;
-        LblSubtitulo.Text = $"{dron} · {lote}";
-        LblFecha.Text = FormatoDron.FechaCorta(vuelo.FechaVuelo);
-        LblAltura.Text = vuelo.AlturaVueloM is double a ? $"{a:0.#} m" : "—";
-        LblCultivo.Text = cultivo;
-        Contenido.IsVisible = true;
-
-        PintarEstado();
-        PintarAnalisis();
-        await CargarHistorialAsync(drones.Dato ?? new List<Dron>(), lotes.Dato ?? new List<LoteSimple>());
+        cargando = false;
+        Pintar();
         await CargarCapturasAsync();
+    }
+
+    private async Task CargarCapturasAsync()
+    {
+        var r = await AnalisisService.CapturasAsync(vueloId);
+        if (!visible) return;
+        capturas = r.Dato ?? new List<Captura>();
+        cargandoCapturas = false;
+        Pintar();
     }
 
     private async Task RefrescarAsync()
@@ -201,433 +129,373 @@ public partial class DetalleVueloView : UserControl
         var rAnalisis = await AnalisisService.AnalisisDelVueloAsync(vueloId);
         if (r.Ok && r.Dato != null) vuelo = r.Dato;
         if (rAnalisis.Ok && rAnalisis.Dato != null) analisis = rAnalisis.Dato;
-        if (visible)
-        {
-            PintarEstado();
-            PintarAnalisis();
-        }
         refrescando = false;
+        if (visible) Pintar();
     }
 
-    private void PintarEstado()
+    private async Task RefrescarTodoAsync()
     {
-        if (vuelo == null) return;
-        var (texto, fondo, color) = FormatoDron.Estado(vuelo.Estado);
-        LblEstado.Text = texto;
-        LblEstado.Foreground = FormatoDron.Color(color);
-        InsigniaEstado.Background = FormatoDron.Color(fondo);
-        InsigniaEstado.IsVisible = true;
-        LblCapturas.Text = vuelo.TotalCapturas.ToString();
-
-        var analizando = vuelo.Estado == "ANALIZANDO";
-        AvisoAnalizando.IsVisible = analizando;
-        AvisoAnalizado.IsVisible = vuelo.Estado == "ANALIZADO" && puedeCargar;
-        ZonaCarga.IsVisible = puedeCargar && !analizando && carga == null;
-        BtnSubirMas.IsVisible = puedeCargar && !analizando;
-        BtnAnalizar.IsVisible = puedeAnalizar && vuelo.TotalCapturas > 0 && !analizando;
-        AvisoInstructor.IsVisible = !puedeAnalizar && vuelo.Estado is "REGISTRADO" or "CON_IMAGENES";
-
-        PintarPasos(vuelo.Estado switch
-        {
-            "REGISTRADO" => 0,
-            "CON_IMAGENES" => 1,
-            "ANALIZADO" => 3,
-            _ => 2,
-        });
-
-        var enCurso = analizando || analisis.Any(x => x.EnCurso);
-        if (enCurso && !temporizador.IsEnabled) temporizador.Start();
-        if (!enCurso && temporizador.IsEnabled) temporizador.Stop();
-    }
-
-    private void PintarPasos(int actual)
-    {
-        string[] pasos = { "Registrar", "Subir imágenes", "Analizar", "Resultados" };
-        PanelPasos.Children.Clear();
-        for (var i = 0; i < pasos.Length; i++)
-        {
-            var (fondo, color) = i == actual ? ("#2D7A3E", "#FFFFFF") : i < actual ? ("#569058", "#FFFFFF") : ("#E8F0E6", "#5A6C5A");
-            PanelPasos.Children.Add(new Border
-            {
-                Background = FormatoDron.Color(fondo),
-                CornerRadius = new Avalonia.CornerRadius(8),
-                Padding = new Avalonia.Thickness(12, 6),
-                Child = new TextBlock
-                {
-                    Text = (i < actual ? "✓  " : $"{i + 1}  ") + pasos[i],
-                    FontSize = 13,
-                    FontWeight = FontWeight.SemiBold,
-                    Foreground = FormatoDron.Color(color),
-                },
-            });
-            if (i < pasos.Length - 1)
-            {
-                PanelPasos.Children.Add(new Border
-                {
-                    Width = 24,
-                    Height = 2,
-                    Background = FormatoDron.Color("#262D7A3E"),
-                    VerticalAlignment = VerticalAlignment.Center,
-                });
-            }
-        }
-    }
-
-    private void PintarAnalisis()
-    {
-        AnalisisCurso.IsVisible = false;
-        AnalisisListo.IsVisible = false;
-        AnalisisError.IsVisible = false;
-        AnalisisVacio.IsVisible = false;
-        BtnReanalizar.IsVisible = puedeAnalizar;
-        BtnReintentarAnalisis.IsVisible = puedeAnalizar;
-        BtnAnalizarVacio.IsVisible = puedeAnalizar && vuelo?.TotalCapturas > 0;
-
-        var enCurso = analisis.FirstOrDefault(a => a.EnCurso);
-        if (enCurso != null)
-        {
-            AnalisisCurso.IsVisible = true;
-            LblCursoTitulo.Text = enCurso.Estado == "PENDIENTE" ? "En cola…"
-                : enCurso.Etapa == "INTERPRETACION_IA" ? "La IA está interpretando las capturas"
-                : "Calculando índices de vegetación";
-            LblCursoDetalle.Text = enCurso.Etapa == "INTERPRETACION_IA"
-                ? $"{enCurso.CapturasInterpretadas} de {enCurso.CapturasAInterpretar} capturas interpretadas"
-                : $"{enCurso.CapturasProcesadas} de {enCurso.CapturasTotales} capturas procesadas";
-            LblCursoPct.Text = $"{enCurso.Progreso:0}%";
-            BarraCurso.Value = enCurso.Progreso;
-            return;
-        }
-
-        var ultimo = analisis.OrderByDescending(a => a.Id).FirstOrDefault();
-        if (ultimo == null)
-        {
-            AnalisisVacio.IsVisible = true;
-            return;
-        }
-        if (ultimo.Estado == "ERROR" || ultimo.Resumen == null)
-        {
-            LblAnalisisError.Text = ultimo.MensajeError ?? "El análisis no terminó correctamente.";
-            AnalisisError.IsVisible = true;
-            return;
-        }
-
-        var resumen = ultimo.Resumen;
-        analisisListoId = ultimo.Id;
-        var saludable = resumen.DistribucionNdvi.TryGetValue("SALUDABLE", out var s) ? s : (double?)null;
-        LblSaludable.Text = saludable is double v ? $"{v:0}%" : "—";
-        LblSaludable.Foreground = FormatoDron.Color(FormatoDron.ColorSalud(saludable));
-        LblNdvi.Text = resumen.Ndvi is { } ndvi ? ndvi.Promedio.ToString("0.00") : "—";
-        LblNdre.Text = resumen.Ndre is { } ndre ? ndre.Promedio.ToString("0.00") : "—";
-        LblCobertura.Text = resumen.Cobertura != null && resumen.Cobertura.TryGetValue("VEGETACION", out var c) ? $"{c:0}%" : "—";
-
-        ListaHallazgos.Children.Clear();
-        var sintesis = resumen.Ia?.Sintesis;
-        if (sintesis != null)
-        {
-            LblResumenIa.Text = sintesis.Resumen;
-            foreach (var h in sintesis.HallazgosPrincipales) ListaHallazgos.Children.Add(Hallazgo(h, "#ECFDF5", "#D1FAE5", "#065F46", "#059669"));
-            foreach (var a in sintesis.Advertencias) ListaHallazgos.Children.Add(Hallazgo(a, "#FFF3E0", "#33F16C07", "#E65100", "#F16C07"));
-            foreach (var r in sintesis.Recomendaciones) ListaHallazgos.Children.Add(Hallazgo(r, "#EFF6FF", "#DBEAFE", "#1E40AF", "#2563EB"));
-            if (!string.IsNullOrWhiteSpace(sintesis.ZonasCandidatasSiembra))
-                ListaHallazgos.Children.Add(Hallazgo($"Zonas para siembra: {sintesis.ZonasCandidatasSiembra}", "#F8FAF7", "#262D7A3E", "#1A2E1A", "#2D7A3E"));
-        }
-        else
-        {
-            LblResumenIa.Text = resumen.Ia?.Estado == "DESACTIVADO"
-                ? "Este análisis se hizo sin inteligencia artificial. Solo se calcularon los índices de vegetación."
-                : resumen.Ia?.Mensaje ?? "La IA no devolvió una interpretación para este vuelo.";
-        }
-        LblResumenIa.Text += $"  ({resumen.CapturasAnalizadas} capturas analizadas · {resumen.CapturasCriticas} críticas · {FormatoDron.FechaCorta(ultimo.FinalizadoEn)})";
-        AnalisisListo.IsVisible = true;
-    }
-
-    private static Border Hallazgo(string texto, string fondo, string borde, string color, string punto) => new()
-    {
-        Background = FormatoDron.Color(fondo),
-        BorderBrush = FormatoDron.Color(borde),
-        BorderThickness = new Avalonia.Thickness(1),
-        CornerRadius = new Avalonia.CornerRadius(8),
-        Padding = new Avalonia.Thickness(10, 8),
-        Child = new Grid
-        {
-            ColumnDefinitions = new ColumnDefinitions("Auto,*"),
-            Children =
-            {
-                new Avalonia.Controls.Shapes.Ellipse
-                {
-                    Width = 8,
-                    Height = 8,
-                    Fill = FormatoDron.Color(punto),
-                    Margin = new Avalonia.Thickness(0, 5, 10, 0),
-                    VerticalAlignment = VerticalAlignment.Top,
-                },
-                new TextBlock
-                {
-                    [Grid.ColumnProperty] = 1,
-                    Text = texto,
-                    FontSize = 13,
-                    TextWrapping = TextWrapping.Wrap,
-                    Foreground = FormatoDron.Color(color),
-                },
-            },
-        },
-    };
-
-    private async Task CargarHistorialAsync(List<Dron> drones, List<LoteSimple> lotes)
-    {
-        if (vuelo == null) return;
-        var r = await DronesService.ListarVuelosAsync();
-        var filas = (r.Dato ?? new List<Vuelo>())
-            .Where(v => v.LoteId == vuelo.LoteId && v.Id != vuelo.Id)
-            .OrderByDescending(v => v.FechaVuelo)
-            .Select(v => new FilaVuelo { Vuelo = v })
-            .ToList();
-        ListaHistorial.ItemsSource = filas;
-        LblHistorialVacio.IsVisible = filas.Count == 0;
-    }
-
-    private async Task CargarCapturasAsync()
-    {
-        var r = await AnalisisService.CapturasAsync(vueloId);
-        var capturas = (r.Dato ?? new List<Captura>()).OrderBy(c => c.NumeroCaptura).ToList();
-        PanelCapturas.IsVisible = capturas.Count > 0;
-        if (capturas.Count == 0) return;
-
-        var completas = capturas.Count(c => c.Completa);
-        LblCapturasVuelo.Text = $"{capturas.Count} capturas en el vuelo · {completas} completas";
-        var tarjetas = capturas.Take(MaxMiniaturas).Select(c => new TarjetaCaptura { Captura = c }).ToList();
-        ListaCapturas.ItemsSource = tarjetas;
-        LblMasCapturas.Text = $"y {capturas.Count - tarjetas.Count} capturas más";
-        LblMasCapturas.IsVisible = capturas.Count > tarjetas.Count;
-
-        foreach (var t in tarjetas)
-        {
-            if (!visible) return;
-            var banda = t.Captura.Archivos.ContainsKey("RGB") ? "RGB" : t.Captura.Archivos.Keys.FirstOrDefault();
-            if (banda == null) continue;
-            var bytes = await AnalisisService.MiniaturaAsync(vueloId, t.Captura.Id, banda);
-            if (bytes == null) continue;
-            try
-            {
-                t.Imagen = new Bitmap(new MemoryStream(bytes));
-            }
-            catch (Exception)
-            {
-            }
-        }
-    }
-
-    private void Pestana_Click(object? sender, RoutedEventArgs e)
-    {
-        if (sender is Button { Tag: string pestana }) MostrarPestana(pestana);
-    }
-
-    private void MostrarPestana(string pestana)
-    {
-        TabImagenes.Classes.Set("activa", pestana == "imagenes");
-        TabAnalisis.Classes.Set("activa", pestana == "analisis");
-        TabHistorial.Classes.Set("activa", pestana == "historial");
-        PanelImagenes.IsVisible = pestana == "imagenes";
-        PanelAnalisis.IsVisible = pestana == "analisis";
-        PanelHistorial.IsVisible = pestana == "historial";
-    }
-
-    private async void Elegir_Click(object? sender, RoutedEventArgs e)
-    {
-        if (carga != null || vuelo == null || TopLevel.GetTopLevel(this) is not { } ventana) return;
-
-        var elegidos = await ventana.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
-        {
-            Title = "Fotos del vuelo",
-            AllowMultiple = true,
-            FileTypeFilter = new[]
-            {
-                new FilePickerFileType("Fotos del dron (JPG, TIF)")
-                {
-                    Patterns = new[] { "*.jpg", "*.jpeg", "*.JPG", "*.JPEG", "*.tif", "*.tiff", "*.TIF", "*.TIFF" },
-                },
-            },
-        });
-        if (elegidos.Count == 0) return;
-
-        archivos.Clear();
-        foreach (var archivo in elegidos)
-        {
-            var propiedades = await archivo.GetBasicPropertiesAsync();
-            var bytes = (long)(propiedades.Size ?? 0);
-            var fila = new FilaArchivo { Archivo = archivo, Nombre = archivo.Name, Bytes = bytes, Banda = BandaDe(archivo.Name) };
-            if (!PatronExtension.IsMatch(archivo.Name))
-            {
-                fila.Estado = "RECHAZADO";
-                fila.Motivo = "Formato no permitido (solo JPG o TIF)";
-            }
-            else if (bytes > MaxBytesArchivo)
-            {
-                fila.Estado = "RECHAZADO";
-                fila.Motivo = "Supera 60 MB";
-            }
-            archivos.Add(fila);
-        }
-
-        await SubirAsync();
-    }
-
-    private static string BandaDe(string nombre)
-    {
-        var m = PatronBanda.Match(nombre);
-        if (!m.Success) return Regex.IsMatch(nombre, @"\.jpe?g$", RegexOptions.IgnoreCase) ? "RGB" : string.Empty;
-        return m.Groups[1].Value.ToUpperInvariant().Replace("MS_", "") switch
-        {
-            "D" => "RGB",
-            var banda => banda,
-        };
-    }
-
-    private async Task SubirAsync()
-    {
-        if (vuelo == null) return;
-        carga = new CancellationTokenSource();
-        var token = carga.Token;
-        PanelCarga.IsVisible = true;
-        ZonaCarga.IsVisible = false;
-        BtnSubirMas.IsEnabled = false;
-        BtnCancelarCarga.IsVisible = true;
-        LblResultadoCarga.IsVisible = false;
-
-        var validos = archivos.Where(a => a.Estado == "EN_COLA").ToList();
-        var total = validos.Count;
-        var procesados = 0;
-        int aceptados = 0, rechazados = archivos.Count(a => a.Estado == "RECHAZADO");
-        ResultadoCarga? ultimo = null;
-        string? error = null;
-        ActualizarProgreso(procesados, total);
-
-        foreach (var lote in DividirEnLotes(validos))
-        {
-            if (token.IsCancellationRequested) break;
-            foreach (var f in lote) f.Estado = "SUBIENDO";
-
-            var flujos = new List<(string, Stream)>();
-            try
-            {
-                foreach (var f in lote) flujos.Add((f.Nombre, await f.Archivo!.OpenReadAsync()));
-                var r = await AnalisisService.SubirAsync(vuelo.Id, flujos);
-                if (r.Ok && r.Dato != null)
-                {
-                    ultimo = r.Dato;
-                    var motivos = r.Dato.Rechazados.ToDictionary(x => x.Archivo, x => x.Motivo);
-                    foreach (var f in lote)
-                    {
-                        if (motivos.TryGetValue(f.Nombre, out var motivo))
-                        {
-                            f.Estado = "RECHAZADO";
-                            f.Motivo = motivo;
-                            rechazados++;
-                        }
-                        else
-                        {
-                            f.Estado = "LISTO";
-                            aceptados++;
-                        }
-                    }
-                }
-                else
-                {
-                    error = r.Mensaje;
-                    foreach (var f in lote)
-                    {
-                        f.Estado = "ERROR";
-                        f.Motivo = r.Mensaje;
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                error = ex.Message;
-                foreach (var f in lote)
-                {
-                    f.Estado = "ERROR";
-                    f.Motivo = "No se pudo leer el archivo";
-                }
-            }
-            finally
-            {
-                foreach (var (_, flujo) in flujos) await flujo.DisposeAsync();
-            }
-
-            procesados += lote.Count;
-            ActualizarProgreso(procesados, total);
-            if (error != null) break;
-        }
-
-        foreach (var f in archivos.Where(a => a.Estado == "EN_COLA")) f.Estado = "CANCELADO";
-
-        var resumen = $"{aceptados} aceptados · {rechazados} rechazados";
-        if (ultimo != null) resumen += $" · {ultimo.CapturasCompletas} de {ultimo.TotalCapturasVuelo} capturas completas";
-        if (error != null) resumen += $" · {error}";
-        LblResultadoCarga.Text = resumen;
-        LblResultadoCarga.IsVisible = true;
-
-        carga = null;
-        BtnSubirMas.IsEnabled = true;
-        BtnCancelarCarga.IsVisible = false;
-        if (!visible) return;
-
-        var rVuelo = await AnalisisService.ObtenerVueloAsync(vueloId);
-        if (rVuelo.Ok && rVuelo.Dato != null) vuelo = rVuelo.Dato;
-        PintarEstado();
-        PintarAnalisis();
+        await RefrescarAsync();
         await CargarCapturasAsync();
     }
 
-    private void ActualizarProgreso(int procesados, int total)
+    private void Pintar()
     {
-        LblCarga.Text = $"{archivos.Count(a => a.Estado == "LISTO")} de {archivos.Count} archivos subidos";
-        BarraCarga.Value = total == 0 ? 100 : procesados * 100.0 / total;
-    }
-
-    private static List<List<FilaArchivo>> DividirEnLotes(List<FilaArchivo> filas)
-    {
-        var lotes = new List<List<FilaArchivo>>();
-        var actual = new List<FilaArchivo>();
-        long bytes = 0;
-        foreach (var f in filas)
+        Raiz.Children.Clear();
+        if (cargando)
         {
-            if (actual.Count == MaxArchivosPorEnvio || (actual.Count > 0 && bytes + f.Bytes > MaxBytesPorEnvio))
-            {
-                lotes.Add(actual);
-                actual = new List<FilaArchivo>();
-                bytes = 0;
-            }
-            actual.Add(f);
-            bytes += f.Bytes;
+            Raiz.Children.Add(UiDron.Esqueleto(40, 256));
+            Raiz.Children.Add(UiDron.Esqueleto(128));
+            Raiz.Children.Add(UiDron.Esqueleto(256));
+            return;
         }
-        if (actual.Count > 0) lotes.Add(actual);
-        return lotes;
+        if (vuelo == null)
+        {
+            Raiz.Children.Add(UiDron.Vacio(Ico.Avion, "No se pudo abrir el vuelo", error ?? "El vuelo no existe o no tienes acceso a él.",
+                UiDron.Btn("Volver a vuelos", "primary", clic: () => navegar(new VuelosView(navegar)))));
+            return;
+        }
+
+        var completado = UltimoCompletado;
+        var analizando = Analizando;
+        var motivoNoAnalizar = Completas == 0
+            ? "Necesitas al menos una captura con las 5 bandas para analizar."
+            : analizando ? "Ya hay un análisis en curso." : null;
+        var dron = drones.FirstOrDefault(d => d.Id == vuelo.DronId);
+
+        var acciones = new List<Control>();
+        if (completado != null) acciones.Add(UiDron.Btn("Ver resultados", "outline", Ico.Barras, clic: () => VerResultados(completado.Id)));
+        if (puedeAnalizar)
+        {
+            var analizar = UiDron.Btn(completado != null ? "Analizar de nuevo" : "Analizar", "primary", Ico.Play, clic: () => _ = AnalizarAsync());
+            analizar.IsEnabled = motivoNoAnalizar == null;
+            if (motivoNoAnalizar != null) ToolTip.SetTip(analizar, motivoNoAnalizar);
+            acciones.Add(analizar);
+        }
+        if (puedeGestionar)
+        {
+            var eliminar = UiDron.Btn(string.Empty, "rojo", Ico.Basura, clic: () => _ = EliminarAsync());
+            eliminar.IsEnabled = !analizando;
+            acciones.Add(eliminar);
+        }
+        Raiz.Children.Add(UiDron.Cabecera(vuelo.Nombre, $"{dron?.Nombre ?? $"Dron #{vuelo.DronId}"} · {FormatoDron.FechaCorta(vuelo.FechaVuelo)}",
+            () => navegar(new VuelosView(navegar)), acciones.ToArray()));
+
+        Raiz.Children.Add(TarjetaInfo(dron, completado != null, analizando));
+
+        if (!puedeAnalizar && puedeCargar && completado == null)
+        {
+            Raiz.Children.Add(UiDron.Aviso(
+                Completas > 0
+                    ? "Las imágenes ya están cargadas. Tu instructor iniciará el análisis y aquí verás los resultados."
+                    : "Sube las imágenes del vuelo. Cuando estén completas, tu instructor iniciará el análisis.",
+                "info",
+                UiDron.Btn("Reportar novedad", "outline", Ico.Alerta, true,
+                    () => navegar(new EnConstruccionView("Incidencias", "Reporta plagas, enfermedades o problemas encontrados en los lotes."))),
+                Ico.Info));
+        }
+
+        if (completado?.Resumen is { } resumen) Raiz.Children.Add(TarjetaResumen(completado, resumen));
+
+        Raiz.Children.Add(UiDron.Pestanas(new[] { "Imágenes", "Análisis" }, pestana == "analisis" ? "Análisis" : "Imágenes", t =>
+        {
+            pestana = t == "Análisis" ? "analisis" : "imagenes";
+            Pintar();
+        }));
+
+        if (pestana == "imagenes") PintarImagenes(analizando);
+        else PintarAnalisis(motivoNoAnalizar);
+
+        var debePreguntar = vuelo.Estado == "ANALIZANDO" || analisis.Any(EnCurso);
+        if (debePreguntar && !temporizador.IsEnabled) temporizador.Start();
+        if (!debePreguntar && temporizador.IsEnabled) temporizador.Stop();
     }
 
-    private void CancelarCarga_Click(object? sender, RoutedEventArgs e) => carga?.Cancel();
+    private Control TarjetaInfo(Dron? dron, bool hayCompletado, bool analizando)
+    {
+        var panel = new StackPanel { Spacing = 12 };
+        var datos = new WrapPanel { ItemSpacing = 20, LineSpacing = 8 };
+        datos.Children.Add(UiDron.BadgeEstadoVuelo(vuelo!.Estado));
+        datos.Children.Add(UiDron.IconoTexto(Ico.Calendario, FormatoDron.FechaCorta(vuelo.FechaVuelo), UiDron.Muted, 14));
+        datos.Children.Add(UiDron.IconoTexto(Ico.Pin, (lote ?? $"Lote #{vuelo.LoteId}") + (sublote != null ? $" · {sublote}" : string.Empty), UiDron.Muted, 14));
+        if (cultivo != null) datos.Children.Add(UiDron.IconoTexto(Ico.Brote, cultivo, UiDron.Muted, 14));
+        if (vuelo.AlturaVueloM is double altura) datos.Children.Add(UiDron.IconoTexto(Ico.Montana, $"{altura:0.#} m", UiDron.Muted, 14));
+        datos.Children.Add(UiDron.IconoTexto(Ico.Imagenes, $"{vuelo.TotalCapturas} capturas · {Completas} completas", UiDron.Muted, 14));
+        if (dron != null)
+        {
+            datos.Children.Add(dron.TipoCamara == "MULTIESPECTRAL"
+                ? UiDron.Badge("Multiespectral", "#569058", "#FFFFFF")
+                : UiDron.Badge("RGB", "#DBEAFE", "#1D4ED8"));
+        }
+        panel.Children.Add(datos);
 
-    private async void Analizar_Click(object? sender, RoutedEventArgs e)
+        if (!string.IsNullOrWhiteSpace(vuelo.Observaciones))
+        {
+            panel.Children.Add(new Border
+            {
+                BorderBrush = UiDron.C(UiDron.Borde),
+                BorderThickness = new Thickness(0, 1, 0, 0),
+                Padding = new Thickness(0, 12, 0, 0),
+                Child = UiDron.T(vuelo.Observaciones, 14, UiDron.Muted),
+            });
+        }
+
+        var pasos = new (string Titulo, bool Hecho, bool Activo)[]
+        {
+            ("Vuelo registrado", true, false),
+            ("Imágenes cargadas", vuelo.TotalCapturas > 0, false),
+            ("Análisis", hayCompletado, analizando),
+            ("Resultados", hayCompletado, false),
+        };
+        var columnas = string.Join(",", Enumerable.Range(0, pasos.Length * 2 - 1).Select(i => i % 2 == 0 ? "Auto" : "*"));
+        var linea = new Grid { ColumnDefinitions = new ColumnDefinitions(columnas) };
+        for (var i = 0; i < pasos.Length; i++)
+        {
+            var (titulo, hecho, activo) = pasos[i];
+            var (fondo, color) = hecho ? (UiDron.Primario, "#FFFFFF") : activo ? ("#FEF3C7", "#B45309") : (UiDron.MutedFondo, UiDron.Muted);
+            Control interior = hecho ? UiDron.I(Ico.Check, color, 16) : activo ? UiDron.I(Ico.Cargando, color, 16) : UiDron.T($"{i + 1}", 12, color, FontWeight.Bold);
+            interior.HorizontalAlignment = HorizontalAlignment.Center;
+            var paso = new StackPanel { Spacing = 4, MinWidth = 64 };
+            paso.Children.Add(new Border
+            {
+                Width = 32,
+                Height = 32,
+                CornerRadius = new CornerRadius(16),
+                Background = UiDron.C(fondo),
+                HorizontalAlignment = HorizontalAlignment.Center,
+                Child = interior,
+            });
+            var etiqueta = UiDron.T(titulo, 11, UiDron.Muted);
+            etiqueta.TextAlignment = TextAlignment.Center;
+            etiqueta.HorizontalAlignment = HorizontalAlignment.Center;
+            paso.Children.Add(etiqueta);
+            Grid.SetColumn(paso, i * 2);
+            linea.Children.Add(paso);
+            if (i < pasos.Length - 1)
+            {
+                var siguiente = pasos[i + 1];
+                var conector = new Border
+                {
+                    Height = 2,
+                    Margin = new Thickness(4, 15, 4, 0),
+                    VerticalAlignment = VerticalAlignment.Top,
+                    Background = UiDron.C(siguiente.Hecho || siguiente.Activo ? UiDron.Primario : UiDron.Borde),
+                };
+                Grid.SetColumn(conector, i * 2 + 1);
+                linea.Children.Add(conector);
+            }
+        }
+        panel.Children.Add(new Border
+        {
+            BorderBrush = UiDron.C(UiDron.Borde),
+            BorderThickness = new Thickness(0, 1, 0, 0),
+            Padding = new Thickness(0, 16, 0, 0),
+            Child = linea,
+        });
+        return UiDron.Card(panel);
+    }
+
+    private Control TarjetaResumen(Analisis completado, ResumenAnalisis resumen)
+    {
+        var saludable = resumen.DistribucionNdvi.TryGetValue("SALUDABLE", out var s) ? s : 0;
+        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
+        var pct = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 16, 0) };
+        var numero = UiDron.T($"{saludable:0}%", 30, FormatoDron.ColorSalud(saludable), FontWeight.Bold);
+        numero.HorizontalAlignment = HorizontalAlignment.Center;
+        pct.Children.Add(numero);
+        var sub = UiDron.T("saludable", 12, UiDron.Muted);
+        sub.HorizontalAlignment = HorizontalAlignment.Center;
+        pct.Children.Add(sub);
+        grid.Children.Add(pct);
+
+        var centro = new StackPanel { Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
+        centro.Children.Add(UiDron.Barra(resumen.DistribucionNdvi, true));
+        centro.Children.Add(UiDron.T($"NDVI promedio {(resumen.Ndvi != null ? UiDron.Num(resumen.Ndvi.Promedio) : "—")} · {resumen.CapturasCriticas} capturas críticas · analizado {UiDron.FechaHora(completado.FinalizadoEn)}", 12, UiDron.Muted));
+        Grid.SetColumn(centro, 1);
+        grid.Children.Add(centro);
+
+        var ver = UiDron.T("Ver resultados →", 14, UiDron.Primario, FontWeight.SemiBold);
+        ver.Margin = new Thickness(16, 0, 0, 0);
+        Grid.SetColumn(ver, 2);
+        grid.Children.Add(ver);
+        return UiDron.Card(grid, clic: () => VerResultados(completado.Id));
+    }
+
+    private void PintarImagenes(bool analizando)
+    {
+        if (puedeCargar)
+        {
+            carga.Bloquear(analizando, "El vuelo se está analizando. Espera a que termine para cargar más imágenes.");
+            Raiz.Children.Add(tarjetaCarga);
+        }
+
+        var cabecera = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+        cabecera.Children.Add(UiDron.T($"Capturas ({capturas.Count})", 15, UiDron.Texto, FontWeight.SemiBold));
+        var segmentos = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
+        foreach (var (clave, texto) in new[] { ("todas", "Todas"), ("completas", "Completas"), ("incompletas", "Incompletas") })
+        {
+            var boton = new Button { Content = texto };
+            boton.Classes.Add("segmento");
+            boton.Classes.Set("activo", filtro == clave);
+            boton.Click += (_, _) =>
+            {
+                filtro = clave;
+                Pintar();
+            };
+            segmentos.Children.Add(boton);
+        }
+        var selector = new Border { Background = UiDron.C(UiDron.MutedFondo), CornerRadius = new CornerRadius(8), Padding = new Thickness(4), Child = segmentos };
+        Grid.SetColumn(selector, 1);
+        cabecera.Children.Add(selector);
+        Raiz.Children.Add(cabecera);
+
+        if (cargandoCapturas)
+        {
+            Raiz.Children.Add(UiDron.Rejilla(5, 12, Enumerable.Range(0, 5).Select(_ => (Control)UiDron.Esqueleto(120))));
+            return;
+        }
+        if (capturas.Count == 0)
+        {
+            Raiz.Children.Add(UiDron.Vacio(Ico.Imagenes, "Sin imágenes", puedeCargar ? "Sube las fotos que tomó el dron en este vuelo." : "Aún no se han cargado imágenes."));
+            return;
+        }
+
+        var lista = capturas
+            .Where(c => filtro == "todas" || (filtro == "completas" ? c.Completa : !c.Completa))
+            .OrderBy(c => c.NumeroCaptura)
+            .ToList();
+        Raiz.Children.Add(UiDron.Rejilla(5, 12, lista.Select(TarjetaCaptura)));
+    }
+
+    private Control TarjetaCaptura(Captura captura)
+    {
+        var banda = captura.Archivos.ContainsKey("RGB") ? "RGB" : "G";
+        var panel = new StackPanel();
+        panel.Children.Add(UiDron.Imagen($"mini-{vueloId}-{captura.Id}-{banda}",
+            () => AnalisisService.MiniaturaAsync(vueloId, captura.Id, banda), 112));
+        var textos = new StackPanel { Margin = new Thickness(8) };
+        textos.Children.Add(UiDron.T($"Captura {captura.NumeroCaptura}", 12, UiDron.Texto, FontWeight.SemiBold));
+        if (captura.Completa)
+        {
+            textos.Children.Add(UiDron.T("5 bandas ✓", 11, "#047857"));
+        }
+        else
+        {
+            var faltan = UiDron.T($"Faltan: {string.Join(", ", captura.BandasFaltantes)}", 11, "#B45309", envolver: false);
+            ToolTip.SetTip(faltan, $"Faltan: {string.Join(", ", captura.BandasFaltantes)}");
+            textos.Children.Add(faltan);
+        }
+        panel.Children.Add(textos);
+        var tarjeta = UiDron.Card(panel, new Thickness(0), () => _ = AbrirVisorAsync(captura));
+        tarjeta.ClipToBounds = true;
+        return tarjeta;
+    }
+
+    private void PintarAnalisis(string? motivoNoAnalizar)
+    {
+        var enCurso = AnalisisEnCurso;
+        if (enCurso != null)
+        {
+            var panel = new StackPanel { Spacing = 12 };
+            var fila = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
+            var ico = UiDron.I(Ico.Cargando, "#D97706", 20);
+            ico.Margin = new Thickness(0, 0, 12, 0);
+            fila.Children.Add(ico);
+            var textos = new StackPanel();
+            textos.Children.Add(UiDron.T(enCurso.Estado == "PENDIENTE" ? "En cola…"
+                : enCurso.Etapa == "INTERPRETACION_IA" ? "La IA está interpretando las capturas"
+                : "Calculando índices de vegetación", 14, UiDron.Texto, FontWeight.SemiBold));
+            textos.Children.Add(UiDron.T(enCurso.Etapa == "INTERPRETACION_IA"
+                ? $"{enCurso.CapturasInterpretadas} de {enCurso.CapturasAInterpretar} capturas interpretadas"
+                : $"{enCurso.CapturasProcesadas} de {enCurso.CapturasTotales} capturas procesadas", 12, UiDron.Muted));
+            Grid.SetColumn(textos, 1);
+            fila.Children.Add(textos);
+            var pct = UiDron.T($"{enCurso.Progreso:0}%", 18, "#B45309", FontWeight.Bold);
+            Grid.SetColumn(pct, 2);
+            fila.Children.Add(pct);
+            panel.Children.Add(fila);
+            panel.Children.Add(UiDron.BarraSimple(enCurso.Progreso, "#F59E0B", 8));
+            panel.Children.Add(UiDron.T("Puedes salir de esta pantalla; el análisis sigue en segundo plano.", 12, UiDron.Muted));
+            var tarjeta = UiDron.Card(panel);
+            tarjeta.Background = UiDron.C("#80FFFBEB");
+            tarjeta.BorderBrush = UiDron.C("#FDE68A");
+            Raiz.Children.Add(tarjeta);
+        }
+
+        if (analisis.Count == 0)
+        {
+            Raiz.Children.Add(UiDron.Vacio(Ico.Barras, "Este vuelo aún no se ha analizado",
+                puedeAnalizar
+                    ? motivoNoAnalizar ?? "Inicia el análisis para conocer la salud del cultivo."
+                    : "Tu instructor iniciará el análisis cuando las imágenes estén completas.",
+                puedeAnalizar && motivoNoAnalizar == null ? UiDron.Btn("Analizar", "primary", Ico.Play, clic: () => _ = AnalizarAsync()) : null));
+            return;
+        }
+
+        foreach (var a in analisis.OrderByDescending(x => x.Id))
+        {
+            var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+            var izquierda = new StackPanel { Spacing = 2 };
+            var titulo = new WrapPanel { ItemSpacing = 8 };
+            titulo.Children.Add(UiDron.T($"Análisis #{a.Id}", 14, UiDron.Texto, FontWeight.SemiBold, false));
+            if (a.Estado == "COMPLETADO") titulo.Children.Add(UiDron.Badge("Completado", "#D1FAE5", "#047857"));
+            if (a.Estado == "ERROR") titulo.Children.Add(UiDron.Badge("Error", "#FEE2E2", "#B91C1C"));
+            if (EnCurso(a)) titulo.Children.Add(UiDron.Badge($"{a.Progreso:0}%", "#FFF3E0", "#F16C07"));
+            if (a.UsarIa) titulo.Children.Add(UiDron.Badge("IA", "#DBEAFE", "#1D4ED8", Ico.Bot));
+            izquierda.Children.Add(titulo);
+            var detalle = $"{UiDron.FechaHora(a.FinalizadoEn ?? a.IniciadoEn)} · {a.CapturasTotales} capturas";
+            if (!string.IsNullOrWhiteSpace(a.Contexto)) detalle += $" · \"{a.Contexto}\"";
+            izquierda.Children.Add(UiDron.T(detalle, 12, UiDron.Muted));
+            if (a.Estado == "ERROR" && !string.IsNullOrWhiteSpace(a.MensajeError)) izquierda.Children.Add(UiDron.T(a.MensajeError, 12, "#DC2626"));
+            grid.Children.Add(izquierda);
+
+            if (a.Estado == "COMPLETADO" && a.Resumen != null)
+            {
+                var salud = a.Resumen.DistribucionNdvi.TryGetValue("SALUDABLE", out var v) ? v : (double?)null;
+                var derecha = new StackPanel { Spacing = 4, Width = 256, Margin = new Thickness(16, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+                var fila = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+                fila.Children.Add(UiDron.T("Saludable", 12, UiDron.Muted));
+                var pct = UiDron.T(salud is double x ? $"{x:0}%" : "—", 12, FormatoDron.ColorSalud(salud), FontWeight.Bold);
+                Grid.SetColumn(pct, 1);
+                fila.Children.Add(pct);
+                derecha.Children.Add(fila);
+                derecha.Children.Add(UiDron.Barra(a.Resumen.DistribucionNdvi));
+                Grid.SetColumn(derecha, 1);
+                grid.Children.Add(derecha);
+            }
+
+            var id = a.Id;
+            Raiz.Children.Add(a.Estado == "COMPLETADO" ? UiDron.Card(grid, clic: () => VerResultados(id)) : UiDron.Card(grid));
+        }
+    }
+
+    private void VerResultados(int analisisId) => navegar(new AnalisisVueloView(navegar, vueloId, analisisId));
+
+    private async Task AbrirVisorAsync(Captura captura)
+    {
+        if (TopLevel.GetTopLevel(this) is not Window ventana) return;
+        await new VisorCapturaWindow(vueloId, captura).ShowDialog(ventana);
+    }
+
+    private async Task AnalizarAsync()
     {
         if (vuelo == null || TopLevel.GetTopLevel(this) is not Window ventana) return;
-        var creado = await new AnalizarVueloWindow(vuelo.Id, vuelo.TotalCapturas).ShowDialog<Analisis?>(ventana);
+        var creado = await new AnalizarVueloWindow(vuelo.Id, Completas).ShowDialog<Analisis?>(ventana);
         if (creado == null) return;
-        MostrarPestana("analisis");
+        pestana = "analisis";
         await RefrescarAsync();
     }
 
-    private void Reintentar_Click(object? sender, RoutedEventArgs e) => _ = CargarAsync();
-
-    private void VerAnalisisCompleto_Click(object? sender, RoutedEventArgs e)
+    private async Task EliminarAsync()
     {
-        if (analisisListoId is int id) navegar(new AnalisisVueloView(navegar, vueloId, id));
-    }
-
-    private void Atras_Click(object? sender, RoutedEventArgs e) => navegar(new VuelosView(navegar, null));
-
-    private void VerHistorial_Click(object? sender, RoutedEventArgs e)
-    {
-        if (sender is Button { DataContext: FilaVuelo fila }) navegar(new DetalleVueloView(navegar, fila.Vuelo.Id));
+        if (vuelo == null || TopLevel.GetTopLevel(this) is not Window ventana) return;
+        var eliminado = await new ConfirmarWindow("Eliminar vuelo",
+            $"Se eliminará el vuelo {vuelo.Nombre} junto con sus imágenes y análisis. Esta acción no se puede deshacer.", "Eliminar",
+            async () =>
+            {
+                var r = await DronesService.EliminarVueloAsync(vueloId);
+                return r.Ok ? null : (string.IsNullOrWhiteSpace(r.Mensaje) ? "No se pudo eliminar el vuelo" : r.Mensaje);
+            }).ShowDialog<bool>(ventana);
+        if (eliminado) navegar(new VuelosView(navegar));
     }
 }

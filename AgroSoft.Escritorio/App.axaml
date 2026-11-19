@@ -45,6 +45,7 @@
     <Application.Styles>
         <FluentTheme />
         <StyleInclude Source="avares://AgroSoft.Escritorio/Estilos/Componentes.axaml"/>
+        <StyleInclude Source="avares://AgroSoft.Escritorio/Estilos/Web.axaml"/>
 
         <Style Selector="Window">
             <Setter Property="Icon" Value="/Assets/agrosoft-icono.png"/>

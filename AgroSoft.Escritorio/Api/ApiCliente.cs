@@ -56,6 +56,9 @@ namespace AgroSoft.Escritorio.Api
         public static Task<RespuestaApi<T>> PostAsync<T>(string ruta, HttpContent contenido) =>
             EnviarAsync<T>(() => Http.PostAsync(ruta, contenido));
 
+        public static Task<RespuestaApi<T>> PatchAsync<T>(string ruta, object? cuerpo) =>
+            EnviarAsync<T>(() => Http.PatchAsJsonAsync(ruta, cuerpo, Json));
+
         public static Task<RespuestaApi<T>> DeleteAsync<T>(string ruta) =>
             EnviarAsync<T>(() => Http.DeleteAsync(ruta));
 

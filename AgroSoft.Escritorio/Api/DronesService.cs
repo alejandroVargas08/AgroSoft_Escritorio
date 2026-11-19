@@ -18,7 +18,7 @@ namespace AgroSoft.Escritorio.Api
     {
         public int Id { get; set; }
         public string Estado { get; set; } = string.Empty;
-        public int Progreso { get; set; }
+        public double Progreso { get; set; }
         public double? SaludablePct { get; set; }
         public int? CapturasCriticas { get; set; }
         public string? FinalizadoEn { get; set; }
@@ -50,6 +50,7 @@ namespace AgroSoft.Escritorio.Api
     {
         public int Id { get; set; }
         public string NombreCultivo { get; set; } = string.Empty;
+        public int? SubLoteId { get; set; }
     }
 
     public static class Permisos
@@ -68,12 +69,29 @@ namespace AgroSoft.Escritorio.Api
         public static Task<RespuestaApi<Dron>> CrearDronAsync(string nombre, string modelo, string? numeroSerie, string tipoCamara, bool tieneRtk) =>
             ApiCliente.PostAsync<Dron>("drones", new { nombre, modelo, numeroSerie, tipoCamara, tieneRtk });
 
-        public static Task<RespuestaApi<List<Vuelo>>> ListarVuelosAsync(int? dronId = null) =>
-            ApiCliente.GetAsync<List<Vuelo>>(dronId is int id ? $"vuelos?dronId={id}" : "vuelos");
+        public static Task<RespuestaApi<Dron>> ActualizarDronAsync(int id, string nombre, string modelo, string? numeroSerie, string tipoCamara, bool tieneRtk) =>
+            ApiCliente.PatchAsync<Dron>($"drones/{id}", new { nombre, modelo, numeroSerie, tipoCamara, tieneRtk });
+
+        public static Task<RespuestaApi<Dron>> CambiarEstadoDronAsync(int id, bool activo) =>
+            ApiCliente.PatchAsync<Dron>($"drones/{id}", new { activo });
+
+        public static Task<RespuestaApi<object>> EliminarDronAsync(int id) =>
+            ApiCliente.DeleteAsync<object>($"drones/{id}");
+
+        public static Task<RespuestaApi<List<Vuelo>>> ListarVuelosAsync(int? dronId = null, int? loteId = null)
+        {
+            var filtros = new List<string>();
+            if (dronId is int d) filtros.Add($"dronId={d}");
+            if (loteId is int l) filtros.Add($"loteId={l}");
+            return ApiCliente.GetAsync<List<Vuelo>>(filtros.Count == 0 ? "vuelos" : $"vuelos?{string.Join("&", filtros)}");
+        }
 
         public static Task<RespuestaApi<Vuelo>> CrearVueloAsync(int dronId, string nombre, string fechaVuelo, double? alturaVueloM,
             int loteId, int? subLoteId, int? cultivoId, string? observaciones) =>
             ApiCliente.PostAsync<Vuelo>("vuelos", new { dronId, nombre, fechaVuelo, alturaVueloM, loteId, subLoteId, cultivoId, observaciones });
+
+        public static Task<RespuestaApi<object>> EliminarVueloAsync(int id) =>
+            ApiCliente.DeleteAsync<object>($"vuelos/{id}");
 
         public static Task<RespuestaApi<List<LoteSimple>>> ListarLotesAsync() =>
             ApiCliente.GetAsync<List<LoteSimple>>("territorio/lotes");
