@@ -55,11 +55,14 @@ let capturando = false;
 let camara = null;
 
 const enviar = m => {
-  if (window.chrome && window.chrome.webview) { window.chrome.webview.postMessage(m); return; }
+  if (location.hostname !== "localhost" && window.chrome && window.chrome.webview) {
+    window.chrome.webview.postMessage(m);
+    return;
+  }
   fetch("/resultado", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(m) })
     .catch(() => {})
     .finally(() => {
-      document.body.innerHTML = "<h1>Listo</h1><p>Ya puedes cerrar esta pestaña y volver a AgroSoft.</p>";
+      document.body.innerHTML = "<h1>Listo</h1><p>Ya puedes cerrar esta ventana y volver a AgroSoft.</p>";
     });
 };
 

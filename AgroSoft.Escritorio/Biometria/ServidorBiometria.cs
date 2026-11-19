@@ -1,5 +1,4 @@
 using System;
-using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Net;
@@ -24,7 +23,7 @@ public static class ServidorBiometria
 {
     private static readonly string Carpeta = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "wwwroot", "biometria"));
 
-    public static async Task<ResultadoBiometria> CapturarAsync(string modo, string accion, CancellationToken cancelar)
+    public static async Task<ResultadoBiometria> CapturarAsync(string modo, string accion, Func<Uri, bool> mostrar, CancellationToken cancelar)
     {
         if (!File.Exists(Path.Combine(Carpeta, "index.html")))
         {
@@ -47,9 +46,9 @@ public static class ServidorBiometria
         using var registro = cancelar.Register(() => resultado.TrySetResult(new ResultadoBiometria { Tipo = TipoResultadoBiometria.Cancelado }));
         var atencion = AtenderAsync(servidor, resultado);
 
-        if (!AbrirNavegador($"{raiz}index.html?modo={modo}&accion={accion}"))
+        if (!mostrar(new Uri($"{raiz}index.html?modo={modo}&accion={accion}")))
         {
-            resultado.TrySetResult(Error("No se pudo abrir el navegador."));
+            resultado.TrySetResult(Error("No se pudo abrir la cámara."));
         }
 
         var final = await resultado.Task;
@@ -166,21 +165,6 @@ public static class ServidorBiometria
         var puerto = ((IPEndPoint)escucha.LocalEndpoint).Port;
         escucha.Stop();
         return puerto;
-    }
-
-    private static bool AbrirNavegador(string url)
-    {
-        try
-        {
-            if (OperatingSystem.IsMacOS()) Process.Start("open", url);
-            else if (OperatingSystem.IsLinux()) Process.Start("xdg-open", url);
-            else Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
-            return true;
-        }
-        catch (Exception)
-        {
-            return false;
-        }
     }
 
     private static ResultadoBiometria Error(string mensaje) => new() { Tipo = TipoResultadoBiometria.Error, Mensaje = mensaje };

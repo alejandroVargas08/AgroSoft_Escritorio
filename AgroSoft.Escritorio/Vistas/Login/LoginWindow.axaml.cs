@@ -196,14 +196,22 @@ public partial class LoginWindow : Window
         captura = new CancellationTokenSource();
         Tarjeta(false);
         Icono("IcoRostro", Primario, "#EBF3ED");
-        LblRecEstado.Text = "Completa la captura en tu navegador";
-        Detalle("Se abrió una ventana del navegador. Permite la cámara, pon tu cara en el recuadro y presiona Comenzar.", false);
+        LblRecEstado.Text = "Completa la captura en la ventana de la cámara";
+        Detalle("Pon tu cara dentro del recuadro, mira de frente y presiona Comenzar.", false);
         BarraRec.IsVisible = true;
         BtnRecAccion.IsVisible = false;
         BtnRecCancelar.IsVisible = true;
 
-        var resultado = await ServidorBiometria.CapturarAsync("rostro", "login", captura.Token);
-        captura.Dispose();
+        CamaraWindow? camara = null;
+        var token = captura;
+        var resultado = await ServidorBiometria.CapturarAsync("rostro", "login", url =>
+        {
+            camara = new CamaraWindow(url);
+            camara.Closed += (_, _) => token.Cancel();
+            camara.Show(this);
+            return true;
+        }, captura.Token);
+        camara?.Close();
         captura = null;
         Activate();
 

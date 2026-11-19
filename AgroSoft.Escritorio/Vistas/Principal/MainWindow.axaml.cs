@@ -3,6 +3,7 @@ using AgroSoft.Escritorio.Api;
 using AgroSoft.Escritorio.Vistas.Comun;
 using AgroSoft.Escritorio.Vistas.Drones;
 using AgroSoft.Escritorio.Vistas.Login;
+using AgroSoft.Escritorio.Vistas.Perfil;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Media.Imaging;
@@ -66,7 +67,7 @@ public partial class MainWindow : Window
         "drones" => new DronesView(MostrarVista),
         "agrobot" => new EnConstruccionView("Consultas / AgroBot", "Asistente agrícola con IA: preguntas y análisis de fotos."),
         "notificaciones" => new EnConstruccionView("Notificaciones", "Alertas de sensores, vuelos y novedades."),
-        "perfil" => new EnConstruccionView("Perfil", sesion?.Correo ?? string.Empty),
+        "perfil" => new PerfilView(sesion),
         "configuracion" => new EnConstruccionView("Configuración", "Preferencias de la aplicación de escritorio."),
         _ => new EnConstruccionView($"Hola, {sesion?.Nombre ?? "bienvenido"}", "Resumen de tu finca: sensores, vuelos y alertas."),
     };

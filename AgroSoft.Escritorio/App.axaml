@@ -1,6 +1,7 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="AgroSoft.Escritorio.App"
+             Name="AgroSoft"
              RequestedThemeVariant="Light">
 
     <Application.Resources>
@@ -43,8 +44,11 @@
 
     <Application.Styles>
         <FluentTheme />
-        
         <StyleInclude Source="avares://AgroSoft.Escritorio/Estilos/Componentes.axaml"/>
+
+        <Style Selector="Window">
+            <Setter Property="Icon" Value="/Assets/agrosoft-icono.png"/>
+        </Style>
 
         <Style Selector="Path.icono">
             <Setter Property="StrokeThickness" Value="2"/>
