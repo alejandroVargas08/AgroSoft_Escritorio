@@ -1,0 +1,200 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="AgroSoft.Escritorio.Vistas.Principal.MainWindow"
+        Title="AgroSoft"
+        Width="1280" Height="800"
+        MinWidth="1024" MinHeight="680"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource Fondo}">
+
+    <Window.Styles>
+        <Style Selector="Button.nav">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{StaticResource Texto}"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontWeight" Value="Medium"/>
+            <Setter Property="Padding" Value="16,10"/>
+            <Setter Property="CornerRadius" Value="0"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button.nav Path.icono">
+            <Setter Property="Stroke" Value="{StaticResource Texto}"/>
+        </Style>
+        <Style Selector="Button.nav:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.nav:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#80E8F0E6"/>
+            <Setter Property="Foreground" Value="{StaticResource Texto}"/>
+        </Style>
+        <Style Selector="Button.nav.activo">
+            <Setter Property="Background" Value="{StaticResource MutedFondo}"/>
+            <Setter Property="Foreground" Value="{StaticResource Primario}"/>
+        </Style>
+        <Style Selector="Button.nav.activo Path.icono">
+            <Setter Property="Stroke" Value="{StaticResource Primario}"/>
+        </Style>
+        <Style Selector="Button.nav.activo:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.nav.activo:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{StaticResource MutedFondo}"/>
+            <Setter Property="Foreground" Value="{StaticResource Primario}"/>
+        </Style>
+
+        <Style Selector="Button.inferior">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{StaticResource Texto}"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Padding" Value="12,8"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button.inferior Path.icono">
+            <Setter Property="Stroke" Value="{StaticResource Texto}"/>
+        </Style>
+        <Style Selector="Button.inferior:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.inferior:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#80E8F0E6"/>
+            <Setter Property="Foreground" Value="{StaticResource Texto}"/>
+        </Style>
+        <Style Selector="Button.inferior.salir">
+            <Setter Property="Foreground" Value="{StaticResource Peligro}"/>
+        </Style>
+        <Style Selector="Button.inferior.salir Path.icono">
+            <Setter Property="Stroke" Value="{StaticResource Peligro}"/>
+        </Style>
+        <Style Selector="Button.inferior.salir:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.inferior.salir:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{StaticResource PeligroSuave}"/>
+            <Setter Property="Foreground" Value="{StaticResource Peligro}"/>
+        </Style>
+
+        <Style Selector="Button.barra">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Padding" Value="8"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button.barra:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.barra:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{StaticResource MutedFondo}"/>
+        </Style>
+    </Window.Styles>
+
+    <Grid>
+        <Grid ColumnDefinitions="256,*">
+
+            <Border Grid.Column="0" Background="{StaticResource Tarjeta}" BorderBrush="{StaticResource Borde}" BorderThickness="0,0,1,0">
+                <DockPanel>
+                    <Border DockPanel.Dock="Top" Height="64" BorderBrush="{StaticResource Borde}" BorderThickness="0,0,0,1" Padding="16,0">
+                        <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                            <Border Width="36" Height="36" CornerRadius="12" ClipToBounds="True">
+                                <Image x:Name="ImgLogo" Stretch="Uniform"/>
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="AgroSoft" FontSize="14" FontWeight="Bold" Foreground="{StaticResource Texto}"/>
+                                <TextBlock Text="SENA" FontSize="12" Foreground="{StaticResource Muted}"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource Borde}" BorderThickness="0,1,0,0" Padding="12">
+                        <StackPanel Spacing="4">
+                            <Button Classes="inferior" Tag="notificaciones" Click="Inferior_Click">
+                                <StackPanel Orientation="Horizontal" Spacing="12">
+                                    <Viewbox Width="18" Height="18"><Canvas Width="24" Height="24"><Path Classes="icono" Data="{StaticResource IcoCampana}"/></Canvas></Viewbox>
+                                    <TextBlock Text="Notificaciones" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Classes="inferior" Tag="perfil" Click="Inferior_Click">
+                                <StackPanel Orientation="Horizontal" Spacing="12">
+                                    <Viewbox Width="18" Height="18"><Canvas Width="24" Height="24"><Path Classes="icono" Data="{StaticResource IcoUsuario}"/></Canvas></Viewbox>
+                                    <TextBlock Text="Perfil" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Classes="inferior" Tag="configuracion" Click="Inferior_Click">
+                                <StackPanel Orientation="Horizontal" Spacing="12">
+                                    <Viewbox Width="18" Height="18"><Canvas Width="24" Height="24"><Path Classes="icono" Data="{StaticResource IcoAjustes}"/></Canvas></Viewbox>
+                                    <TextBlock Text="Configuración" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Rectangle Height="1" Fill="{StaticResource Borde}" Margin="0,4"/>
+                            <Button Classes="inferior salir" Click="PedirCierre_Click">
+                                <StackPanel Orientation="Horizontal" Spacing="12">
+                                    <Viewbox Width="18" Height="18"><Canvas Width="24" Height="24"><Path Classes="icono" Data="{StaticResource IcoSalir}"/></Canvas></Viewbox>
+                                    <TextBlock Text="Cerrar sesión" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Border>
+
+                    <ScrollViewer>
+                        <StackPanel x:Name="PanelMenu" Margin="0,8">
+                            <Button Classes="nav" Tag="inicio" Click="Menu_Click">
+                                <StackPanel Orientation="Horizontal" Spacing="12">
+                                    <Viewbox Width="18" Height="18"><Canvas Width="24" Height="24"><Path Classes="icono" Data="{StaticResource IcoInicio}"/></Canvas></Viewbox>
+                                    <TextBlock Text="Inicio" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Classes="nav" Tag="conexiones" Click="Menu_Click">
+                                <StackPanel Orientation="Horizontal" Spacing="12">
+                                    <Viewbox Width="18" Height="18"><Canvas Width="24" Height="24"><Path Classes="icono" Data="{StaticResource IcoConexiones}"/></Canvas></Viewbox>
+                                    <TextBlock Text="Conexiones" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Classes="nav" Tag="drones" Click="Menu_Click">
+                                <StackPanel Orientation="Horizontal" Spacing="12">
+                                    <Viewbox Width="18" Height="18"><Canvas Width="24" Height="24"><Path Classes="icono" Data="{StaticResource IcoDron}"/></Canvas></Viewbox>
+                                    <TextBlock Text="Drones" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Classes="nav" Tag="agrobot" Click="Menu_Click">
+                                <StackPanel Orientation="Horizontal" Spacing="12">
+                                    <Viewbox Width="18" Height="18"><Canvas Width="24" Height="24"><Path Classes="icono" Data="{StaticResource IcoBot}"/></Canvas></Viewbox>
+                                    <TextBlock Text="Consultas / AgroBot" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+
+            <Grid Grid.Column="1" RowDefinitions="64,*">
+                <Border Grid.Row="0" Background="{StaticResource Tarjeta}" BorderBrush="{StaticResource Borde}" BorderThickness="0,0,0,1" Padding="16,0">
+                    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <Button Classes="barra" Tag="notificaciones" Click="Inferior_Click">
+                            <Viewbox Width="20" Height="20"><Canvas Width="24" Height="24"><Path Classes="icono" Stroke="{StaticResource Muted}" Data="{StaticResource IcoCampana}"/></Canvas></Viewbox>
+                        </Button>
+                        <Button Classes="barra" Tag="perfil" Padding="8,4" Click="Inferior_Click">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Border Width="32" Height="32" CornerRadius="16" Background="{StaticResource PrimarioSuave}">
+                                    <TextBlock x:Name="LblInicial" FontSize="14" FontWeight="Bold" Foreground="{StaticResource Primario}"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock x:Name="LblNombre" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource Texto}"/>
+                                    <TextBlock x:Name="LblRol" FontSize="12" Foreground="{StaticResource Muted}"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Border>
+
+                <ScrollViewer Grid.Row="1">
+                    <ContentControl x:Name="Contenido" Margin="24" MaxWidth="1280" HorizontalAlignment="Stretch"/>
+                </ScrollViewer>
+            </Grid>
+        </Grid>
+
+        <Grid x:Name="ModalCierre" Background="#4D000000" IsVisible="False">
+            <Border Width="400" Background="{StaticResource Tarjeta}" CornerRadius="16" Padding="24"
+                    HorizontalAlignment="Center" VerticalAlignment="Center" BoxShadow="0 25 50 -12 #40000000">
+                <StackPanel>
+                    <TextBlock Text="Cerrar sesión" FontSize="18" FontWeight="Bold" Foreground="{StaticResource Texto}"/>
+                    <TextBlock Text="¿Estás seguro de que deseas cerrar sesión?" FontSize="14" Foreground="{StaticResource Muted}"
+                               TextWrapping="Wrap" Margin="0,12,0,16"/>
+                    <Grid ColumnDefinitions="*,12,*">
+                        <Button Grid.Column="0" Classes="peligro" Content="Cerrar sesión" HorizontalAlignment="Stretch" Click="CerrarSesion_Click"/>
+                        <Button Grid.Column="2" Classes="secundario" Content="Cancelar" HorizontalAlignment="Stretch" Click="CancelarCierre_Click"/>
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>

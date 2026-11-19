@@ -1,0 +1,345 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="AgroSoft.Escritorio.Vistas.Login.LoginWindow"
+        Title="AgroSoft | Iniciar sesión"
+        Width="1100" Height="720"
+        MinWidth="960" MinHeight="660"
+        WindowStartupLocation="CenterScreen"
+        Background="#F8FAF7">
+
+    <Window.Resources>
+        <SolidColorBrush x:Key="Primario" Color="#2D7A3E"/>
+        <SolidColorBrush x:Key="PrimarioHover" Color="#428751"/>
+        <SolidColorBrush x:Key="Texto" Color="#1A2E1A"/>
+        <SolidColorBrush x:Key="Muted" Color="#5A6C5A"/>
+        <SolidColorBrush x:Key="Borde" Color="#262D7A3E"/>
+        <SolidColorBrush x:Key="VerdeBoton" Color="#1A4D2E"/>
+
+        <StreamGeometry x:Key="IcoCorreo">M4 4 H20 A2 2 0 0 1 22 6 V18 A2 2 0 0 1 20 20 H4 A2 2 0 0 1 2 18 V6 A2 2 0 0 1 4 4 Z M22 7 L13.03 12.7 A1.94 1.94 0 0 1 10.97 12.7 L2 7</StreamGeometry>
+        <StreamGeometry x:Key="IcoCandado">M5 11 H19 A2 2 0 0 1 21 13 V20 A2 2 0 0 1 19 22 H5 A2 2 0 0 1 3 20 V13 A2 2 0 0 1 5 11 Z M7 11 V7 A5 5 0 0 1 17 7 V11</StreamGeometry>
+        <StreamGeometry x:Key="IcoOjo">M2 12 C4.5 7 8 5 12 5 C16 5 19.5 7 22 12 C19.5 17 16 19 12 19 C8 19 4.5 17 2 12 Z M9 12 A3 3 0 1 0 15 12 A3 3 0 1 0 9 12 Z</StreamGeometry>
+        <StreamGeometry x:Key="IcoRostro">M3 7 V5 A2 2 0 0 1 5 3 H7 M17 3 H19 A2 2 0 0 1 21 5 V7 M21 17 V19 A2 2 0 0 1 19 21 H17 M7 21 H5 A2 2 0 0 1 3 19 V17 M8 14 Q12 18 16 14 M9 9 L9.01 9 M15 9 L15.01 9</StreamGeometry>
+        <StreamGeometry x:Key="IcoPostura">M11 5 A1 1 0 1 0 13 5 A1 1 0 1 0 11 5 Z M9 20 L12 14 L15 20 M6 8 L12 10 L18 8 M12 10 V14</StreamGeometry>
+        <StreamGeometry x:Key="IcoVoz">M12 19 V22 M19 10 V12 A7 7 0 0 1 5 12 V10 M12 2 A3 3 0 0 1 15 5 V12 A3 3 0 0 1 9 12 V5 A3 3 0 0 1 12 2 Z</StreamGeometry>
+        <StreamGeometry x:Key="IcoBrote">M7 20 H17 M10 20 C15.5 17.5 10.8 13.6 13 10 M9.5 9.4 C10.6 10.2 11.3 11.6 11.8 13.1 C9.8 13.5 8.3 13.5 7 12.8 C5.8 12.2 4.7 10.9 4 8.6 C6.8 8.1 8.4 8.6 9.5 9.4 Z M14.1 6 A7 7 0 0 0 13 10 C14.9 9.9 16.3 9.4 17.3 8.6 C18.3 7.6 18.9 6.3 19 4 C16.3 4.1 15 5 14.1 6 Z</StreamGeometry>
+        <StreamGeometry x:Key="IcoCpu">M6 4 H18 A2 2 0 0 1 20 6 V18 A2 2 0 0 1 18 20 H6 A2 2 0 0 1 4 18 V6 A2 2 0 0 1 6 4 Z M10 9 H14 A1 1 0 0 1 15 10 V14 A1 1 0 0 1 14 15 H10 A1 1 0 0 1 9 14 V10 A1 1 0 0 1 10 9 Z M15 2 V4 M15 20 V22 M2 15 H4 M2 9 H4 M20 15 H22 M20 9 H22 M9 2 V4 M9 20 V22</StreamGeometry>
+        <StreamGeometry x:Key="IcoBarras">M18 20 V10 M12 20 V4 M6 20 V14</StreamGeometry>
+        <StreamGeometry x:Key="IcoAlerta">M2 12 A10 10 0 1 0 22 12 A10 10 0 1 0 2 12 Z M12 8 V12 M12 16 L12.01 16</StreamGeometry>
+        <StreamGeometry x:Key="IcoCheck">M2 12 A10 10 0 1 0 22 12 A10 10 0 1 0 2 12 Z M9 12 L11 14 L15 10</StreamGeometry>
+        <StreamGeometry x:Key="IcoAtras">M12 19 L5 12 L12 5 M19 12 H5</StreamGeometry>
+    </Window.Resources>
+
+    <Window.Styles>
+        <Style Selector="Path.icono">
+            <Setter Property="StrokeThickness" Value="2"/>
+            <Setter Property="StrokeLineCap" Value="Round"/>
+            <Setter Property="StrokeJoin" Value="Round"/>
+        </Style>
+
+        <Style Selector="TextBlock.etiqueta">
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{StaticResource Texto}"/>
+            <Setter Property="Margin" Value="0,0,0,6"/>
+        </Style>
+
+        <Style Selector="TextBox.entrada">
+            <Setter Property="Height" Value="46"/>
+            <Setter Property="Padding" Value="40,0,14,0"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="{StaticResource Borde}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Foreground" Value="{StaticResource Texto}"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="TextBox.entrada:pointerover /template/ Border#PART_BorderElement">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="{StaticResource Borde}"/>
+        </Style>
+        <Style Selector="TextBox.entrada:focus /template/ Border#PART_BorderElement">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="{StaticResource Primario}"/>
+            <Setter Property="BorderThickness" Value="2"/>
+        </Style>
+
+        <Style Selector="Button.principal">
+            <Setter Property="Background" Value="{StaticResource Primario}"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Height" Value="50"/>
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Button.principal:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{StaticResource PrimarioHover}"/>
+            <Setter Property="Foreground" Value="White"/>
+        </Style>
+        <Style Selector="Button.principal:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{StaticResource Primario}"/>
+            <Setter Property="Foreground" Value="White"/>
+        </Style>
+        <Style Selector="Button.principal:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{StaticResource Primario}"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Opacity" Value="0.6"/>
+        </Style>
+
+        <Style Selector="Button.metodo">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="Foreground" Value="{StaticResource VerdeBoton}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource Borde}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Height" Value="48"/>
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Button.metodo:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="{StaticResource Primario}"/>
+            <Setter Property="Foreground" Value="{StaticResource VerdeBoton}"/>
+        </Style>
+        <Style Selector="Button.metodo:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="{StaticResource Primario}"/>
+            <Setter Property="Foreground" Value="{StaticResource VerdeBoton}"/>
+        </Style>
+        <Style Selector="Button.metodo Path.icono">
+            <Setter Property="Stroke" Value="{StaticResource Muted}"/>
+        </Style>
+        <Style Selector="Button.metodo:pointerover Path.icono">
+            <Setter Property="Stroke" Value="{StaticResource Primario}"/>
+        </Style>
+
+        <Style Selector="Button.enlace, Button.cambio">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="MinHeight" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button.enlace">
+            <Setter Property="Foreground" Value="{StaticResource Primario}"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontWeight" Value="Medium"/>
+        </Style>
+        <Style Selector="Button.enlace:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.enlace:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{StaticResource VerdeBoton}"/>
+        </Style>
+        <Style Selector="Button.cambio">
+            <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="Normal"/>
+        </Style>
+        <Style Selector="Button.cambio.actual">
+            <Setter Property="Foreground" Value="{StaticResource Primario}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+        <Style Selector="Button.cambio:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.cambio:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{StaticResource Primario}"/>
+        </Style>
+        <Style Selector="Button.ojo">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Padding" Value="8"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button.ojo:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.ojo:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+    </Window.Styles>
+
+    <Grid ColumnDefinitions="*,*">
+
+        <Border Grid.Column="0" ClipToBounds="True">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                    <GradientStop Color="#1A4D2E" Offset="0"/>
+                    <GradientStop Color="#2D7A3E" Offset="0.5"/>
+                    <GradientStop Color="#3A9C50" Offset="1"/>
+                </LinearGradientBrush>
+            </Border.Background>
+            <Grid>
+                <Ellipse Width="288" Height="288" Fill="#0DFFFFFF" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-96,-96,0,0"/>
+                <Ellipse Width="224" Height="224" Fill="#0DFFFFFF" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-64,-64"/>
+                <Ellipse Width="128" Height="128" Fill="#0DFFFFFF" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,-32,0"/>
+
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="48,64">
+                    <Border Width="112" Height="112" CornerRadius="24" ClipToBounds="True" HorizontalAlignment="Center"
+                            BoxShadow="0 25 50 -12 #40000000">
+                        <Image x:Name="ImgLogo" Stretch="Uniform"/>
+                    </Border>
+
+                    <TextBlock Text="AgroSoft" FontSize="36" FontWeight="Bold" Foreground="White"
+                               HorizontalAlignment="Center" Margin="0,24,0,8"/>
+                    <TextBlock Text="Sistema de Gestión Agrícola para el Sector Agropecuario"
+                               FontSize="16" Foreground="#B3FFFFFF" TextAlignment="Center" TextWrapping="Wrap"
+                               MaxWidth="320" LineHeight="26" HorizontalAlignment="Center" Margin="0,0,0,48"/>
+
+                    <StackPanel Spacing="12" Width="320">
+                        <Border Background="#1AFFFFFF" CornerRadius="12" Padding="16,12">
+                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                <Viewbox Width="18" Height="18"><Canvas Width="24" Height="24"><Path Classes="icono" Stroke="#E6FFFFFF" Data="{StaticResource IcoBrote}"/></Canvas></Viewbox>
+                                <TextBlock Text="Unidades productivas y cosechas" FontSize="14" FontWeight="Medium" Foreground="#D9FFFFFF" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Background="#1AFFFFFF" CornerRadius="12" Padding="16,12">
+                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                <Viewbox Width="18" Height="18"><Canvas Width="24" Height="24"><Path Classes="icono" Stroke="#E6FFFFFF" Data="{StaticResource IcoCpu}"/></Canvas></Viewbox>
+                                <TextBlock Text="Monitoreo IoT en tiempo real" FontSize="14" FontWeight="Medium" Foreground="#D9FFFFFF" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Background="#1AFFFFFF" CornerRadius="12" Padding="16,12">
+                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                <Viewbox Width="18" Height="18"><Canvas Width="24" Height="24"><Path Classes="icono" Stroke="#E6FFFFFF" Data="{StaticResource IcoBarras}"/></Canvas></Viewbox>
+                                <TextBlock Text="Reportes y análisis de producción" FontSize="14" FontWeight="Medium" Foreground="#D9FFFFFF" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Center" Margin="0,48,0,0">
+                        <Border x:Name="LogoSena" Width="40" Height="40" Background="White"/>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="SENA COLOMBIA" FontSize="12" FontWeight="Bold" Foreground="White" LetterSpacing="2"/>
+                            <TextBlock Text="Servicio Nacional de Aprendizaje" FontSize="10" Foreground="#80FFFFFF"/>
+                        </StackPanel>
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <Grid Grid.Column="1" RowDefinitions="*,Auto">
+            <ScrollViewer Grid.Row="0">
+                <Grid Margin="24,40">
+
+                    <StackPanel x:Name="PanelFormulario" Width="384" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <TextBlock Text="Bienvenido" FontSize="24" FontWeight="Bold" Foreground="{StaticResource Texto}"/>
+                        <TextBlock Text="Inicia sesión en tu cuenta" FontSize="14" Foreground="{StaticResource Muted}" Margin="0,4,0,32"/>
+
+                        <TextBlock Classes="etiqueta" Text="Correo electrónico"/>
+                        <Grid>
+                            <TextBox x:Name="TxtCorreo" Classes="entrada" PlaceholderText="usuario@sena.edu.co"/>
+                            <Viewbox Width="16" Height="16" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="14,0,0,0" IsHitTestVisible="False">
+                                <Canvas Width="24" Height="24"><Path Classes="icono" Stroke="{StaticResource Muted}" Data="{StaticResource IcoCorreo}"/></Canvas>
+                            </Viewbox>
+                        </Grid>
+
+                        <TextBlock Classes="etiqueta" Text="Contraseña" Margin="0,20,0,6"/>
+                        <Grid>
+                            <TextBox x:Name="TxtPassword" Classes="entrada" PasswordChar="•" PlaceholderText="••••••••" Padding="40,0,48,0"/>
+                            <Viewbox Width="16" Height="16" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="14,0,0,0" IsHitTestVisible="False">
+                                <Canvas Width="24" Height="24"><Path Classes="icono" Stroke="{StaticResource Muted}" Data="{StaticResource IcoCandado}"/></Canvas>
+                            </Viewbox>
+                            <Button Classes="ojo" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,6,0" Click="VerPassword_Click">
+                                <Viewbox x:Name="IcoOjo" Width="16" Height="16" Opacity="0.5">
+                                    <Canvas Width="24" Height="24"><Path Classes="icono" Stroke="{StaticResource Muted}" Data="{StaticResource IcoOjo}"/></Canvas>
+                                </Viewbox>
+                            </Button>
+                        </Grid>
+
+                        <Button Classes="enlace" Content="¿Olvidaste tu contraseña?" HorizontalAlignment="Right" Margin="0,20,0,0" Click="Olvido_Click"/>
+
+                        <Border x:Name="PanelError" IsVisible="False" Background="#FEF2F2" BorderBrush="#FECACA" BorderThickness="1"
+                                CornerRadius="12" Padding="12" Margin="0,20,0,0">
+                            <Grid ColumnDefinitions="Auto,*">
+                                <Viewbox Width="16" Height="16" VerticalAlignment="Top" Margin="0,2,8,0">
+                                    <Canvas Width="24" Height="24"><Path Classes="icono" Stroke="#EF4444" Data="{StaticResource IcoAlerta}"/></Canvas>
+                                </Viewbox>
+                                <TextBlock x:Name="LblError" Grid.Column="1" FontSize="14" Foreground="#B91C1C" TextWrapping="Wrap"/>
+                            </Grid>
+                        </Border>
+
+                        <Button x:Name="BtnIngresar" Classes="principal" Content="Iniciar Sesión" IsDefault="True"
+                                Margin="0,20,0,0" Click="BtnIngresar_Click"/>
+
+                        <Grid ColumnDefinitions="*,Auto,*" Margin="0,24,0,0">
+                            <Rectangle Grid.Column="0" Height="1" Fill="{StaticResource Borde}" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="1" Text="o inicia sesión con" FontSize="12" Foreground="{StaticResource Muted}" Margin="12,0"/>
+                            <Rectangle Grid.Column="2" Height="1" Fill="{StaticResource Borde}" VerticalAlignment="Center"/>
+                        </Grid>
+
+                        <Grid ColumnDefinitions="*,10,*,10,*" Margin="0,16,0,0">
+                            <Button Grid.Column="0" Classes="metodo" Tag="rostro" Click="Metodo_Click">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <Viewbox Width="17" Height="17"><Canvas Width="24" Height="24"><Path Classes="icono" Data="{StaticResource IcoRostro}"/></Canvas></Viewbox>
+                                    <TextBlock Text="Rostro" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Grid.Column="2" Classes="metodo" Tag="postura" Click="Metodo_Click">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <Viewbox Width="17" Height="17"><Canvas Width="24" Height="24"><Path Classes="icono" Data="{StaticResource IcoPostura}"/></Canvas></Viewbox>
+                                    <TextBlock Text="Postura" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Grid.Column="4" Classes="metodo" Tag="voz" Click="Metodo_Click">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <Viewbox Width="17" Height="17"><Canvas Width="24" Height="24"><Path Classes="icono" Data="{StaticResource IcoVoz}"/></Canvas></Viewbox>
+                                    <TextBlock Text="Voz" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="4" Margin="0,24,0,0">
+                            <TextBlock Text="¿No tienes cuenta?" FontSize="14" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
+                            <Button Classes="enlace" Content="Regístrate aquí" FontWeight="SemiBold" Click="Registro_Click"/>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <StackPanel x:Name="PanelReconocimiento" Width="384" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="False">
+                        <Button Classes="cambio" HorizontalAlignment="Left" Margin="0,0,0,20" FontSize="14" Click="Volver_Click">
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <Viewbox Width="16" Height="16"><Canvas Width="24" Height="24"><Path Classes="icono" Stroke="{StaticResource Muted}" Data="{StaticResource IcoAtras}"/></Canvas></Viewbox>
+                                <TextBlock Text="Volver" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+
+                        <TextBlock x:Name="LblRecTitulo" FontSize="24" FontWeight="Bold" Foreground="{StaticResource Texto}" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="LblRecSubtitulo" FontSize="14" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                        <TextBlock Text="Reconocimiento con Teachable Machine" FontSize="12" Foreground="{StaticResource Muted}" Margin="0,8,0,20"/>
+
+                        <Border x:Name="TarjetaRec" Background="White" BorderBrush="{StaticResource Borde}" BorderThickness="1" CornerRadius="12" Padding="24">
+                            <StackPanel>
+                                <Border x:Name="CajaIcono" Width="56" Height="56" CornerRadius="16" Background="#EBF3ED" HorizontalAlignment="Center" Margin="0,0,0,16">
+                                    <Viewbox Width="26" Height="26">
+                                        <Canvas Width="24" Height="24"><Path x:Name="IcoRec" Classes="icono" Stroke="{StaticResource Primario}"/></Canvas>
+                                    </Viewbox>
+                                </Border>
+                                <TextBlock x:Name="LblRecEstado" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource Texto}"
+                                           TextAlignment="Center" TextWrapping="Wrap"/>
+                                <TextBlock x:Name="LblRecDetalle" FontSize="12" Foreground="{StaticResource Muted}"
+                                           TextAlignment="Center" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                                <ProgressBar x:Name="BarraRec" IsIndeterminate="True" Height="6" CornerRadius="3" Margin="0,16,0,0"
+                                             Foreground="{StaticResource Primario}" Background="#E8F0E6" IsVisible="False"/>
+                                <Button x:Name="BtnRecAccion" Classes="principal" Margin="0,20,0,0" Click="RecAccion_Click"/>
+                                <Button x:Name="BtnRecCancelar" Classes="metodo" Content="Cancelar" Margin="0,12,0,0" IsVisible="False" Click="RecCancelar_Click"/>
+                            </StackPanel>
+                        </Border>
+
+                        <WrapPanel x:Name="PanelCambio" HorizontalAlignment="Center" Margin="0,24,0,0">
+                            <Button Classes="cambio" Tag="rostro" Content="Usar rostro" Click="Cambio_Click"/>
+                            <TextBlock Text="·" FontSize="12" Foreground="{StaticResource Muted}" Margin="6,0"/>
+                            <Button Classes="cambio" Tag="postura" Content="Usar postura" Click="Cambio_Click"/>
+                            <TextBlock Text="·" FontSize="12" Foreground="{StaticResource Muted}" Margin="6,0"/>
+                            <Button Classes="cambio" Tag="voz" Content="Usar voz" Click="Cambio_Click"/>
+                            <TextBlock Text="·" FontSize="12" Foreground="{StaticResource Muted}" Margin="6,0"/>
+                            <Button Classes="cambio" Tag="password" Content="Usar contraseña" Click="Cambio_Click"/>
+                        </WrapPanel>
+                    </StackPanel>
+                </Grid>
+            </ScrollViewer>
+
+            <Border Grid.Row="1" BorderBrush="{StaticResource Borde}" BorderThickness="0,1,0,0" Padding="24,16">
+                <TextBlock Text="© 2024 AgroSoft — SENA Colombia. Todos los derechos reservados."
+                           FontSize="12" Foreground="{StaticResource Muted}" HorizontalAlignment="Center"/>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>

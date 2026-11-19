@@ -1,0 +1,61 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="AgroSoft.Escritorio.Vistas.Drones.NuevoVueloWindow"
+        Title="Nuevo vuelo"
+        Width="520" SizeToContent="Height"
+        CanResize="False"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource Tarjeta}">
+
+    <StackPanel Margin="24" Spacing="12">
+        <TextBlock Text="Nuevo vuelo" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource Texto}" Margin="0,0,0,4"/>
+
+        <StackPanel>
+            <TextBlock Classes="etiquetaForm" Text="Dron"/>
+            <ComboBox x:Name="CmbDron" Classes="formulario"/>
+        </StackPanel>
+
+        <StackPanel>
+            <TextBlock Classes="etiquetaForm" Text="Nombre del vuelo"/>
+            <TextBox x:Name="TxtNombre" Classes="formulario" PlaceholderText="Mínimo 3 caracteres"/>
+        </StackPanel>
+
+        <Grid ColumnDefinitions="*,12,*">
+            <StackPanel Grid.Column="0">
+                <TextBlock Classes="etiquetaForm" Text="Fecha del vuelo"/>
+                <CalendarDatePicker x:Name="DtFecha" Classes="formulario" SelectedDateFormat="Custom" CustomDateFormatString="dd/MM/yyyy"/>
+            </StackPanel>
+            <StackPanel Grid.Column="2">
+                <TextBlock Classes="etiquetaForm" Text="Altura (m, opcional)"/>
+                <TextBox x:Name="TxtAltura" Classes="formulario" PlaceholderText="80"/>
+            </StackPanel>
+        </Grid>
+
+        <StackPanel>
+            <TextBlock Classes="etiquetaForm" Text="Lote"/>
+            <ComboBox x:Name="CmbLote" Classes="formulario" SelectionChanged="Lote_Changed"/>
+        </StackPanel>
+
+        <Grid x:Name="PanelDetalleLote" ColumnDefinitions="*,12,*" IsVisible="False">
+            <StackPanel Grid.Column="0">
+                <TextBlock Classes="etiquetaForm" Text="Sublote"/>
+                <ComboBox x:Name="CmbSublote" Classes="formulario"/>
+            </StackPanel>
+            <StackPanel Grid.Column="2">
+                <TextBlock Classes="etiquetaForm" Text="Cultivo"/>
+                <ComboBox x:Name="CmbCultivo" Classes="formulario"/>
+            </StackPanel>
+        </Grid>
+
+        <StackPanel>
+            <TextBlock Classes="etiquetaForm" Text="Observaciones"/>
+            <TextBox x:Name="TxtObservaciones" Classes="formulario multilinea" PlaceholderText="Condiciones del vuelo, objetivos..."/>
+        </StackPanel>
+
+        <Border x:Name="PanelError" Classes="alertaError" IsVisible="False">
+            <TextBlock x:Name="LblError" FontSize="14" Foreground="#B91C1C" TextWrapping="Wrap"/>
+        </Border>
+
+        <Button x:Name="BtnGuardar" Classes="primario" Content="Registrar vuelo" HorizontalAlignment="Stretch" Margin="0,4,0,0" Click="Guardar_Click"/>
+    </StackPanel>
+</Window>

@@ -1,7 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 
-namespace AgroSoft.Escritorio.Vistas;
+namespace AgroSoft.Escritorio.Vistas.Login;
 
 public partial class CodigoDosPasosWindow : Window
 {

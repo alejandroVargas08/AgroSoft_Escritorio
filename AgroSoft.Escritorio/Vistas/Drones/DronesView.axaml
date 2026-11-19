@@ -1,0 +1,81 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:drones="using:AgroSoft.Escritorio.Vistas.Drones"
+             x:Class="AgroSoft.Escritorio.Vistas.Drones.DronesView">
+
+    <StackPanel Spacing="24">
+        <Grid ColumnDefinitions="*,Auto">
+            <StackPanel>
+                <TextBlock Classes="titulo" Text="Drones"/>
+                <TextBlock Classes="subtitulo" Text="Gestión de drones de inspección" Margin="0,4,0,0"/>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <Button x:Name="BtnRegistrar" Classes="primario" Padding="16,0" Click="Registrar_Click">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Viewbox Width="16" Height="16"><Canvas Width="24" Height="24"><Path Classes="icono" Stroke="White" Data="{DynamicResource IcoMas}"/></Canvas></Viewbox>
+                        <TextBlock Text="Registrar dron" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </Grid>
+
+        <TextBlock x:Name="LblCargando" Classes="subtitulo" Text="Cargando drones..."/>
+
+        <Border x:Name="PanelError" Classes="alertaError" IsVisible="False">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock x:Name="LblError" FontSize="14" Foreground="#B91C1C" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                <Button Grid.Column="1" Classes="chico" Content="Reintentar" Margin="12,0,0,0" Click="Reintentar_Click"/>
+            </Grid>
+        </Border>
+
+        <Border x:Name="PanelVacio" Classes="tarjeta" Padding="40" IsVisible="False">
+            <StackPanel HorizontalAlignment="Center" Spacing="12">
+                <Border Width="56" Height="56" CornerRadius="16" Background="{DynamicResource IconoFondo}" HorizontalAlignment="Center">
+                    <Viewbox Width="26" Height="26"><Canvas Width="24" Height="24"><Path Classes="icono" Stroke="{DynamicResource Primario}" Data="{DynamicResource IcoDron}"/></Canvas></Viewbox>
+                </Border>
+                <TextBlock Text="Sin drones registrados" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource Texto}" HorizontalAlignment="Center"/>
+                <TextBlock Classes="subtitulo" Text="Registra tu primer dron para analizar tus lotes desde el aire." TextAlignment="Center" MaxWidth="360"/>
+            </StackPanel>
+        </Border>
+
+        <ItemsControl x:Name="ListaDrones">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <WrapPanel ItemSpacing="16" LineSpacing="16"/>
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="drones:TarjetaDron">
+                    <Border Classes="tarjeta" Width="300">
+                        <StackPanel>
+                            <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,12">
+                                <Border Width="36" Height="36" CornerRadius="8" Background="{DynamicResource IconoFondo}">
+                                    <Viewbox Width="20" Height="20"><Canvas Width="24" Height="24"><Path Classes="icono" Stroke="{DynamicResource Primario}" Data="{DynamicResource IcoDron}"/></Canvas></Viewbox>
+                                </Border>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" Margin="8,0,0,0" VerticalAlignment="Center">
+                                    <Border Classes="insignia" Background="{Binding TipoFondo}">
+                                        <TextBlock Text="{Binding TipoTexto}" Foreground="{Binding TipoColor}"/>
+                                    </Border>
+                                    <Border Classes="insignia" Background="#1A2D7A3E" IsVisible="{Binding TieneRtk}">
+                                        <TextBlock Text="RTK" Foreground="#2D7A3E"/>
+                                    </Border>
+                                </StackPanel>
+                                <Border Grid.Column="2" Classes="insignia" Background="{Binding EstadoFondo}">
+                                    <TextBlock Text="{Binding EstadoTexto}" Foreground="{Binding EstadoColor}"/>
+                                </Border>
+                            </Grid>
+                            <TextBlock Text="{Binding Nombre}" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource Texto}"/>
+                            <TextBlock Text="{Binding Modelo}" Classes="pequeno" Margin="0,2,0,0"/>
+                            <TextBlock Text="{Binding Serie}" Classes="pequeno" FontFamily="Menlo, Consolas, monospace" IsVisible="{Binding TieneSerie}" Margin="0,2,0,0"/>
+                            <Grid ColumnDefinitions="*,Auto" Margin="0,12">
+                                <TextBlock Text="{Binding VuelosTexto}" Classes="pequeno"/>
+                                <TextBlock Grid.Column="1" Text="{Binding UltimoTexto}" Classes="pequeno"/>
+                            </Grid>
+                            <Button Classes="chico" Content="Ver vuelos" HorizontalAlignment="Stretch" Click="VerVuelosDron_Click"/>
+                        </StackPanel>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </StackPanel>
+</UserControl>

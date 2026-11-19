@@ -1,0 +1,99 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:drones="using:AgroSoft.Escritorio.Vistas.Drones"
+             x:Class="AgroSoft.Escritorio.Vistas.Drones.VuelosView">
+
+    <StackPanel Spacing="16">
+        <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,8">
+            <Button Classes="atras" Margin="0,0,8,0" Click="Atras_Click">
+                <Viewbox Width="20" Height="20"><Canvas Width="24" Height="24"><Path Classes="icono" Stroke="{DynamicResource Texto}" Data="{DynamicResource IcoAtrasFlecha}"/></Canvas></Viewbox>
+            </Button>
+            <StackPanel Grid.Column="1">
+                <TextBlock Classes="titulo" Text="Vuelos"/>
+                <TextBlock Classes="subtitulo" Text="Registro de vuelos de dron" Margin="0,4,0,0"/>
+            </StackPanel>
+            <Button x:Name="BtnNuevo" Grid.Column="2" Classes="primario" Padding="16,0" VerticalAlignment="Center" Click="Nuevo_Click">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Viewbox Width="16" Height="16"><Canvas Width="24" Height="24"><Path Classes="icono" Stroke="White" Data="{DynamicResource IcoMas}"/></Canvas></Viewbox>
+                    <TextBlock Text="Nuevo vuelo" VerticalAlignment="Center"/>
+                </StackPanel>
+            </Button>
+        </Grid>
+
+        <StackPanel Orientation="Horizontal" Spacing="12">
+            <ComboBox x:Name="CmbDron" Classes="formulario" Width="220" HorizontalAlignment="Left" SelectionChanged="Filtro_Changed"/>
+            <ComboBox x:Name="CmbEstado" Classes="formulario" Width="220" HorizontalAlignment="Left" SelectionChanged="Filtro_Changed"/>
+        </StackPanel>
+
+        <TextBlock x:Name="LblCargando" Classes="subtitulo" Text="Cargando vuelos..."/>
+
+        <Border x:Name="PanelError" Classes="alertaError" IsVisible="False">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock x:Name="LblError" FontSize="14" Foreground="#B91C1C" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                <Button Grid.Column="1" Classes="chico" Content="Reintentar" Margin="12,0,0,0" Click="Reintentar_Click"/>
+            </Grid>
+        </Border>
+
+        <Border x:Name="PanelVacio" Classes="tarjeta" Padding="40" IsVisible="False">
+            <StackPanel HorizontalAlignment="Center" Spacing="12">
+                <Border Width="56" Height="56" CornerRadius="16" Background="{DynamicResource IconoFondo}" HorizontalAlignment="Center">
+                    <Viewbox Width="26" Height="26"><Canvas Width="24" Height="24"><Path Classes="icono" Stroke="{DynamicResource Primario}" Data="{DynamicResource IcoDron}"/></Canvas></Viewbox>
+                </Border>
+                <TextBlock Text="Sin vuelos registrados" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource Texto}" HorizontalAlignment="Center"/>
+                <TextBlock Classes="subtitulo" Text="Registra un vuelo para analizar tus lotes desde el aire." TextAlignment="Center" MaxWidth="360"/>
+            </StackPanel>
+        </Border>
+
+        <Border x:Name="Tabla" Background="{DynamicResource Tarjeta}" BorderBrush="{DynamicResource Borde}" BorderThickness="1"
+                CornerRadius="12" ClipToBounds="True" IsVisible="False">
+            <StackPanel>
+                <Border Background="{DynamicResource MutedFondo}" BorderBrush="{DynamicResource Borde}" BorderThickness="0,0,0,1" Padding="16,12">
+                    <Grid ColumnDefinitions="2*,1.2*,1.4*,110,70,80,120,80,190">
+                        <TextBlock Grid.Column="0" Text="Vuelo" Classes="pequeno" FontWeight="SemiBold"/>
+                        <TextBlock Grid.Column="1" Text="Dron" Classes="pequeno" FontWeight="SemiBold"/>
+                        <TextBlock Grid.Column="2" Text="Lote" Classes="pequeno" FontWeight="SemiBold"/>
+                        <TextBlock Grid.Column="3" Text="Fecha" Classes="pequeno" FontWeight="SemiBold"/>
+                        <TextBlock Grid.Column="4" Text="Altura" Classes="pequeno" FontWeight="SemiBold"/>
+                        <TextBlock Grid.Column="5" Text="Capturas" Classes="pequeno" FontWeight="SemiBold"/>
+                        <TextBlock Grid.Column="6" Text="Estado" Classes="pequeno" FontWeight="SemiBold"/>
+                        <TextBlock Grid.Column="7" Text="Salud" Classes="pequeno" FontWeight="SemiBold"/>
+                        <TextBlock Grid.Column="8" Text="Acciones" Classes="pequeno" FontWeight="SemiBold"/>
+                    </Grid>
+                </Border>
+                <ItemsControl x:Name="ListaVuelos">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="drones:FilaVuelo">
+                            <Border Background="{Binding Fondo}" BorderBrush="{DynamicResource Borde}" BorderThickness="0,0,0,1" Padding="16,10">
+                                <Grid ColumnDefinitions="2*,1.2*,1.4*,110,70,80,120,80,190">
+                                    <TextBlock Grid.Column="0" Text="{Binding Nombre}" FontSize="14" FontWeight="Medium" Foreground="{DynamicResource Texto}"
+                                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,8,0"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding Dron}" Classes="pequeno" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,8,0"/>
+                                    <TextBlock Grid.Column="2" Text="{Binding Lote}" Classes="pequeno" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,8,0"/>
+                                    <TextBlock Grid.Column="3" Text="{Binding Fecha}" Classes="pequeno" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="4" Text="{Binding Altura}" Classes="pequeno" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="5" Text="{Binding Capturas}" Classes="pequeno" VerticalAlignment="Center"/>
+                                    <Border Grid.Column="6" Classes="insignia" Background="{Binding EstadoFondo}" HorizontalAlignment="Left">
+                                        <TextBlock Text="{Binding EstadoTexto}" Foreground="{Binding EstadoColor}"/>
+                                    </Border>
+                                    <StackPanel Grid.Column="7" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                        <Ellipse Width="8" Height="8" Fill="{Binding SaludColor}" IsVisible="{Binding TieneSalud}"/>
+                                        <TextBlock Text="{Binding Salud}" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource Texto}"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="8" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                        <Button Classes="chico" Content="Ver" Click="Ver_Click"/>
+                                        <Button Classes="chico" Click="Imagenes_Click">
+                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                <Viewbox Width="13" Height="13"><Canvas Width="24" Height="24"><Path Classes="icono" Data="{DynamicResource IcoSubir}"/></Canvas></Viewbox>
+                                                <TextBlock Text="Imágenes" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Button>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

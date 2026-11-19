@@ -67,6 +67,9 @@ namespace AgroSoft.Escritorio.Api
         public static Task<ResultadoLogin> VerificarCodigoAsync(string correo, string codigo) =>
             ProcesarAsync("usuarios/login/dos-pasos", new { correo = correo.Trim(), codigo = codigo.Trim() }, correo.Trim());
 
+        public static Task<ResultadoLogin> IniciarSesionRostroAsync(string correo, string[] fotos) =>
+            ProcesarAsync("usuarios/login-rostro", new { correo = correo.Trim(), imagenes = fotos }, correo.Trim());
+
         private static async Task<ResultadoLogin> ProcesarAsync(string ruta, object cuerpo, string correo)
         {
             ApiCliente.FijarToken(null);
