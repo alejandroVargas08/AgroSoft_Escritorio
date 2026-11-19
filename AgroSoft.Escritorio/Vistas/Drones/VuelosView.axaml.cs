@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using AgroSoft.Escritorio.Api;
-using AgroSoft.Escritorio.Vistas.Comun;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Media;
@@ -143,14 +142,11 @@ public partial class VuelosView : UserControl
 
     private void Ver_Click(object? sender, RoutedEventArgs e)
     {
-        if (sender is Button { DataContext: FilaVuelo fila }) AbrirDetalle(fila);
+        if (sender is Button { DataContext: FilaVuelo fila }) navegar(new DetalleVueloView(navegar, fila.Vuelo.Id));
     }
 
     private void Imagenes_Click(object? sender, RoutedEventArgs e)
     {
-        if (sender is Button { DataContext: FilaVuelo fila }) AbrirDetalle(fila);
+        if (sender is Button { DataContext: FilaVuelo fila }) navegar(new DetalleVueloView(navegar, fila.Vuelo.Id, "imagenes"));
     }
-
-    private void AbrirDetalle(FilaVuelo fila) =>
-        navegar(new EnConstruccionView(fila.Nombre, $"{fila.Dron} · {fila.Lote} · Detalle del vuelo en construcción"));
 }

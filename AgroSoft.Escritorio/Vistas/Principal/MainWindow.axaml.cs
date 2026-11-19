@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using AgroSoft.Escritorio.Api;
 using AgroSoft.Escritorio.Vistas.Comun;
 using AgroSoft.Escritorio.Vistas.Drones;
@@ -6,14 +8,18 @@ using AgroSoft.Escritorio.Vistas.Login;
 using AgroSoft.Escritorio.Vistas.Perfil;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.Layout;
+using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
+using Path = Avalonia.Controls.Shapes.Path;
 
 namespace AgroSoft.Escritorio.Vistas.Principal;
 
 public partial class MainWindow : Window
 {
     private readonly Sesion? sesion;
+    private readonly IReadOnlyList<OpcionMenu> opciones;
 
     public MainWindow() : this(null)
     {
@@ -24,10 +30,14 @@ public partial class MainWindow : Window
         InitializeComponent();
         this.sesion = sesion;
 
+        var rol = sesion?.Rol ?? RolUsuario.Usuario;
+        opciones = MenuPorRol.Para(rol);
+
         var nombre = sesion?.NombreCompleto ?? string.Empty;
         LblNombre.Text = nombre;
-        LblRol.Text = sesion?.EsAdministrador == true ? "Administrador" : "Usuario";
+        LblRol.Text = MenuPorRol.Etiqueta(rol);
         LblInicial.Text = nombre.Length > 0 ? nombre[..1].ToUpperInvariant() : "U";
+        BtnNovedad.IsVisible = rol == RolUsuario.Aprendiz;
 
         try
         {
@@ -37,7 +47,27 @@ public partial class MainWindow : Window
         {
         }
 
-        Abrir("inicio");
+        foreach (var opcion in opciones) PanelMenu.Children.Add(CrearBoton(opcion));
+
+        Abrir(opciones[0].Clave);
+    }
+
+    private Button CrearBoton(OpcionMenu opcion)
+    {
+        var icono = new Path { Data = StreamGeometry.Parse(opcion.Icono) };
+        icono.Classes.Add("icono");
+
+        var canvas = new Canvas { Width = 24, Height = 24 };
+        canvas.Children.Add(icono);
+
+        var contenido = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
+        contenido.Children.Add(new Viewbox { Width = 18, Height = 18, Child = canvas });
+        contenido.Children.Add(new TextBlock { Text = opcion.Titulo, VerticalAlignment = VerticalAlignment.Center });
+
+        var boton = new Button { Tag = opcion.Clave, Content = contenido };
+        boton.Classes.Add("nav");
+        boton.Click += Menu_Click;
+        return boton;
     }
 
     private void Menu_Click(object? sender, RoutedEventArgs e)
@@ -50,6 +80,8 @@ public partial class MainWindow : Window
         if (sender is Button { Tag: string seccion }) Abrir(seccion);
     }
 
+    private void ReportarNovedad_Click(object? sender, RoutedEventArgs e) => Abrir("mis-novedades");
+
     private void Abrir(string seccion)
     {
         foreach (var hijo in PanelMenu.Children)
@@ -61,16 +93,25 @@ public partial class MainWindow : Window
 
     private void MostrarVista(Control vista) => Contenido.Content = vista;
 
-    private Control CrearVista(string seccion) => seccion switch
+    private Control CrearVista(string seccion)
     {
-        "conexiones" => new EnConstruccionView("Conexiones", "Estaciones IoT y sensores conectados por MQTT."),
-        "drones" => new DronesView(MostrarVista),
-        "agrobot" => new EnConstruccionView("Consultas / AgroBot", "Asistente agrícola con IA: preguntas y análisis de fotos."),
-        "notificaciones" => new EnConstruccionView("Notificaciones", "Alertas de sensores, vuelos y novedades."),
-        "perfil" => new PerfilView(sesion),
-        "configuracion" => new EnConstruccionView("Configuración", "Preferencias de la aplicación de escritorio."),
-        _ => new EnConstruccionView($"Hola, {sesion?.Nombre ?? "bienvenido"}", "Resumen de tu finca: sensores, vuelos y alertas."),
-    };
+        switch (seccion)
+        {
+            case "drones":
+                return new DronesView(MostrarVista);
+            case "perfil":
+                return new PerfilView(sesion);
+            case "notificaciones":
+                return new EnConstruccionView("Notificaciones", "Alertas de sensores, vuelos, tareas y novedades.");
+            case "configuracion":
+                return new EnConstruccionView("Configuración", "Preferencias de la aplicación de escritorio.");
+            case "inicio" when sesion?.Rol != RolUsuario.Administrador:
+                return new EnConstruccionView($"Hola, {sesion?.Nombre ?? "bienvenido"}", opciones[0].Descripcion);
+        }
+
+        var opcion = opciones.FirstOrDefault(o => o.Clave == seccion) ?? opciones[0];
+        return new EnConstruccionView(opcion.Titulo, opcion.Descripcion);
+    }
 
     private void PedirCierre_Click(object? sender, RoutedEventArgs e) => ModalCierre.IsVisible = true;
 

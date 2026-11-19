@@ -66,6 +66,20 @@
             <Setter Property="Foreground" Value="{StaticResource Peligro}"/>
         </Style>
 
+        <Style Selector="Button.novedad">
+            <Setter Property="Background" Value="#FFF3E0"/>
+            <Setter Property="Foreground" Value="#F16C07"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Padding" Value="12,6"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button.novedad:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.novedad:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#FFE0B2"/>
+            <Setter Property="Foreground" Value="#F16C07"/>
+        </Style>
+
         <Style Selector="Button.barra">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="Padding" Value="8"/>
@@ -125,32 +139,7 @@
                     </Border>
 
                     <ScrollViewer>
-                        <StackPanel x:Name="PanelMenu" Margin="0,8">
-                            <Button Classes="nav" Tag="inicio" Click="Menu_Click">
-                                <StackPanel Orientation="Horizontal" Spacing="12">
-                                    <Viewbox Width="18" Height="18"><Canvas Width="24" Height="24"><Path Classes="icono" Data="{StaticResource IcoInicio}"/></Canvas></Viewbox>
-                                    <TextBlock Text="Inicio" VerticalAlignment="Center"/>
-                                </StackPanel>
-                            </Button>
-                            <Button Classes="nav" Tag="conexiones" Click="Menu_Click">
-                                <StackPanel Orientation="Horizontal" Spacing="12">
-                                    <Viewbox Width="18" Height="18"><Canvas Width="24" Height="24"><Path Classes="icono" Data="{StaticResource IcoConexiones}"/></Canvas></Viewbox>
-                                    <TextBlock Text="Conexiones" VerticalAlignment="Center"/>
-                                </StackPanel>
-                            </Button>
-                            <Button Classes="nav" Tag="drones" Click="Menu_Click">
-                                <StackPanel Orientation="Horizontal" Spacing="12">
-                                    <Viewbox Width="18" Height="18"><Canvas Width="24" Height="24"><Path Classes="icono" Data="{StaticResource IcoDron}"/></Canvas></Viewbox>
-                                    <TextBlock Text="Drones" VerticalAlignment="Center"/>
-                                </StackPanel>
-                            </Button>
-                            <Button Classes="nav" Tag="agrobot" Click="Menu_Click">
-                                <StackPanel Orientation="Horizontal" Spacing="12">
-                                    <Viewbox Width="18" Height="18"><Canvas Width="24" Height="24"><Path Classes="icono" Data="{StaticResource IcoBot}"/></Canvas></Viewbox>
-                                    <TextBlock Text="Consultas / AgroBot" VerticalAlignment="Center"/>
-                                </StackPanel>
-                            </Button>
-                        </StackPanel>
+                        <StackPanel x:Name="PanelMenu" Margin="0,8"/>
                     </ScrollViewer>
                 </DockPanel>
             </Border>
@@ -158,6 +147,12 @@
             <Grid Grid.Column="1" RowDefinitions="64,*">
                 <Border Grid.Row="0" Background="{StaticResource Tarjeta}" BorderBrush="{StaticResource Borde}" BorderThickness="0,0,0,1" Padding="16,0">
                     <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <Button x:Name="BtnNovedad" Classes="novedad" IsVisible="False" Click="ReportarNovedad_Click">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <Viewbox Width="15" Height="15"><Canvas Width="24" Height="24"><Path Classes="icono" Stroke="#F16C07" Data="M2 12 A10 10 0 1 0 22 12 A10 10 0 1 0 2 12 Z M12 8 V12 M12 16 H12.01"/></Canvas></Viewbox>
+                                <TextBlock Text="Reportar novedad" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
                         <Button Classes="barra" Tag="notificaciones" Click="Inferior_Click">
                             <Viewbox Width="20" Height="20"><Canvas Width="24" Height="24"><Path Classes="icono" Stroke="{StaticResource Muted}" Data="{StaticResource IcoCampana}"/></Canvas></Viewbox>
                         </Button>
