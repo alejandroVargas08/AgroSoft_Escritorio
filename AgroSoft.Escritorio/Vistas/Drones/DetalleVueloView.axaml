@@ -253,6 +253,7 @@
                     </Border>
 
                     <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Classes="primario" Padding="16,0" Content="Ver análisis completo" Click="VerAnalisisCompleto_Click"/>
                         <Button x:Name="BtnReanalizar" Classes="secundario" Padding="16,0" Content="Volver a analizar" Click="Analizar_Click"/>
                     </StackPanel>
                 </StackPanel>

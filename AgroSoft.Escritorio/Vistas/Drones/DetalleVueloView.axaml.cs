@@ -127,6 +127,7 @@ public partial class DetalleVueloView : UserControl
     private readonly ObservableCollection<FilaArchivo> archivos = new();
     private Vuelo? vuelo;
     private List<Analisis> analisis = new();
+    private int? analisisListoId;
     private CancellationTokenSource? carga;
     private bool refrescando;
     private bool visible = true;
@@ -188,7 +189,7 @@ public partial class DetalleVueloView : UserControl
 
         PintarEstado();
         PintarAnalisis();
-        await CargarHistorialAsync();
+        await CargarHistorialAsync(drones.Dato ?? new List<Dron>(), lotes.Dato ?? new List<LoteSimple>());
         await CargarCapturasAsync();
     }
 
@@ -311,6 +312,7 @@ public partial class DetalleVueloView : UserControl
         }
 
         var resumen = ultimo.Resumen;
+        analisisListoId = ultimo.Id;
         var saludable = resumen.DistribucionNdvi.TryGetValue("SALUDABLE", out var s) ? s : (double?)null;
         LblSaludable.Text = saludable is double v ? $"{v:0}%" : "—";
         LblSaludable.Foreground = FormatoDron.Color(FormatoDron.ColorSalud(saludable));
@@ -371,7 +373,7 @@ public partial class DetalleVueloView : UserControl
         },
     };
 
-    private async Task CargarHistorialAsync()
+    private async Task CargarHistorialAsync(List<Dron> drones, List<LoteSimple> lotes)
     {
         if (vuelo == null) return;
         var r = await DronesService.ListarVuelosAsync();
@@ -616,6 +618,11 @@ public partial class DetalleVueloView : UserControl
     }
 
     private void Reintentar_Click(object? sender, RoutedEventArgs e) => _ = CargarAsync();
+
+    private void VerAnalisisCompleto_Click(object? sender, RoutedEventArgs e)
+    {
+        if (analisisListoId is int id) navegar(new AnalisisVueloView(navegar, vueloId, id));
+    }
 
     private void Atras_Click(object? sender, RoutedEventArgs e) => navegar(new VuelosView(navegar, null));
 

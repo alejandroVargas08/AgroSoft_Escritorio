@@ -82,6 +82,59 @@ namespace AgroSoft.Escritorio.Api
         public IaResumen? Ia { get; set; }
     }
 
+    public class Umbrales
+    {
+        public double SinVegetacion { get; set; } = 0.2;
+        public double EstresAlto { get; set; } = 0.4;
+        public double Saludable { get; set; } = 0.6;
+        public double PorcentajeCritico { get; set; } = 30;
+    }
+
+    public class Ubicacion
+    {
+        public double Latitud { get; set; }
+        public double Longitud { get; set; }
+    }
+
+    public class HallazgoVisual
+    {
+        public string Tipo { get; set; } = string.Empty;
+        public string Severidad { get; set; } = "MEDIA";
+        public string UbicacionEnImagen { get; set; } = string.Empty;
+        public string Descripcion { get; set; } = string.Empty;
+    }
+
+    public class ZonaSiembra
+    {
+        public bool HayZonas { get; set; }
+        public string Descripcion { get; set; } = string.Empty;
+    }
+
+    public class InterpretacionCaptura
+    {
+        public List<string> CultivosVisibles { get; set; } = new();
+        public List<HallazgoVisual> Hallazgos { get; set; } = new();
+        public ZonaSiembra? ZonaCandidataSiembra { get; set; }
+        public string? Recomendacion { get; set; }
+        public string Confianza { get; set; } = "MEDIA";
+    }
+
+    public class ResultadoCaptura
+    {
+        public int Id { get; set; }
+        public int AnalisisId { get; set; }
+        public int CapturaId { get; set; }
+        public Ubicacion? Ubicacion { get; set; }
+        public EstadisticasIndice? Ndvi { get; set; }
+        public EstadisticasIndice? Ndre { get; set; }
+        public EstadisticasIndice? Gndvi { get; set; }
+        public EstadisticasIndice? Ndwi { get; set; }
+        public Dictionary<string, double> DistribucionNdvi { get; set; } = new();
+        public string Clasificacion { get; set; } = "SALUDABLE";
+        public bool EsCritica { get; set; }
+        public InterpretacionCaptura? InterpretacionIa { get; set; }
+    }
+
     public class Analisis
     {
         public int Id { get; set; }
@@ -99,6 +152,7 @@ namespace AgroSoft.Escritorio.Api
         public string? IniciadoEn { get; set; }
         public string? FinalizadoEn { get; set; }
         public double Progreso { get; set; }
+        public Umbrales? Umbrales { get; set; }
         public bool EnCurso => Estado is "PENDIENTE" or "PROCESANDO";
     }
 
@@ -120,6 +174,14 @@ namespace AgroSoft.Escritorio.Api
             double umbralSinVegetacion, double umbralEstresAlto, double umbralSaludable, double porcentajeCritico) =>
             ApiCliente.PostAsync<Analisis>($"vuelos/{vueloId}/analisis",
                 new { usarIa, contexto, umbralSinVegetacion, umbralEstresAlto, umbralSaludable, porcentajeCritico });
+
+        public static Task<RespuestaApi<List<ResultadoCaptura>>> ResultadosAsync(int analisisId) =>
+            ApiCliente.GetAsync<List<ResultadoCaptura>>($"analisis-vuelo/{analisisId}/resultados");
+
+        public static Task<byte[]?> ImagenAsync(int vueloId, int capturaId, string capa, string banda = "RGB") =>
+            ApiCliente.BytesAsync(capa == "RGB"
+                ? $"vuelos/{vueloId}/capturas/{capturaId}/imagen?banda={banda}&tamano=completa"
+                : $"vuelos/{vueloId}/capturas/{capturaId}/capa?indice={capa}");
 
         public static Task<byte[]?> MiniaturaAsync(int vueloId, int capturaId, string banda) =>
             ApiCliente.BytesAsync($"vuelos/{vueloId}/capturas/{capturaId}/imagen?banda={banda}&tamano=miniatura");
