@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using AgroSoft.Escritorio.Api;
 
 namespace AgroSoft.Escritorio.Vistas.Principal;
@@ -28,6 +29,30 @@ public static class MenuPorRol
     private const string Usuarios = "M16 21 V19 A4 4 0 0 0 12 15 H6 A4 4 0 0 0 2 19 V21 M5 7 A4 4 0 1 0 13 7 A4 4 0 1 0 5 7 Z M22 21 V19 A4 4 0 0 0 19 15.13 M16 3.13 A4 4 0 0 1 16 10.88";
     private const string Escudo = "M20 13 C20 18 16.5 20.5 12.34 21.95 A1 1 0 0 1 11.67 21.94 C7.5 20.5 4 18 4 13 V6 A1 1 0 0 1 5 5 C7 5 9.5 3.8 11.24 2.28 A1.17 1.17 0 0 1 12.76 2.28 C14.51 3.81 17 5 19 5 A1 1 0 0 1 20 6 Z";
     private const string Ajustes = "M20 7 H11 M14 17 H5 M14 17 A3 3 0 1 0 20 17 A3 3 0 1 0 14 17 Z M4 7 A3 3 0 1 0 10 7 A3 3 0 1 0 4 7 Z";
+
+    private static readonly string[] GestionUsuarios = { "usuarios.gestionar" };
+
+    private static readonly Dictionary<string, string[]> Requisitos = new()
+    {
+        ["mis-tareas"] = new[] { "actividades.ejecutar" },
+        ["mis-novedades"] = new[] { "actividades.ejecutar" },
+        ["cultivos"] = new[] { "cultivos.ver" },
+        ["lotes"] = new[] { "lotes.ver" },
+        ["actividades"] = new[] { "actividades.ver" },
+        ["incidencias"] = new[] { "incidencias.ver" },
+        ["tratamientos"] = new[] { "incidencias.ver" },
+        ["conexiones"] = new[] { "sensores.ver" },
+        ["drones"] = new[] { "drones.ver", "vuelos.ver" },
+        ["mis-fichas"] = new[] { "actividades.asignar" },
+        ["por-revisar"] = new[] { "actividades.revisar", "actividades.asignar" },
+        ["novedades"] = new[] { "actividades.revisar", "actividades.asignar" },
+        ["unidades"] = new[] { "lotes.ver" },
+        ["solicitudes"] = GestionUsuarios,
+        ["usuarios"] = GestionUsuarios,
+        ["roles"] = GestionUsuarios,
+        ["programas"] = GestionUsuarios,
+        ["config-sistema"] = GestionUsuarios,
+    };
 
     private static readonly OpcionMenu OpCultivos = new("cultivos", "Cultivos", Hoja, "Cultivos por lote y sublote, fechas de siembra y costos.");
     private static readonly OpcionMenu OpLotes = new("lotes", "Lotes y Sublotes", Mapa, "Mapa del territorio con lotes, sublotes y áreas.");
@@ -74,13 +99,23 @@ public static class MenuPorRol
         new OpcionMenu("config-sistema", "Config. Sistema", Ajustes, "Configuración global del sistema."),
     };
 
-    public static IReadOnlyList<OpcionMenu> Para(RolUsuario rol) => rol switch
+    public static IReadOnlyList<OpcionMenu> Para(RolUsuario rol)
     {
-        RolUsuario.Administrador => Administrador,
-        RolUsuario.Instructor => Instructor,
-        RolUsuario.Aprendiz => Aprendiz,
-        _ => SinTareas(),
-    };
+        var lista = rol switch
+        {
+            RolUsuario.Administrador => Administrador,
+            RolUsuario.Instructor => Instructor,
+            RolUsuario.Aprendiz => Aprendiz,
+            _ => SinTareas(),
+        };
+        return Permitidas(lista, SesionActual.Usuario);
+    }
+
+    public static bool PuedeAbrir(string clave, Sesion? sesion) =>
+        sesion == null || !Requisitos.TryGetValue(clave, out var permisos) || permisos.Any(sesion.Puede);
+
+    private static IReadOnlyList<OpcionMenu> Permitidas(IReadOnlyList<OpcionMenu> lista, Sesion? sesion) =>
+        lista.Where(op => PuedeAbrir(op.Clave, sesion)).ToList();
 
     private static IReadOnlyList<OpcionMenu> SinTareas()
     {

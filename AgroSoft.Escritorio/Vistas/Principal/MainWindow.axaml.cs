@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using AgroSoft.Escritorio.Api;
+using AgroSoft.Escritorio.Vistas.AgroBot;
 using AgroSoft.Escritorio.Vistas.Comun;
 using AgroSoft.Escritorio.Vistas.Cultivos;
 using AgroSoft.Escritorio.Vistas.Drones;
@@ -23,6 +24,7 @@ public partial class MainWindow : Window
 {
     private readonly Sesion? sesion;
     private readonly IReadOnlyList<OpcionMenu> opciones;
+    private readonly ChatBotFlotante flotante = new();
 
     public MainWindow() : this(null)
     {
@@ -51,6 +53,8 @@ public partial class MainWindow : Window
         }
 
         foreach (var opcion in opciones) PanelMenu.Children.Add(CrearBoton(opcion));
+
+        if (Content is Grid raiz) raiz.Children.Insert(1, flotante);
 
         Abrir(opciones[0].Clave);
     }
@@ -91,6 +95,7 @@ public partial class MainWindow : Window
         {
             if (hijo is Button boton) boton.Classes.Set("activo", Equals(boton.Tag, seccion));
         }
+        flotante.Ocultar(false);
         Contenido.Content = CrearVista(seccion);
     }
 
@@ -104,6 +109,8 @@ public partial class MainWindow : Window
                 return new DronesView(MostrarVista);
             case "lotes":
                 return new LotesView(MostrarVista);
+            case "agrobot":
+                return new AgroBotView(enChat => flotante.Ocultar(enChat));
             case "cultivos":
                 return new CultivosView();
             case "perfil":
