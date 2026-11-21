@@ -68,6 +68,7 @@ namespace AgroSoft.Escritorio.Api
         public string Mensaje { get; set; } = string.Empty;
         public bool Leida { get; set; }
         public string CreadoEn { get; set; } = string.Empty;
+        public string Tipo { get; set; } = string.Empty;
     }
 
     public class SensorDto
@@ -81,6 +82,16 @@ namespace AgroSoft.Escritorio.Api
         public double? ValorMinimoSensor { get; set; }
         public double? ValorMaximoSensor { get; set; }
         public int? LoteId { get; set; }
+        public int TipoSensorId { get; set; }
+        public string? Protocolo { get; set; }
+        public string? EndpointUrl { get; set; }
+        public string? MqttTopic { get; set; }
+        public bool Activo { get; set; } = true;
+        public int? Decimales { get; set; }
+        public string? UltimaMedicion { get; set; }
+        public string? UltimaVistaEn { get; set; }
+        public int? SubLoteId { get; set; }
+        public int? CultivoId { get; set; }
 
         public string Nombre => string.IsNullOrWhiteSpace(NombreSensor) ? "Sensor" : NombreSensor;
 

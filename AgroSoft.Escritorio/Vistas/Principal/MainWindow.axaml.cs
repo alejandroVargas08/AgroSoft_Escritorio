@@ -9,6 +9,7 @@ using AgroSoft.Escritorio.Vistas.Drones;
 using AgroSoft.Escritorio.Vistas.Inicio;
 using AgroSoft.Escritorio.Vistas.Login;
 using AgroSoft.Escritorio.Vistas.Perfil;
+using AgroSoft.Escritorio.Vistas.Tareas;
 using AgroSoft.Escritorio.Vistas.Territorio;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
@@ -17,6 +18,11 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Path = Avalonia.Controls.Shapes.Path;
+using AgroSoft.Escritorio.Vistas.Inventario;
+using AgroSoft.Escritorio.Vistas.Conexiones;
+using AgroSoft.Escritorio.Vistas.Notificaciones;
+using AgroSoft.Escritorio.Vistas.Actividades;
+using AgroSoft.Escritorio.Vistas.Incidencias;
 
 namespace AgroSoft.Escritorio.Vistas.Principal;
 
@@ -113,10 +119,22 @@ public partial class MainWindow : Window
                 return new AgroBotView(enChat => flotante.Ocultar(enChat));
             case "cultivos":
                 return new CultivosView();
+            case "conexiones":
+                return new ConexionesView();
+            case "mis-tareas":
+                return new MisTareasView();
+            case "inventario":
+                return new InventarioView();
+            case "por-revisar":
+                return new PorRevisarView();
             case "perfil":
                 return new PerfilView(sesion);
+            case "actividades":
+                return new ActividadesView();
+            case "incidencias":
+                return new IncidenciasView();
             case "notificaciones":
-                return new EnConstruccionView("Notificaciones", "Alertas de sensores, vuelos, tareas y novedades.");
+                return new NotificacionesView();
             case "configuracion":
                 return new EnConstruccionView("Configuración", "Preferencias de la aplicación de escritorio.");
             case "inicio":
