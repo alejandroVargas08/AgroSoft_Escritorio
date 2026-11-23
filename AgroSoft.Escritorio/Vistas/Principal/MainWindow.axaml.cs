@@ -23,6 +23,13 @@ using AgroSoft.Escritorio.Vistas.Conexiones;
 using AgroSoft.Escritorio.Vistas.Notificaciones;
 using AgroSoft.Escritorio.Vistas.Actividades;
 using AgroSoft.Escritorio.Vistas.Incidencias;
+using AgroSoft.Escritorio.Vistas.Tratamientos;
+using AgroSoft.Escritorio.Vistas.Reportes;
+using AgroSoft.Escritorio.Vistas.Novedades;
+using AgroSoft.Escritorio.Vistas.Fichas;
+using AgroSoft.Escritorio.Vistas.Usuarios;
+using AgroSoft.Escritorio.Vistas.Roles;
+using AgroSoft.Escritorio.Vistas.Programas;
 
 namespace AgroSoft.Escritorio.Vistas.Principal;
 
@@ -111,6 +118,24 @@ public partial class MainWindow : Window
     {
         switch (seccion)
         {
+            case "roles":
+                return new RolesPermisosView();
+            case "programas":
+                return new ProgramasView();
+            case "solicitudes":
+                return new SolicitudesView();
+            case "usuarios":
+                return new UsuariosView();
+            case "mis-fichas":
+                return new FichasView();
+            case "mis-novedades":
+                return new MisNovedadesView();
+            case "novedades":
+                return new NovedadesView();
+            case "reportes":
+                return new ReportesView();
+            case "tratamientos":
+                return new TratamientosView();
             case "drones":
                 return new DronesView(MostrarVista);
             case "lotes":

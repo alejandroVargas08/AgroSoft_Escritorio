@@ -66,9 +66,9 @@ namespace AgroSoft.Escritorio.Api
         public int Id { get; set; }
         public string Titulo { get; set; } = string.Empty;
         public string Mensaje { get; set; } = string.Empty;
+        public string Tipo { get; set; } = string.Empty;
         public bool Leida { get; set; }
         public string CreadoEn { get; set; } = string.Empty;
-        public string Tipo { get; set; } = string.Empty;
     }
 
     public class SensorDto
@@ -82,7 +82,8 @@ namespace AgroSoft.Escritorio.Api
         public double? ValorMinimoSensor { get; set; }
         public double? ValorMaximoSensor { get; set; }
         public int? LoteId { get; set; }
-        public int TipoSensorId { get; set; }
+
+        public int? TipoSensorId { get; set; }
         public string? Protocolo { get; set; }
         public string? EndpointUrl { get; set; }
         public string? MqttTopic { get; set; }
@@ -151,6 +152,10 @@ namespace AgroSoft.Escritorio.Api
 
     public class ResumenReporte
     {
+        public double ProduccionTotalKg { get; set; }
+        public double Ingresos { get; set; }
+        public double Egresos { get; set; }
+        public double Rentabilidad { get; set; }
         public int UnidadesActivas { get; set; }
     }
 
@@ -163,7 +168,11 @@ namespace AgroSoft.Escritorio.Api
 
     public class ReporteGeneral
     {
+        public string Periodo { get; set; } = "mensual";
         public ResumenReporte? Resumen { get; set; }
+        public List<string> Cultivos { get; set; } = new();
+        public List<Dictionary<string, JsonElement>> Produccion { get; set; } = new();
+        public List<DistribucionReporte> Distribucion { get; set; } = new();
         public List<FilaFinanzas> Finanzas { get; set; } = new();
     }
 
