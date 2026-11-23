@@ -94,7 +94,7 @@ public static class MenuPorRol
         new OpcionMenu("usuarios", "Gestión de Usuarios", Usuarios, "Usuarios del sistema, roles y estado de las cuentas."),
         new OpcionMenu("roles", "Roles y Permisos", Escudo, "Permisos de cada rol por módulo."),
         new OpcionMenu("programas", "Programas SENA", Birrete, "Programas de formación y fichas."),
-        OpConexiones, OpDrones, OpInventario, OpReportes,
+        OpConexiones, OpDrones, OpInventario, OpWiki, OpReportes,
         new OpcionMenu("agrobot", "Consultas", Bot, "Asistente agrícola con IA: preguntas y análisis de fotos."),
         new OpcionMenu("config-sistema", "Config. Sistema", Ajustes, "Configuración global del sistema."),
     };

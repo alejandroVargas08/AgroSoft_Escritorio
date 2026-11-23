@@ -97,7 +97,7 @@ namespace AgroSoft.Escritorio.Api
 
         public static string UrlImagen(string url)
         {
-            var origen = new Uri(ApiCliente.UrlBase).GetLeftPart(UriPartial.Authority);
+            var origen = ApiCliente.Configurado ? new Uri(ApiCliente.UrlBase).GetLeftPart(UriPartial.Authority) : string.Empty;
             if (Uri.TryCreate(url, UriKind.Absolute, out var absoluta) && absoluta.Scheme.StartsWith("http"))
             {
                 var indice = absoluta.AbsolutePath.IndexOf("/uploads/", StringComparison.Ordinal);

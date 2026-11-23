@@ -22,6 +22,7 @@ public partial class PerfilView : UserControl
         LblRol.Text = sesion?.EsAdministrador == true ? "Administrador" : "Usuario";
         LblInicial.Text = nombre.Length > 0 ? nombre[..1].ToUpperInvariant() : "U";
         _ = CargarAsync();
+        _ = CargarPerfilAsync();
     }
 
     private async Task CargarAsync()
@@ -34,6 +35,7 @@ public partial class PerfilView : UserControl
             null => "No se pudo consultar si tienes rostro registrado.",
         };
         BtnRostro.Content = tiene == true ? "Actualizar rostro" : "Registrar rostro";
+        BtnEliminarRostro.IsVisible = tiene == true;
 
         var estado = await RostroService.EstadoAsync();
         TarjetaReferencias.IsVisible = estado.Ok && estado.Dato != null;
@@ -66,6 +68,26 @@ public partial class PerfilView : UserControl
             Mensaje(PanelMensajeRostro, LblMensajeRostro, captura.Mensaje, false);
         }
         BtnRostro.IsEnabled = true;
+    }
+
+    private async void EliminarRostro_Click(object? sender, RoutedEventArgs e)
+    {
+        if (BtnEliminarRostro.Tag as string != "confirmar")
+        {
+            BtnEliminarRostro.Tag = "confirmar";
+            BtnEliminarRostro.Content = "Confirmar eliminación";
+            return;
+        }
+
+        BtnEliminarRostro.IsEnabled = false;
+        var r = await PerfilService.EliminarRostroAsync();
+        BtnEliminarRostro.IsEnabled = true;
+        BtnEliminarRostro.Tag = null;
+        BtnEliminarRostro.Content = "Eliminar mi rostro";
+
+        Mensaje(PanelMensajeRostro, LblMensajeRostro,
+            r.Ok ? "Tu rostro fue eliminado. Ya no podrás iniciar sesión con reconocimiento facial hasta registrarlo de nuevo." : r.Mensaje, r.Ok);
+        await CargarAsync();
     }
 
     private async void AgregarReferencia_Click(object? sender, RoutedEventArgs e)

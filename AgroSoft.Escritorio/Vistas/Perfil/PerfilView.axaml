@@ -5,7 +5,7 @@
     <StackPanel Spacing="24" MaxWidth="720" HorizontalAlignment="Left">
         <StackPanel>
             <TextBlock Classes="titulo" Text="Perfil"/>
-            <TextBlock Classes="subtitulo" Text="Tus datos y tu inicio de sesión con rostro" Margin="0,4,0,0"/>
+            <TextBlock Classes="subtitulo" Text="Tus datos, tu seguridad y tu inicio de sesión con rostro" Margin="0,4,0,0"/>
         </StackPanel>
 
         <Border Classes="tarjeta">
@@ -21,6 +21,10 @@
                 </StackPanel>
             </StackPanel>
         </Border>
+
+        <StackPanel x:Name="ZonaDatos" Spacing="0"/>
+
+        <StackPanel x:Name="ZonaSeguridad" Spacing="0"/>
 
         <Border Classes="tarjeta">
             <StackPanel Spacing="16">
@@ -45,7 +49,10 @@
                     <TextBlock x:Name="LblMensajeRostro" FontSize="14" TextWrapping="Wrap"/>
                 </Border>
 
-                <Button x:Name="BtnRostro" Classes="primario" Content="Registrar rostro" HorizontalAlignment="Left" Padding="20,0" Click="RegistrarRostro_Click"/>
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                    <Button x:Name="BtnRostro" Classes="primario" Content="Registrar rostro" Padding="20,0" Click="RegistrarRostro_Click"/>
+                    <Button x:Name="BtnEliminarRostro" Classes="secundario" Content="Eliminar mi rostro" Padding="20,0" IsVisible="False" Click="EliminarRostro_Click"/>
+                </StackPanel>
             </StackPanel>
         </Border>
 

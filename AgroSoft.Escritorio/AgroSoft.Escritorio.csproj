@@ -21,7 +21,7 @@
     </ItemGroup>
     <ItemGroup>
         <Content Include="wwwroot/**/*" CopyToOutputDirectory="PreserveNewest" />
-        <None Update="agrosoft.config.json" CopyToOutputDirectory="PreserveNewest" />
+        <None Update=".env" CopyToOutputDirectory="PreserveNewest" />
         <None Update="Info.plist" CopyToOutputDirectory="Never" />
     </ItemGroup>
     <ItemGroup>

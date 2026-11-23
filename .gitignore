@@ -8,3 +8,4 @@ obj/
 [Dd]ebug/
 [Rr]elease/
 publicar/
+.env

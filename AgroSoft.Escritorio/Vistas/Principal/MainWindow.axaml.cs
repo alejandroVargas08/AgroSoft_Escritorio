@@ -30,6 +30,10 @@ using AgroSoft.Escritorio.Vistas.Fichas;
 using AgroSoft.Escritorio.Vistas.Usuarios;
 using AgroSoft.Escritorio.Vistas.Roles;
 using AgroSoft.Escritorio.Vistas.Programas;
+using AgroSoft.Escritorio.Vistas.Unidades;
+using AgroSoft.Escritorio.Vistas.ConfigSistema;
+using AgroSoft.Escritorio.Vistas.Wiki;
+using AgroSoft.Escritorio.Vistas.Configuracion;
 
 namespace AgroSoft.Escritorio.Vistas.Principal;
 
@@ -118,6 +122,12 @@ public partial class MainWindow : Window
     {
         switch (seccion)
         {
+            case "config-sistema":
+                return new ConfigSistemaView();
+            case "wiki-epa":
+                return new WikiEpaView();
+            case "unidades":
+                return new UnidadesView();
             case "roles":
                 return new RolesPermisosView();
             case "programas":
@@ -161,7 +171,7 @@ public partial class MainWindow : Window
             case "notificaciones":
                 return new NotificacionesView();
             case "configuracion":
-                return new EnConstruccionView("Configuración", "Preferencias de la aplicación de escritorio.");
+                return new ConfiguracionView();
             case "inicio":
                 return (sesion?.Rol ?? RolUsuario.Usuario) switch
                 {
