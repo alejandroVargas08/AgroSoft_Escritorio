@@ -62,8 +62,20 @@ namespace Trabajo_Janier
             alertasForm = new AlertasForm(alertaService);
             formularios["Dashboard"] = dashboard;
             formularios["Alertas"] = alertasForm;
+            formularios["Inventario"] = new InventarioForm();
             formularios["Conexiones"] = CrearVista("Conexiones", "Conexiones activas y servicios");
             formularios["Perfil"] = new PerfilForm();
+
+            var configuracion = new ConfiguracionForm();
+            configuracion.CerrarSesionSolicitado += (_, _) => botonCerrarSesion?.PerformClick();
+            configuracion.VincularTelegramSolicitado += async (_, _) =>
+            {
+                MessageBox.Show(this, "La ventana de vinculación con Telegram se agregará pronto.", "Telegram",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+                await configuracion.RefrescarTelegramAsync();
+            };
+            formularios["Configuracion"] = configuracion;
+
             alertaService.OnAlerta += AlertaRecibida;
 
             AbrirFormulario(formularios["Dashboard"]);
@@ -78,7 +90,6 @@ namespace Trabajo_Janier
             }
             catch
             {
-                // Salida limpia sin bloquear el cierre de la aplicación
             }
             base.OnFormClosing(e);
         }
@@ -103,16 +114,16 @@ namespace Trabajo_Janier
             {
                 Dock = DockStyle.Fill,
                 ColumnCount = 1,
-                RowCount = 4,
+                RowCount = 6,
                 BackColor = Tema.Blanco,
                 Padding = new Padding(0),
                 Margin = new Padding(0)
             };
             layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-            layout.RowCount = 5;
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 90F));
             layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 1F));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 53F));
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 53F));
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 50F));
 
@@ -129,7 +140,7 @@ namespace Trabajo_Janier
             menuSidebar = menu;
             menu.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
 
-            string[] opciones = { "Dashboard", "Alertas", "Conexiones" };
+            string[] opciones = { "Dashboard", "Alertas", "Inventario", "Conexiones" };
             menu.RowCount = opciones.Length;
             for (int i = 0; i < opciones.Length; i++)
             {
@@ -170,26 +181,35 @@ namespace Trabajo_Janier
             botonCerrarSesion = botonCerrar;
             toolTipMenu.SetToolTip(botonCerrar, "Cerrar sesión");
 
-                        var botonPerfil = CrearBotonMenu("Perfil", "Perfil");
-            botonPerfil.Dock = DockStyle.Fill;
-            botonesMenu.Add(botonPerfil);
-            var contenedorPerfil = new Panel
+            var contenedorPerfil = CrearContenedorInferior("Perfil", "Perfil");
+            var contenedorConfiguracion = CrearContenedorInferior("Configuración", "Configuracion");
+
+            layout.Controls.Add(panelMarca, 0, 0);
+            layout.Controls.Add(menu, 0, 1);
+            layout.Controls.Add(separador, 0, 2);
+            layout.Controls.Add(contenedorPerfil, 0, 3);
+            layout.Controls.Add(contenedorConfiguracion, 0, 4);
+            layout.Controls.Add(botonCerrar, 0, 5);
+            panelSidebar.Controls.Add(layout);
+
+            return panelSidebar;
+        }
+
+        private Panel CrearContenedorInferior(string texto, string clave)
+        {
+            var boton = CrearBotonMenu(texto, clave);
+            boton.Dock = DockStyle.Fill;
+            botonesMenu.Add(boton);
+
+            var contenedor = new Panel
             {
                 Dock = DockStyle.Fill,
                 BackColor = Tema.Blanco,
                 Padding = new Padding(12, 4, 12, 4),
                 Margin = new Padding(0)
             };
-            contenedorPerfil.Controls.Add(botonPerfil);
-
-            layout.Controls.Add(panelMarca, 0, 0);
-            layout.Controls.Add(menu, 0, 1);
-            layout.Controls.Add(separador, 0, 2);
-            layout.Controls.Add(contenedorPerfil, 0, 3);
-            layout.Controls.Add(botonCerrar, 0, 4);
-            panelSidebar.Controls.Add(layout);
-
-            return panelSidebar;
+            contenedor.Controls.Add(boton);
+            return contenedor;
         }
 
         private Panel CrearPanelMarca()
@@ -256,7 +276,7 @@ namespace Trabajo_Janier
             };
             layoutMarca = layout;
             logoMarca = logo;
-            panelMarca = panel;
+            this.panelMarca = panel;
             tituloMarca = titulo;
 
             layout.Controls.Add(logo, 0, 0);
@@ -635,8 +655,10 @@ namespace Trabajo_Janier
             {
                 "Dashboard" => "\uE80F",
                 "Alertas" => "\uE7BA",
+                "Inventario" => "\uE7B8",
                 "Conexiones" => "\uE701",
                 "Perfil" => "\uE77B",
+                "Configuracion" => "\uE713",
                 _ => string.Empty
             };
             using var pincel = new SolidBrush(boton.ForeColor);
@@ -734,7 +756,7 @@ namespace Trabajo_Janier
             {
                 boton.TextAlign = ContentAlignment.MiddleCenter;
                 boton.Invalidate();
-                toolTipMenu.SetToolTip(boton, sidebarColapsado ? (string)boton.Tag! : string.Empty);
+                toolTipMenu.SetToolTip(boton, sidebarColapsado ? boton.AccessibleName ?? string.Empty : string.Empty);
             }
             if (menuSidebar != null)
             {

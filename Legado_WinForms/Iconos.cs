@@ -20,7 +20,20 @@ namespace Trabajo_Janier
         Telefono,
         Ubicacion,
         Verificado,
-        Atras
+        Atras,
+        Mensaje,
+        Ayuda,
+        Salir,
+        ChevronDerecha,
+        Buscar,
+        Matraz,
+        Llave,
+        Bodega,
+        FlechaArriba,
+        FlechaAbajo,
+        Menos,
+        Mas,
+        Traslado
     }
 
     public static class Iconos
@@ -194,6 +207,65 @@ namespace Trabajo_Janier
                     break;
                 case Icono.Atras:
                     g.DrawLines(p, Pts(15, 18, 9, 12, 15, 6));
+                    break;
+                case Icono.Mensaje:
+                    g.DrawArc(p, 3, 3, 18, 18, 150, 330);
+                    g.DrawLines(p, Pts(4.2F, 16.5F, 2.5F, 21.5F, 7.5F, 19.8F));
+                    break;
+                case Icono.Ayuda:
+                    g.DrawEllipse(p, 2, 2, 20, 20);
+                    g.DrawBezier(p, 9.1F, 9, 9.6F, 6.6F, 14.9F, 6.5F, 14.9F, 10);
+                    g.DrawBezier(p, 14.9F, 10, 14.9F, 12, 12, 12.5F, 12, 14);
+                    g.DrawLine(p, 12, 17, 12, 17.1F);
+                    break;
+                case Icono.Salir:
+                    g.DrawLines(p, Pts(9, 3, 5, 3, 3, 5, 3, 19, 5, 21, 9, 21));
+                    g.DrawLines(p, Pts(16, 17, 21, 12, 16, 7));
+                    g.DrawLine(p, 21, 12, 9, 12);
+                    break;
+                case Icono.ChevronDerecha:
+                    g.DrawLines(p, Pts(9, 18, 15, 12, 9, 6));
+                    break;
+                case Icono.Buscar:
+                    g.DrawEllipse(p, 3, 3, 16, 16);
+                    g.DrawLine(p, 21, 21, 16.7F, 16.7F);
+                    break;
+                case Icono.Matraz:
+                    g.DrawLines(p, Pts(10, 2, 10, 9.5F, 4.7F, 20.3F, 5.6F, 22, 18.4F, 22, 19.3F, 20.3F, 14, 9.5F, 14, 2));
+                    g.DrawLine(p, 8.5F, 2, 15.5F, 2);
+                    g.DrawLine(p, 7, 16, 17, 16);
+                    break;
+                case Icono.Llave:
+                    g.DrawArc(p, 10, 2, 12, 12, 340, 310);
+                    g.DrawLines(p, Pts(18.05F, 2.36F, 16.5F, 5.5F, 18.5F, 7.5F, 21.64F, 5.95F));
+                    g.DrawLine(p, 11.76F, 12.24F, 4, 20);
+                    break;
+                case Icono.Bodega:
+                    g.DrawPolygon(p, Pts(2, 21, 2, 8, 12, 3.5F, 22, 8, 22, 21));
+                    g.DrawRectangle(p, 6, 10, 12, 11);
+                    g.DrawLine(p, 6, 14, 18, 14);
+                    g.DrawLine(p, 6, 18, 18, 18);
+                    break;
+                case Icono.FlechaArriba:
+                    g.DrawLine(p, 12, 19, 12, 5);
+                    g.DrawLines(p, Pts(5, 12, 12, 5, 19, 12));
+                    break;
+                case Icono.FlechaAbajo:
+                    g.DrawLine(p, 12, 5, 12, 19);
+                    g.DrawLines(p, Pts(19, 12, 12, 19, 5, 12));
+                    break;
+                case Icono.Menos:
+                    g.DrawLine(p, 5, 12, 19, 12);
+                    break;
+                case Icono.Mas:
+                    g.DrawLine(p, 5, 12, 19, 12);
+                    g.DrawLine(p, 12, 5, 12, 19);
+                    break;
+                case Icono.Traslado:
+                    g.DrawLine(p, 3, 8, 21, 8);
+                    g.DrawLines(p, Pts(17, 4, 21, 8, 17, 12));
+                    g.DrawLine(p, 21, 16, 3, 16);
+                    g.DrawLines(p, Pts(7, 12, 3, 16, 7, 20));
                     break;
             }
 
