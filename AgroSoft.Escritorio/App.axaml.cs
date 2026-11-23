@@ -1,4 +1,5 @@
-using AgroSoft.Escritorio.Vistas;
+using AgroSoft.Escritorio.Plataforma;
+using AgroSoft.Escritorio.Vistas.Login;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -18,7 +19,9 @@ public partial class App : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime escritorio)
         {
             escritorio.ShutdownMode = ShutdownMode.OnLastWindowClose;
-            escritorio.MainWindow = new LoginWindow();
+            var login = new LoginWindow();
+            login.Opened += (_, _) => IconoMac.Aplicar("avares://AgroSoft.Escritorio/Assets/agrosoft-icono.png");
+            escritorio.MainWindow = login;
         }
 
         base.OnFrameworkInitializationCompleted();

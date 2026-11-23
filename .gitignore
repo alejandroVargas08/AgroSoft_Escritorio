@@ -1,12 +1,11 @@
-# Visual Studio
 .vs/
+.idea/
+.DS_Store
 bin/
 obj/
-
-# Usuario
 *.user
 *.suo
-
-# Build
 [Dd]ebug/
 [Rr]elease/
+publicar/
+.env

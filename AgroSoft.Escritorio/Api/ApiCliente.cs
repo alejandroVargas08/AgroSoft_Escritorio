@@ -1,5 +1,4 @@
 using System;
-using System.IO;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
@@ -31,11 +30,13 @@ namespace AgroSoft.Escritorio.Api
             NumberHandling = JsonNumberHandling.AllowReadingFromString,
         };
 
-        public static string UrlBase { get; } = LeerUrlBase();
+        public static string UrlBase { get; } = Preferencias.ResolverUrl().Url;
+
+        public static bool Configurado => UrlBase.Length > 0;
 
         public static HttpClient Http { get; } = new()
         {
-            BaseAddress = new Uri(UrlBase),
+            BaseAddress = UrlBase.Length > 0 ? new Uri(UrlBase) : null,
             Timeout = TimeSpan.FromMinutes(4),
         };
 
@@ -56,11 +57,18 @@ namespace AgroSoft.Escritorio.Api
         public static Task<RespuestaApi<T>> PostAsync<T>(string ruta, HttpContent contenido) =>
             EnviarAsync<T>(() => Http.PostAsync(ruta, contenido));
 
+        public static Task<RespuestaApi<T>> PutAsync<T>(string ruta, object? cuerpo) =>
+            EnviarAsync<T>(() => Http.PutAsJsonAsync(ruta, cuerpo, Json));
+
+        public static Task<RespuestaApi<T>> PatchAsync<T>(string ruta, object? cuerpo) =>
+            EnviarAsync<T>(() => Http.PatchAsJsonAsync(ruta, cuerpo, Json));
+
         public static Task<RespuestaApi<T>> DeleteAsync<T>(string ruta) =>
             EnviarAsync<T>(() => Http.DeleteAsync(ruta));
 
         public static async Task<byte[]?> BytesAsync(string ruta)
         {
+            if (!Configurado) return null;
             try
             {
                 var r = await Http.GetAsync(ruta);
@@ -74,6 +82,11 @@ namespace AgroSoft.Escritorio.Api
 
         private static async Task<RespuestaApi<T>> EnviarAsync<T>(Func<Task<HttpResponseMessage>> envio)
         {
+            if (!Configurado)
+            {
+                return RespuestaApi<T>.Falla("No hay un servidor configurado. Define AGROSOFT_API_URL en el archivo .env o en Configuración.");
+            }
+
             try
             {
                 using var r = await envio();
@@ -94,7 +107,7 @@ namespace AgroSoft.Escritorio.Api
             }
             catch (HttpRequestException)
             {
-                return RespuestaApi<T>.Falla($"No se pudo conectar con el servidor ({UrlBase}).");
+                return RespuestaApi<T>.Falla("No se pudo conectar con el servidor. Revisa tu conexión o la dirección configurada.");
             }
             catch (JsonException)
             {
@@ -123,25 +136,6 @@ namespace AgroSoft.Escritorio.Api
                 HttpStatusCode.NotFound => "No se encontró lo que buscabas.",
                 _ => "No se pudo completar la acción.",
             };
-        }
-
-        private static string LeerUrlBase()
-        {
-            var url = Environment.GetEnvironmentVariable("AGROSOFT_API_URL");
-            var archivo = Path.Combine(AppContext.BaseDirectory, "agrosoft.config.json");
-            if (string.IsNullOrWhiteSpace(url) && File.Exists(archivo))
-            {
-                try
-                {
-                    using var doc = JsonDocument.Parse(File.ReadAllText(archivo));
-                    if (doc.RootElement.TryGetProperty("apiUrl", out var valor)) url = valor.GetString();
-                }
-                catch (JsonException)
-                {
-                }
-            }
-            url = string.IsNullOrWhiteSpace(url) ? "http://localhost:3000/api/" : url.Trim();
-            return url.EndsWith('/') ? url : url + "/";
         }
     }
 }

@@ -1,0 +1,306 @@
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+using AgroSoft.Escritorio.Api;
+using AgroSoft.Escritorio.Biometria;
+using Avalonia.Controls;
+using Avalonia.Interactivity;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform;
+
+using AgroSoft.Escritorio.Vistas.Principal;
+
+namespace AgroSoft.Escritorio.Vistas.Login;
+
+public partial class LoginWindow : Window
+{
+    private static readonly IBrush Primario = new SolidColorBrush(Color.Parse("#2D7A3E"));
+    private static readonly IBrush Muted = new SolidColorBrush(Color.Parse("#5A6C5A"));
+    private static readonly IBrush Borde = new SolidColorBrush(Color.Parse("#262D7A3E"));
+    private static readonly IBrush RojoTexto = new SolidColorBrush(Color.Parse("#DC2626"));
+
+    private bool ocupado;
+    private string metodo = "rostro";
+    private CancellationTokenSource? captura;
+    private Sesion? sesionLista;
+
+    public LoginWindow()
+    {
+        InitializeComponent();
+        CargarLogos();
+        Opened += (_, _) => TxtCorreo.Focus();
+        Closed += (_, _) => captura?.Cancel();
+    }
+
+    private void CargarLogos()
+    {
+        var agrosoft = Cargar("logo-agrosoft.png");
+        if (agrosoft != null) ImgLogo.Source = agrosoft;
+
+        var sena = Cargar("logo-sena.png");
+        if (sena != null) LogoSena.OpacityMask = new ImageBrush { Source = sena, Stretch = Stretch.Uniform };
+        else LogoSena.IsVisible = false;
+    }
+
+    private static Bitmap? Cargar(string archivo)
+    {
+        try
+        {
+            return new Bitmap(AssetLoader.Open(new Uri($"avares://AgroSoft.Escritorio/Assets/{archivo}")));
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
+    private void VerPassword_Click(object? sender, RoutedEventArgs e)
+    {
+        TxtPassword.RevealPassword = !TxtPassword.RevealPassword;
+        IcoOjo.Opacity = TxtPassword.RevealPassword ? 1 : 0.5;
+    }
+
+    private async void BtnIngresar_Click(object? sender, RoutedEventArgs e)
+    {
+        if (ocupado) return;
+
+        var correo = TxtCorreo.Text?.Trim() ?? string.Empty;
+        var password = TxtPassword.Text ?? string.Empty;
+        if (correo.Length == 0 || password.Length == 0)
+        {
+            MostrarError("Escribe tu correo y tu contraseña.");
+            return;
+        }
+
+        Ocupado(true);
+        try
+        {
+            var resultado = await ResolverDosPasosAsync(await AuthService.IniciarSesionAsync(correo, password));
+            if (resultado.Tipo == TipoResultadoLogin.Exito && resultado.Sesion != null)
+            {
+                Entrar(resultado.Sesion);
+                return;
+            }
+            MostrarError(resultado.Mensaje);
+            TxtPassword.Text = string.Empty;
+            TxtPassword.Focus();
+        }
+        finally
+        {
+            Ocupado(false);
+        }
+    }
+
+    private async Task<ResultadoLogin> ResolverDosPasosAsync(ResultadoLogin resultado)
+    {
+        while (resultado.Tipo == TipoResultadoLogin.RequiereCodigo)
+        {
+            var codigo = await new CodigoDosPasosWindow(resultado.Mensaje).ShowDialog<string?>(this);
+            if (string.IsNullOrWhiteSpace(codigo))
+            {
+                return new ResultadoLogin { Tipo = TipoResultadoLogin.Error, Mensaje = "Inicio de sesión cancelado." };
+            }
+            resultado = await AuthService.VerificarCodigoAsync(resultado.Correo, codigo);
+        }
+        return resultado;
+    }
+
+    private void Ocupado(bool activo)
+    {
+        ocupado = activo;
+        BtnIngresar.IsEnabled = !activo;
+        BtnIngresar.Content = activo ? "Iniciando..." : "Iniciar Sesión";
+        if (activo) PanelError.IsVisible = false;
+    }
+
+    private void MostrarError(string mensaje)
+    {
+        LblError.Text = mensaje;
+        PanelError.IsVisible = true;
+    }
+
+    private void Olvido_Click(object? sender, RoutedEventArgs e) =>
+        MostrarError("Por ahora recupera tu contraseña desde la versión web de AgroSoft.");
+
+    private void Registro_Click(object? sender, RoutedEventArgs e) =>
+        MostrarError("Por ahora crea tu cuenta desde la versión web de AgroSoft.");
+
+    private void Metodo_Click(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: string tag }) return;
+        if (string.IsNullOrWhiteSpace(TxtCorreo.Text))
+        {
+            MostrarError("Escribe tu correo electrónico para iniciar sesión con reconocimiento.");
+            TxtCorreo.Focus();
+            return;
+        }
+        PanelError.IsVisible = false;
+        AbrirReconocimiento(tag);
+    }
+
+    private void AbrirReconocimiento(string nuevo)
+    {
+        captura?.Cancel();
+        metodo = nuevo;
+        sesionLista = null;
+        PanelFormulario.IsVisible = false;
+        PanelReconocimiento.IsVisible = true;
+
+        (LblRecTitulo.Text, LblRecSubtitulo.Text) = metodo switch
+        {
+            "postura" => ("Inicia sesión con tu postura", "Ubica tu cuerpo completo frente a la cámara."),
+            "voz" => ("Inicia sesión con tu voz", "Usa tu frase de acceso para verificar tu identidad."),
+            _ => ("Inicia sesión con tu rostro", "Mira de frente a la cámara para verificar tu identidad."),
+        };
+
+        foreach (var hijo in PanelCambio.Children)
+        {
+            if (hijo is Button boton) boton.Classes.Set("actual", Equals(boton.Tag, metodo));
+        }
+        EstadoInicial();
+    }
+
+    private void EstadoInicial()
+    {
+        Tarjeta(false);
+        Icono(metodo switch { "postura" => "IcoPostura", "voz" => "IcoVoz", _ => "IcoRostro" }, Primario, "#EBF3ED");
+        LblRecEstado.Text = metodo == "voz" ? "Permite el acceso al micrófono" : "Permite el acceso a la cámara";
+        Detalle($"Cuenta: {TxtCorreo.Text?.Trim()}", false);
+        BarraRec.IsVisible = false;
+        BtnRecCancelar.IsVisible = false;
+        BtnRecAccion.IsVisible = true;
+        BtnRecAccion.IsEnabled = true;
+        BtnRecAccion.Content = "Permitir acceso";
+    }
+
+    private async void RecAccion_Click(object? sender, RoutedEventArgs e)
+    {
+        if (sesionLista != null)
+        {
+            Entrar(sesionLista);
+            return;
+        }
+        await CapturarAsync();
+    }
+
+    private async Task CapturarAsync()
+    {
+        if (metodo != "rostro")
+        {
+            Fallo("Este método estará disponible pronto.");
+            return;
+        }
+
+        var correo = TxtCorreo.Text?.Trim() ?? string.Empty;
+        captura = new CancellationTokenSource();
+        Tarjeta(false);
+        Icono("IcoRostro", Primario, "#EBF3ED");
+        LblRecEstado.Text = "Completa la captura en la ventana de la cámara";
+        Detalle("Pon tu cara dentro del recuadro, mira de frente y presiona Comenzar.", false);
+        BarraRec.IsVisible = true;
+        BtnRecAccion.IsVisible = false;
+        BtnRecCancelar.IsVisible = true;
+
+        CamaraWindow? camara = null;
+        var token = captura;
+        var resultado = await ServidorBiometria.CapturarAsync("rostro", "login", url =>
+        {
+            camara = new CamaraWindow(url);
+            camara.Closed += (_, _) => token.Cancel();
+            camara.Show(this);
+            return true;
+        }, captura.Token);
+        camara?.Close();
+        captura = null;
+        Activate();
+
+        if (!PanelReconocimiento.IsVisible) return;
+        if (resultado.Tipo == TipoResultadoBiometria.Cancelado)
+        {
+            EstadoInicial();
+            return;
+        }
+        if (resultado.Tipo == TipoResultadoBiometria.Error || resultado.Fotos.Length == 0)
+        {
+            Fallo(resultado.Mensaje.Length > 0 ? resultado.Mensaje : "No se capturaron fotos.");
+            return;
+        }
+
+        LblRecEstado.Text = "Verificando…";
+        Detalle("Comparando tu rostro con el registrado en AgroSoft.", false);
+        BtnRecCancelar.IsVisible = false;
+
+        var login = await ResolverDosPasosAsync(await AuthService.IniciarSesionRostroAsync(correo, resultado.Fotos));
+        BarraRec.IsVisible = false;
+        if (login.Tipo == TipoResultadoLogin.Exito && login.Sesion != null)
+        {
+            sesionLista = login.Sesion;
+            Icono("IcoCheck", Primario, "#ECFDF5");
+            LblRecEstado.Text = $"¡Bienvenido, {login.Sesion.NombreCompleto}!";
+            Detalle(string.Empty, false);
+            BtnRecAccion.Content = "Continuar";
+            BtnRecAccion.IsVisible = true;
+            return;
+        }
+        Fallo(login.Mensaje);
+    }
+
+    private void Fallo(string mensaje)
+    {
+        Tarjeta(true);
+        Icono("IcoAlerta", RojoTexto, "Transparent");
+        LblRecEstado.Text = "No pudimos reconocerte";
+        Detalle(mensaje, true);
+        BarraRec.IsVisible = false;
+        BtnRecCancelar.IsVisible = false;
+        BtnRecAccion.IsVisible = true;
+        BtnRecAccion.Content = "Reintentar";
+    }
+
+    private void Tarjeta(bool error)
+    {
+        TarjetaRec.Background = new SolidColorBrush(Color.Parse(error ? "#FEF8F8" : "#FFFFFF"));
+        TarjetaRec.BorderBrush = error ? new SolidColorBrush(Color.Parse("#FECACA")) : Borde;
+    }
+
+    private void Icono(string clave, IBrush color, string fondo)
+    {
+        if (Resources.TryGetValue(clave, out var geometria) && geometria is Geometry g) IcoRec.Data = g;
+        IcoRec.Stroke = color;
+        CajaIcono.Background = new SolidColorBrush(Color.Parse(fondo));
+    }
+
+    private void Detalle(string texto, bool error)
+    {
+        LblRecDetalle.Text = texto;
+        LblRecDetalle.Foreground = error ? RojoTexto : Muted;
+        LblRecDetalle.IsVisible = texto.Length > 0;
+    }
+
+    private void RecCancelar_Click(object? sender, RoutedEventArgs e) => captura?.Cancel();
+
+    private void Cambio_Click(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: string tag }) return;
+        if (tag == "password") Volver();
+        else AbrirReconocimiento(tag);
+    }
+
+    private void Volver_Click(object? sender, RoutedEventArgs e) => Volver();
+
+    private void Volver()
+    {
+        captura?.Cancel();
+        sesionLista = null;
+        PanelReconocimiento.IsVisible = false;
+        PanelFormulario.IsVisible = true;
+        TxtPassword.Focus();
+    }
+
+    private void Entrar(Sesion sesion)
+    {
+        App.CambiarVentanaPrincipal(new MainWindow(sesion));
+        Close();
+    }
+}

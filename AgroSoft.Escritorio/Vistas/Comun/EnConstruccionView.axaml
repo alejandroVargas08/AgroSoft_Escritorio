@@ -1,0 +1,24 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="AgroSoft.Escritorio.Vistas.Comun.EnConstruccionView">
+
+    <StackPanel Spacing="24">
+        <StackPanel>
+            <TextBlock x:Name="LblTitulo" FontSize="24" FontWeight="Bold" Foreground="{StaticResource Texto}"/>
+            <TextBlock x:Name="LblDescripcion" FontSize="14" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+        </StackPanel>
+
+        <Border Background="{StaticResource Tarjeta}" BorderBrush="{StaticResource Borde}" BorderThickness="1" CornerRadius="16" Padding="40">
+            <StackPanel HorizontalAlignment="Center" Spacing="12">
+                <Border Width="56" Height="56" CornerRadius="16" Background="{StaticResource IconoFondo}" HorizontalAlignment="Center">
+                    <Viewbox Width="26" Height="26">
+                        <Canvas Width="24" Height="24"><Path Classes="icono" Stroke="{StaticResource Primario}" Data="{StaticResource IcoPlanta}"/></Canvas>
+                    </Viewbox>
+                </Border>
+                <TextBlock Text="Módulo en construcción" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource Texto}" HorizontalAlignment="Center"/>
+                <TextBlock Text="Esta sección se está pasando del diseño de Figma a la app de escritorio." FontSize="14"
+                           Foreground="{StaticResource Muted}" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="360"/>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

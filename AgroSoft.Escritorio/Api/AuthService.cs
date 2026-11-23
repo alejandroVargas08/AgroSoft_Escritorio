@@ -7,6 +7,8 @@ using System.Threading.Tasks;
 
 namespace AgroSoft.Escritorio.Api
 {
+    public enum RolUsuario { Administrador, Instructor, Aprendiz, Usuario }
+
     public class Sesion
     {
         public int Id { get; init; }
@@ -17,6 +19,10 @@ namespace AgroSoft.Escritorio.Api
 
         public bool Puede(string permiso) => Permisos.Contains(permiso);
         public bool EsAdministrador => Puede("usuarios.gestionar");
+        public RolUsuario Rol => EsAdministrador ? RolUsuario.Administrador
+            : Puede("actividades.asignar") ? RolUsuario.Instructor
+            : Puede("actividades.ejecutar") ? RolUsuario.Aprendiz
+            : RolUsuario.Usuario;
     }
 
     public static class SesionActual
@@ -66,6 +72,9 @@ namespace AgroSoft.Escritorio.Api
 
         public static Task<ResultadoLogin> VerificarCodigoAsync(string correo, string codigo) =>
             ProcesarAsync("usuarios/login/dos-pasos", new { correo = correo.Trim(), codigo = codigo.Trim() }, correo.Trim());
+
+        public static Task<ResultadoLogin> IniciarSesionRostroAsync(string correo, string[] fotos) =>
+            ProcesarAsync("usuarios/login-rostro", new { correo = correo.Trim(), imagenes = fotos }, correo.Trim());
 
         private static async Task<ResultadoLogin> ProcesarAsync(string ruta, object cuerpo, string correo)
         {

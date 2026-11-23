@@ -1,0 +1,11 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="AgroSoft.Escritorio.Vistas.Login.CamaraWindow"
+        Title="AgroSoft | Verificación"
+        Width="560" Height="620"
+        CanResize="False"
+        WindowStartupLocation="CenterOwner"
+        Background="#F7F9F6">
+
+    <NativeWebView x:Name="Web"/>
+</Window>

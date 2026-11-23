@@ -1,0 +1,64 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="AgroSoft.Escritorio.Vistas.Drones.AnalizarVueloWindow"
+        Title="Analizar vuelo"
+        Width="480" SizeToContent="Height"
+        CanResize="False"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource Tarjeta}">
+
+    <StackPanel Margin="24" Spacing="16">
+        <TextBlock Text="Analizar vuelo" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource Texto}"/>
+        <TextBlock x:Name="LblCapturas" Classes="subtitulo"/>
+
+        <Border Background="{DynamicResource MutedFondo}" CornerRadius="12" Padding="12">
+            <Grid ColumnDefinitions="*,Auto">
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="Usar inteligencia artificial" FontSize="14" FontWeight="Medium" Foreground="{DynamicResource Texto}"/>
+                    <TextBlock Text="Tarda más, pero da hallazgos y recomendaciones" Classes="pequeno"/>
+                </StackPanel>
+                <ToggleSwitch x:Name="SwIa" Grid.Column="1" IsChecked="True" OnContent="" OffContent="" VerticalAlignment="Center"
+                              IsCheckedChanged="Ia_Changed"/>
+            </Grid>
+        </Border>
+
+        <StackPanel x:Name="PanelContexto">
+            <TextBlock Classes="etiquetaForm" Text="Contexto para la IA (opcional)"/>
+            <TextBox x:Name="TxtContexto" Classes="formulario multilinea" MaxLength="500"
+                     PlaceholderText="Ej: Maíz de 45 días, riego hace 3 días..."/>
+        </StackPanel>
+
+        <StackPanel Spacing="12">
+            <Button x:Name="BtnAvanzada" Classes="atras" FontSize="14" Padding="0" Foreground="{DynamicResource Muted}" HorizontalAlignment="Left" Content="▸  Configuración avanzada" Click="Avanzada_Click"/>
+            <Border x:Name="PanelAvanzada" BorderBrush="{DynamicResource Borde}" BorderThickness="1" CornerRadius="12" Padding="12" IsVisible="False">
+                <StackPanel Spacing="12">
+                    <Grid ColumnDefinitions="*,12,*" RowDefinitions="Auto,12,Auto">
+                        <StackPanel Grid.Row="0" Grid.Column="0">
+                            <TextBlock Classes="etiquetaForm" Text="NDVI sin veg."/>
+                            <TextBox x:Name="TxtSinVegetacion" Classes="formulario" Text="0.2"/>
+                        </StackPanel>
+                        <StackPanel Grid.Row="0" Grid.Column="2">
+                            <TextBlock Classes="etiquetaForm" Text="NDVI estrés"/>
+                            <TextBox x:Name="TxtEstres" Classes="formulario" Text="0.4"/>
+                        </StackPanel>
+                        <StackPanel Grid.Row="2" Grid.Column="0">
+                            <TextBlock Classes="etiquetaForm" Text="NDVI saludable"/>
+                            <TextBox x:Name="TxtSaludable" Classes="formulario" Text="0.6"/>
+                        </StackPanel>
+                        <StackPanel Grid.Row="2" Grid.Column="2">
+                            <TextBlock Classes="etiquetaForm" Text="% crítico"/>
+                            <TextBox x:Name="TxtCritico" Classes="formulario" Text="30"/>
+                        </StackPanel>
+                    </Grid>
+                    <Button Classes="atras" Padding="0" Foreground="{DynamicResource Primario}" Content="Restaurar valores" FontSize="12" HorizontalAlignment="Left" Click="Restaurar_Click"/>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+
+        <Border x:Name="PanelError" Classes="alertaError" IsVisible="False">
+            <TextBlock x:Name="LblError" FontSize="14" Foreground="#B91C1C" TextWrapping="Wrap"/>
+        </Border>
+
+        <Button x:Name="BtnIniciar" Classes="primario" Content="Iniciar análisis" HorizontalAlignment="Stretch" Click="Iniciar_Click"/>
+    </StackPanel>
+</Window>
