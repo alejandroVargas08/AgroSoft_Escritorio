@@ -17,34 +17,154 @@ namespace AgroSoft.Escritorio.Vistas.Configuracion;
 
 public class ConfiguracionView : UserControl
 {
-    private readonly StackPanel raiz = new() { Spacing = 0 };
-    private readonly TextBox txtUrl;
-    private readonly TextBlock lblEstado = UiDron.T(string.Empty, 13, UiDron.Muted);
-    private readonly TextBlock lblOrigen = UiDron.T(string.Empty, 12, UiDron.Muted);
-    private Button? btnProbar;
-    private bool trabajando;
+    private enum Pantalla { Principal, Ayuda, Privacidad }
 
-    public ConfiguracionView()
+    private const string IcoAyuda = "M2 12 A10 10 0 1 0 22 12 A10 10 0 1 0 2 12 Z M9.09 9 A3 3 0 0 1 14.99 10 C14.99 12 11.99 13 11.99 13 M12 17 H12.01";
+    private const string IcoEscudo = "M20 13 C20 18 16.5 20.5 12.34 21.95 A1 1 0 0 1 11.66 21.95 C7.5 20.5 4 18 4 13 V6 A1 1 0 0 1 5 5 C7 5 9.5 3.8 11.24 2.28 A1.17 1.17 0 0 1 12.76 2.28 C14.51 3.81 17 5 19 5 A1 1 0 0 1 20 6 Z";
+    private const string IcoSalir = "M9 21 H5 A2 2 0 0 1 3 19 V5 A2 2 0 0 1 5 3 H9 M16 17 L21 12 L16 7 M21 12 H9";
+
+    private static readonly (string Pregunta, string Respuesta)[] Preguntas =
     {
+        ("¿Cómo registrar una nueva incidencia?", "Ve a Incidencias y pulsa Nueva incidencia. Completa el título, tipo, severidad y unidad afectada."),
+        ("¿Cómo funciona el sistema de alertas?", "Las alertas se generan automáticamente cuando un sensor supera sus umbrales o cuando el stock cae por debajo del mínimo."),
+        ("¿Qué significa cada calidad de cosecha?", "Calidad A: producción premium para mercados selectivos. B: comercial estándar. C: industria o transformación."),
+        ("¿Cómo vincular Telegram?", "Ve a Configuración, sección Privacidad y seguridad, y pulsa Vincular. El código generado se envía al bot @AgroSoftSenaBot."),
+    };
+
+    private const string TextoPrivacidad =
+        "AgroSoft es un sistema desarrollado por el SENA para la gestión agrícola de sus unidades de producción. " +
+        "Los datos ingresados son de uso exclusivo para fines académicos y productivos del SENA. " +
+        "Toda la información es tratada bajo los lineamientos de la Ley 1581 de 2012 de protección de datos personales de Colombia.";
+
+    private static readonly string[] PuntosPrivacidad =
+    {
+        "Los datos personales no son compartidos con terceros sin autorización explícita.",
+        "Puedes solicitar la eliminación de tus datos contactando al administrador del sistema.",
+        "El acceso al sistema requiere autenticación segura con soporte de verificación en dos pasos.",
+        "Las sesiones se cierran automáticamente por inactividad para proteger tu cuenta.",
+    };
+
+    private readonly StackPanel raiz = new() { Spacing = 0, MaxWidth = 840, HorizontalAlignment = HorizontalAlignment.Left };
+    private readonly Action? cerrarSesion;
+    private readonly string correo;
+    private readonly PreferenciasNotificaciones notificaciones;
+
+    private Pantalla pantalla = Pantalla.Principal;
+    private bool desmontado;
+    private bool actualizando;
+    private bool trabajando;
+    private bool cargando = true;
+    private bool sinConexion;
+    private bool? dosPasos;
+    private bool telegramDisponible;
+    private bool telegramVinculado;
+    private bool confirmandoTelegram;
+
+    private ToggleSwitch? swDosPasos;
+    private Button? btnTelegram;
+    private TextBlock? lblDosPasos;
+    private TextBlock? lblTelegram;
+    private TextBlock? lblSeguridad;
+    private TextBlock? lblNotificaciones;
+
+    private TextBox? txtUrl;
+    private TextBlock? lblEstado;
+    private TextBlock? lblOrigen;
+    private Button? btnProbar;
+    private bool probando;
+
+    public ConfiguracionView() : this(null)
+    {
+    }
+
+    public ConfiguracionView(Action? cerrarSesion)
+    {
+        this.cerrarSesion = cerrarSesion;
+        correo = SesionActual.Usuario?.Correo ?? string.Empty;
+        notificaciones = PreferenciasNotificaciones.Cargar(correo);
         Content = raiz;
+        DetachedFromVisualTree += (_, _) => desmontado = true;
 
-        var (url, origen) = Preferencias.ResolverUrl();
-        txtUrl = VentanaModal.Texto("http://servidor:3000/api/", url);
-        lblOrigen.Text = $"Origen actual: {origen}";
-        lblEstado.IsVisible = false;
+        Pintar();
+        _ = CargarAsync();
+    }
 
+    private void Ir(Pantalla destino)
+    {
+        pantalla = destino;
         Pintar();
     }
 
     private void Pintar()
     {
+        var urlEscrita = txtUrl?.Text;
+        raiz.Children.Clear();
+
+        switch (pantalla)
+        {
+            case Pantalla.Ayuda:
+                PintarAyuda();
+                break;
+            case Pantalla.Privacidad:
+                PintarPrivacidad();
+                break;
+            default:
+                PintarPrincipal(urlEscrita);
+                break;
+        }
+    }
+
+    private void PintarPrincipal(string? urlEscrita)
+    {
         var cabecera = UiDron.Cabecera("Configuración", "Preferencias de la aplicación de escritorio", null);
         cabecera.Margin = new Thickness(0, 0, 0, 24);
         raiz.Children.Add(cabecera);
 
-        raiz.Children.Add(Seccion("Servidor", "Dirección de la API a la que se conecta la aplicación.", PanelServidor()));
-        raiz.Children.Add(Seccion("Sesión", "Datos de la cuenta con la que iniciaste sesión.", PanelSesion()));
+        raiz.Children.Add(Seccion("Privacidad y seguridad", "Protege el acceso a tu cuenta y vincula tus notificaciones.", PanelSeguridad()));
+        raiz.Children.Add(Seccion("Notificaciones", "Elige qué avisos quieres recibir. Se guardan en este equipo.", PanelNotificaciones()));
+        raiz.Children.Add(Seccion("Cuenta", "Datos de la cuenta con la que iniciaste sesión.", PanelCuenta()));
+        raiz.Children.Add(Seccion("Servidor", "Dirección de la API a la que se conecta la aplicación.", PanelServidor(urlEscrita)));
         raiz.Children.Add(Seccion("Acerca de", "Información de esta instalación.", PanelAcerca()));
+    }
+
+    private void PintarAyuda()
+    {
+        var cabecera = UiDron.Cabecera("Centro de ayuda", "Preguntas frecuentes", () => Ir(Pantalla.Principal));
+        cabecera.Margin = new Thickness(0, 0, 0, 20);
+        raiz.Children.Add(cabecera);
+
+        foreach (var (pregunta, respuesta) in Preguntas)
+        {
+            var panel = new StackPanel { Spacing = 6 };
+            panel.Children.Add(UiDron.T(pregunta, 14, UiDron.Texto, FontWeight.SemiBold));
+            panel.Children.Add(UiDron.T(respuesta, 13, UiDron.Muted));
+            var tarjeta = UiDron.Card(panel, new Thickness(20));
+            tarjeta.Margin = new Thickness(0, 0, 0, 12);
+            raiz.Children.Add(tarjeta);
+        }
+    }
+
+    private void PintarPrivacidad()
+    {
+        var cabecera = UiDron.Cabecera("Política de privacidad", "Última actualización: enero de 2024", () => Ir(Pantalla.Principal));
+        cabecera.Margin = new Thickness(0, 0, 0, 20);
+        raiz.Children.Add(cabecera);
+
+        var panel = new StackPanel { Spacing = 10 };
+        panel.Children.Add(UiDron.T("AgroSoft: política de privacidad", 16, UiDron.Texto, FontWeight.SemiBold));
+        panel.Children.Add(UiDron.T(TextoPrivacidad, 13, UiDron.Muted));
+        foreach (var punto in PuntosPrivacidad)
+        {
+            var fila = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*") };
+            var viñeta = UiDron.T("•", 13, UiDron.Muted);
+            viñeta.Margin = new Thickness(0, 0, 10, 0);
+            fila.Children.Add(viñeta);
+            var texto = UiDron.T(punto, 13, UiDron.Muted);
+            Grid.SetColumn(texto, 1);
+            fila.Children.Add(texto);
+            panel.Children.Add(fila);
+        }
+        raiz.Children.Add(UiDron.Card(panel, new Thickness(20)));
     }
 
     private static Control Seccion(string titulo, string subtitulo, Control contenido)
@@ -61,17 +181,256 @@ public class ConfiguracionView : UserControl
         return tarjeta;
     }
 
-    private Control PanelServidor()
+    private static Grid FilaConControl(string titulo, TextBlock sub, Control derecha)
     {
-        var panel = new StackPanel { Spacing = 8 };
+        var fila = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(0, 6, 0, 6) };
+        var textos = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
+        textos.Children.Add(UiDron.T(titulo, 14, UiDron.Texto, FontWeight.SemiBold));
+        textos.Children.Add(sub);
+        fila.Children.Add(textos);
 
+        derecha.VerticalAlignment = VerticalAlignment.Center;
+        derecha.Margin = new Thickness(16, 0, 0, 0);
+        Grid.SetColumn(derecha, 1);
+        fila.Children.Add(derecha);
+        return fila;
+    }
+
+    private static TextBlock Mensaje()
+    {
+        var etiqueta = UiDron.T(string.Empty, 12, UiDron.Muted);
+        etiqueta.IsVisible = false;
+        return etiqueta;
+    }
+
+    private static void Mostrar(TextBlock? etiqueta, string? texto, bool exito)
+    {
+        if (etiqueta == null) return;
+        etiqueta.Text = texto ?? string.Empty;
+        etiqueta.IsVisible = !string.IsNullOrEmpty(texto);
+        etiqueta.Foreground = UiDron.C(exito ? "#15803D" : "#DC2626");
+    }
+
+    private Control PanelSeguridad()
+    {
+        var panel = new StackPanel { Spacing = 4 };
+
+        swDosPasos = new ToggleSwitch { OnContent = "Activada", OffContent = "Desactivada", IsEnabled = false };
+        swDosPasos.IsCheckedChanged += (_, _) =>
+        {
+            if (!actualizando) _ = CambiarDosPasosAsync();
+        };
+        lblDosPasos = UiDron.T(string.Empty, 12, UiDron.Muted);
+        panel.Children.Add(FilaConControl("Verificación en dos pasos", lblDosPasos, swDosPasos));
+
+        btnTelegram = UiDron.Btn("Vincular", "outline", null, true, () => _ = PulsarTelegramAsync());
+        lblTelegram = UiDron.T(string.Empty, 12, UiDron.Muted);
+        panel.Children.Add(FilaConControl("Vincular con Telegram", lblTelegram, btnTelegram));
+
+        lblSeguridad = Mensaje();
+        panel.Children.Add(lblSeguridad);
+
+        ActualizarSeguridad();
+        return panel;
+    }
+
+    private void ActualizarSeguridad()
+    {
+        if (swDosPasos == null || lblDosPasos == null || btnTelegram == null || lblTelegram == null) return;
+
+        actualizando = true;
+        lblDosPasos.Text = cargando ? "Consultando..."
+            : sinConexion ? "Sin conexión con el servidor"
+            : dosPasos.HasValue ? "Código por correo al iniciar sesión"
+            : "No disponible en este servidor";
+        swDosPasos.IsChecked = dosPasos ?? false;
+        swDosPasos.IsEnabled = !cargando && !trabajando && dosPasos.HasValue;
+        actualizando = false;
+
+        lblTelegram.Text = cargando ? "Consultando..."
+            : sinConexion ? "Sin conexión con el servidor"
+            : !telegramDisponible ? "El bot no está activo en este servidor"
+            : telegramVinculado ? "Tu cuenta está vinculada al bot"
+            : "Recibe notificaciones en Telegram";
+        VentanaModal.TextoBoton(btnTelegram, !telegramVinculado ? "Vincular" : confirmandoTelegram ? "Confirmar" : "Desvincular");
+        btnTelegram.IsEnabled = !cargando && !trabajando && !sinConexion && telegramDisponible;
+    }
+
+    private async Task CargarAsync()
+    {
+        var tareaDosPasos = ConfiguracionService.EstadoDosPasosAsync();
+        var tareaTelegram = ConfiguracionService.EstadoTelegramAsync();
+        await Task.WhenAll(tareaDosPasos, tareaTelegram);
+        if (desmontado) return;
+
+        var rDosPasos = await tareaDosPasos;
+        var rTelegram = await tareaTelegram;
+
+        sinConexion = (!rDosPasos.Ok && (int)rDosPasos.Estado == 0) && (!rTelegram.Ok && (int)rTelegram.Estado == 0);
+        dosPasos = rDosPasos.Ok && rDosPasos.Dato != null ? rDosPasos.Dato.Activo : null;
+        telegramDisponible = rTelegram.Ok && rTelegram.Dato != null;
+        telegramVinculado = telegramDisponible && rTelegram.Dato!.Vinculado;
+        cargando = false;
+        ActualizarSeguridad();
+    }
+
+    private async Task CambiarDosPasosAsync()
+    {
+        if (trabajando || swDosPasos?.IsChecked is not bool nuevo) return;
+
+        trabajando = true;
+        swDosPasos.IsEnabled = false;
+        Mostrar(lblSeguridad, null, true);
+
+        var r = await ConfiguracionService.CambiarDosPasosAsync(nuevo);
+        if (desmontado) return;
+
+        trabajando = false;
+        if (r.Ok)
+        {
+            dosPasos = nuevo;
+            Mostrar(lblSeguridad, nuevo ? "Verificación en dos pasos activada." : "Verificación en dos pasos desactivada.", true);
+        }
+        else
+        {
+            Mostrar(lblSeguridad, string.IsNullOrWhiteSpace(r.Mensaje) ? "No se pudo cambiar la verificación en dos pasos." : r.Mensaje, false);
+        }
+        ActualizarSeguridad();
+    }
+
+    private async Task RefrescarTelegramAsync()
+    {
+        var r = await ConfiguracionService.EstadoTelegramAsync();
+        if (desmontado) return;
+
+        sinConexion = !r.Ok && (int)r.Estado == 0;
+        telegramDisponible = r.Ok && r.Dato != null;
+        telegramVinculado = telegramDisponible && r.Dato!.Vinculado;
+        ActualizarSeguridad();
+    }
+
+    private async Task PulsarTelegramAsync()
+    {
+        if (trabajando) return;
+        Mostrar(lblSeguridad, null, true);
+
+        if (!telegramVinculado)
+        {
+            var ventana = new TelegramWindow();
+            if (TopLevel.GetTopLevel(this) is Window dueno) await ventana.ShowDialog<bool>(dueno);
+            else ventana.Show();
+            if (desmontado) return;
+            await RefrescarTelegramAsync();
+            return;
+        }
+
+        if (!confirmandoTelegram)
+        {
+            confirmandoTelegram = true;
+            Mostrar(lblSeguridad, "Pulsa Confirmar para desvincular tu cuenta. Dejarás de recibir notificaciones en el chat.", false);
+            ActualizarSeguridad();
+            return;
+        }
+
+        confirmandoTelegram = false;
+        trabajando = true;
+        ActualizarSeguridad();
+
+        var r = await ConfiguracionService.DesvincularTelegramAsync();
+        if (desmontado) return;
+
+        trabajando = false;
+        if (r.Ok) Mostrar(lblSeguridad, "Cuenta desvinculada de Telegram.", true);
+        else Mostrar(lblSeguridad, string.IsNullOrWhiteSpace(r.Mensaje) ? "No se pudo desvincular Telegram." : r.Mensaje, false);
+        await RefrescarTelegramAsync();
+    }
+
+    private Control PanelNotificaciones()
+    {
+        var panel = new StackPanel { Spacing = 4 };
+        panel.Children.Add(FilaNotificacion("Alertas de sensores", "Cuando un sensor supera sus umbrales.", () => notificaciones.Sensores, v => notificaciones.Sensores = v));
+        panel.Children.Add(FilaNotificacion("Stock bajo", "Cuando un insumo baja del mínimo en el inventario.", () => notificaciones.Stock, v => notificaciones.Stock = v));
+        panel.Children.Add(FilaNotificacion("Actividades vencidas", "Cuando una actividad pasa su fecha límite.", () => notificaciones.Actividades, v => notificaciones.Actividades = v));
+        panel.Children.Add(FilaNotificacion("Nuevas incidencias", "Cuando se reporta una incidencia en los cultivos.", () => notificaciones.Incidencias, v => notificaciones.Incidencias = v));
+        lblNotificaciones = Mensaje();
+        panel.Children.Add(lblNotificaciones);
+        return panel;
+    }
+
+    private Control FilaNotificacion(string titulo, string descripcion, Func<bool> leer, Action<bool> escribir)
+    {
+        var interruptor = new ToggleSwitch { IsChecked = leer(), OnContent = string.Empty, OffContent = string.Empty };
+        interruptor.IsCheckedChanged += (_, _) =>
+        {
+            if (actualizando) return;
+            var valor = interruptor.IsChecked == true;
+            escribir(valor);
+            var error = notificaciones.Guardar(correo);
+            if (error != null)
+            {
+                escribir(!valor);
+                actualizando = true;
+                interruptor.IsChecked = !valor;
+                actualizando = false;
+                Mostrar(lblNotificaciones, error, false);
+                return;
+            }
+            Mostrar(lblNotificaciones, "Preferencia guardada.", true);
+        };
+        return FilaConControl(titulo, UiDron.T(descripcion, 12, UiDron.Muted), interruptor);
+    }
+
+    private Control PanelCuenta()
+    {
+        var panel = new StackPanel { Spacing = 12 };
+        var sesion = SesionActual.Usuario;
+
+        if (sesion != null)
+        {
+            panel.Children.Add(UiDron.Rejilla(2, 12, new Control[]
+            {
+                Dato("Nombre", string.IsNullOrWhiteSpace(sesion.NombreCompleto) ? sesion.Nombre : sesion.NombreCompleto),
+                Dato("Correo", string.IsNullOrWhiteSpace(sesion.Correo) ? "—" : sesion.Correo),
+                Dato("Rol", MenuPorRol.Etiqueta(sesion.Rol)),
+                Dato("Permisos", sesion.Permisos.Count.ToString()),
+            }));
+        }
+        else
+        {
+            panel.Children.Add(UiDron.T("No hay una sesión iniciada.", 13, UiDron.Muted));
+        }
+
+        var enlaces = new StackPanel { Spacing = 2, Margin = new Thickness(0, 4, 0, 0) };
+        enlaces.Children.Add(Enlace("Centro de ayuda", IcoAyuda, "ghost", () => Ir(Pantalla.Ayuda)));
+        enlaces.Children.Add(Enlace("Política de privacidad", IcoEscudo, "ghost", () => Ir(Pantalla.Privacidad)));
+        if (cerrarSesion != null) enlaces.Children.Add(Enlace("Cerrar sesión", IcoSalir, "rojo", cerrarSesion));
+        panel.Children.Add(enlaces);
+        return panel;
+    }
+
+    private static Button Enlace(string texto, string icono, string variante, Action clic)
+    {
+        var boton = UiDron.Btn(texto, variante, icono, false, clic);
+        boton.HorizontalAlignment = HorizontalAlignment.Stretch;
+        boton.HorizontalContentAlignment = HorizontalAlignment.Left;
+        return boton;
+    }
+
+    private Control PanelServidor(string? urlEscrita)
+    {
+        var (url, origen) = Preferencias.ResolverUrl();
+        txtUrl = VentanaModal.Texto("http://servidor:3000/api/", urlEscrita ?? url);
+        lblOrigen = UiDron.T($"Origen actual: {origen}", 12, UiDron.Muted);
+        lblEstado = UiDron.T(string.Empty, 13, UiDron.Muted);
+        lblEstado.IsVisible = false;
+
+        var panel = new StackPanel { Spacing = 8 };
         panel.Children.Add(UiDron.T("Dirección del servidor (API)", 13, UiDron.Texto, FontWeight.Medium));
         panel.Children.Add(txtUrl);
         panel.Children.Add(lblOrigen);
-
-        var enUso = UiDron.T($"En uso ahora: {ApiCliente.UrlBase}", 12, UiDron.Muted);
-        panel.Children.Add(enUso);
-
+        panel.Children.Add(UiDron.T(
+            ApiCliente.Configurado ? $"En uso ahora: {ApiCliente.UrlBase}" : "No hay un servidor configurado.",
+            12, UiDron.Muted));
         panel.Children.Add(lblEstado);
 
         btnProbar = UiDron.Btn("Probar conexión", "outline", Ico.Info, true, () => _ = ProbarAsync());
@@ -86,20 +445,6 @@ public class ConfiguracionView : UserControl
 
         panel.Children.Add(UiDron.T("El cambio de servidor se aplica al reiniciar la aplicación. Si la variable de entorno AGROSOFT_API_URL está definida, tiene prioridad sobre lo guardado aquí.", 12, UiDron.Muted));
         return panel;
-    }
-
-    private static Control PanelSesion()
-    {
-        var sesion = SesionActual.Usuario;
-        if (sesion == null) return UiDron.T("No hay una sesión iniciada.", 13, UiDron.Muted);
-
-        return UiDron.Rejilla(2, 12, new Control[]
-        {
-            Dato("Nombre", string.IsNullOrWhiteSpace(sesion.NombreCompleto) ? sesion.Nombre : sesion.NombreCompleto),
-            Dato("Correo", string.IsNullOrWhiteSpace(sesion.Correo) ? "—" : sesion.Correo),
-            Dato("Rol", MenuPorRol.Etiqueta(sesion.Rol)),
-            Dato("Permisos", sesion.Permisos.Count.ToString()),
-        });
     }
 
     private static Control PanelAcerca()
@@ -125,26 +470,21 @@ public class ConfiguracionView : UserControl
         return panel;
     }
 
-    private void Estado(string texto, bool exito)
-    {
-        lblEstado.Text = texto;
-        lblEstado.Foreground = UiDron.C(exito ? "#15803D" : "#DC2626");
-        lblEstado.IsVisible = true;
-    }
+    private void Estado(string texto, bool exito) => Mostrar(lblEstado, texto, exito);
 
     private async Task ProbarAsync()
     {
-        if (trabajando) return;
-        if (!Preferencias.TryNormalizar(txtUrl.Text, out var url))
+        if (probando) return;
+        if (!Preferencias.TryNormalizar(txtUrl?.Text, out var url))
         {
             Estado("Escribe una dirección válida que empiece por http:// o https://.", false);
             return;
         }
 
-        trabajando = true;
+        probando = true;
         if (btnProbar != null) btnProbar.IsEnabled = false;
         Estado("Probando conexión...", true);
-        lblEstado.Foreground = UiDron.C(UiDron.Muted);
+        if (lblEstado != null) lblEstado.Foreground = UiDron.C(UiDron.Muted);
 
         try
         {
@@ -168,14 +508,14 @@ public class ConfiguracionView : UserControl
         }
         finally
         {
-            trabajando = false;
+            probando = false;
             if (btnProbar != null) btnProbar.IsEnabled = true;
         }
     }
 
     private void Guardar()
     {
-        if (!Preferencias.TryNormalizar(txtUrl.Text, out var url))
+        if (!Preferencias.TryNormalizar(txtUrl?.Text, out var url))
         {
             Estado("Escribe una dirección válida que empiece por http:// o https://.", false);
             return;
@@ -188,7 +528,7 @@ public class ConfiguracionView : UserControl
             return;
         }
 
-        txtUrl.Text = url;
+        if (txtUrl != null) txtUrl.Text = url;
         Estado("Guardado. Reinicia la aplicación para conectarte al nuevo servidor.", true);
     }
 
@@ -202,8 +542,8 @@ public class ConfiguracionView : UserControl
         }
 
         var (url, origen) = Preferencias.ResolverUrl();
-        txtUrl.Text = url;
-        lblOrigen.Text = $"Origen actual: {origen}";
+        if (txtUrl != null) txtUrl.Text = url;
+        if (lblOrigen != null) lblOrigen.Text = $"Origen actual: {origen}";
         Estado("Se quitó la preferencia guardada. Reinicia la aplicación para aplicar el cambio.", true);
     }
 }

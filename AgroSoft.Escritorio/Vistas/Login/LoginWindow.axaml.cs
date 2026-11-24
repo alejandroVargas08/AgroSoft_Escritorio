@@ -9,6 +9,7 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 
+using AgroSoft.Escritorio.Vistas.Perfil;
 using AgroSoft.Escritorio.Vistas.Principal;
 
 namespace AgroSoft.Escritorio.Vistas.Login;
@@ -116,12 +117,38 @@ public partial class LoginWindow : Window
 
     private void MostrarError(string mensaje)
     {
+        PanelError.Background = new SolidColorBrush(Color.Parse("#FEF2F2"));
+        PanelError.BorderBrush = new SolidColorBrush(Color.Parse("#FECACA"));
+        LblError.Foreground = new SolidColorBrush(Color.Parse("#B91C1C"));
         LblError.Text = mensaje;
         PanelError.IsVisible = true;
     }
 
-    private void Olvido_Click(object? sender, RoutedEventArgs e) =>
-        MostrarError("Por ahora recupera tu contraseña desde la versión web de AgroSoft.");
+    private void MostrarInfo(string mensaje)
+    {
+        PanelError.Background = new SolidColorBrush(Color.Parse("#F0FDF4"));
+        PanelError.BorderBrush = new SolidColorBrush(Color.Parse("#BBF7D0"));
+        LblError.Foreground = new SolidColorBrush(Color.Parse("#166534"));
+        LblError.Text = mensaje;
+        PanelError.IsVisible = true;
+    }
+
+    private async void Olvido_Click(object? sender, RoutedEventArgs e)
+    {
+        var correo = TxtCorreo.Text?.Trim() ?? string.Empty;
+        if (correo.Length == 0 || !correo.Contains('@'))
+        {
+            MostrarError("Escribe tu correo electrónico para recuperar tu contraseña.");
+            TxtCorreo.Focus();
+            return;
+        }
+
+        var cambiada = await new ContrasenaWindow(correo).ShowDialog<bool>(this);
+        if (!cambiada) return;
+
+        TxtPassword.Text = string.Empty;
+        MostrarInfo("Contraseña actualizada. Ya puedes iniciar sesión.");
+    }
 
     private void Registro_Click(object? sender, RoutedEventArgs e) =>
         MostrarError("Por ahora crea tu cuenta desde la versión web de AgroSoft.");

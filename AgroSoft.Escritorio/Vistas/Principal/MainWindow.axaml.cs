@@ -171,7 +171,7 @@ public partial class MainWindow : Window
             case "notificaciones":
                 return new NotificacionesView();
             case "configuracion":
-                return new ConfiguracionView();
+                return new ConfiguracionView(() => ModalCierre.IsVisible = true);
             case "inicio":
                 return (sesion?.Rol ?? RolUsuario.Usuario) switch
                 {

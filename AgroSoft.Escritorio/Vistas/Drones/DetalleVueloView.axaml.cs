@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using AgroSoft.Escritorio.Api;
 using AgroSoft.Escritorio.Vistas.Comun;
+using AgroSoft.Escritorio.Vistas.Novedades;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
@@ -191,7 +192,7 @@ public partial class DetalleVueloView : UserControl
                     : "Sube las imágenes del vuelo. Cuando estén completas, tu instructor iniciará el análisis.",
                 "info",
                 UiDron.Btn("Reportar novedad", "outline", Ico.Alerta, true,
-                    () => navegar(new EnConstruccionView("Incidencias", "Reporta plagas, enfermedades o problemas encontrados en los lotes."))),
+                    () => navegar(new MisNovedadesView())),
                 Ico.Info));
         }
 

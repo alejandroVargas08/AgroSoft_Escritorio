@@ -389,7 +389,7 @@ public class LotesView : UserControl
     }
 
     private void AbrirEvaluacion(int id, string nombre) =>
-        navegar(new EnConstruccionView($"Evaluación de terreno #{id}", string.IsNullOrWhiteSpace(nombre) ? "Resultado de la evaluación del terreno." : nombre));
+        navegar(new EvaluacionTerrenoView(id, nombre, () => navegar(new LotesView(navegar))));
 
     private void PintarLista()
     {
