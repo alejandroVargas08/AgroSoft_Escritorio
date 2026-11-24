@@ -31,6 +31,7 @@ public class AnomaliasView : UserControl
     private readonly TextBlock lblError = UiDron.T(string.Empty, 14, "#DC2626");
     private readonly ComboBox cmbEstado;
     private readonly ComboBox cmbSensor = new() { HorizontalAlignment = HorizontalAlignment.Stretch };
+    private readonly ContentControl periodos = new() { Width = 380 };
     private readonly DispatcherTimer reloj = new() { Interval = TimeSpan.FromSeconds(30) };
     private readonly bool puedeGestionar;
 
@@ -65,11 +66,7 @@ public class AnomaliasView : UserControl
         cmbSensor.SelectedIndex = 0;
         cmbSensor.SelectionChanged += (_, _) => PintarDatos();
 
-        var periodos = UiCultivo.Segmentos(new[] { "Hoy", "7 días", "30 días", "Todo" }, periodo, elegido =>
-        {
-            periodo = elegido;
-            PintarDatos();
-        });
+        PintarPeriodos();
         var filtros = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,240,240"), Margin = new Thickness(0, 0, 0, 20) };
         filtros.Children.Add(periodos);
         Grid.SetColumn(cmbEstado, 2);
@@ -93,6 +90,15 @@ public class AnomaliasView : UserControl
         PintarDatos();
         _ = CargarAsync();
     }
+
+    // Segmentos se dibuja con la opción activa fija: se rehace al cambiar de periodo
+    private void PintarPeriodos() =>
+        periodos.Content = UiCultivo.Segmentos(new[] { "Hoy", "7 días", "30 días", "Todo" }, periodo, elegido =>
+        {
+            periodo = elegido;
+            PintarPeriodos();
+            PintarDatos();
+        });
 
     private async Task CargarAsync()
     {
