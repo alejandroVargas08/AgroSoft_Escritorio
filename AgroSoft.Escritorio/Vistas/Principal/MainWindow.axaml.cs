@@ -42,6 +42,7 @@ public partial class MainWindow : Window
     private readonly Sesion? sesion;
     private readonly IReadOnlyList<OpcionMenu> opciones;
     private readonly ChatBotFlotante flotante = new();
+    private VigilanteAnomalias? vigilante;
 
     public MainWindow() : this(null)
     {
@@ -74,6 +75,15 @@ public partial class MainWindow : Window
         if (Content is Grid raiz) raiz.Children.Insert(1, flotante);
 
         Abrir(opciones[0].Clave);
+
+        // RF30: avisos emergentes de anomalías nuevas para quien ve el menú Anomalías
+        if (opciones.Any(o => o.Clave == "anomalias"))
+        {
+            var v = new VigilanteAnomalias(this, () => Abrir("anomalias"));
+            vigilante = v;
+            Opened += (_, _) => v.Iniciar();
+            Closed += (_, _) => v.Detener();
+        }
     }
 
     private Button CrearBoton(OpcionMenu opcion)
@@ -156,6 +166,8 @@ public partial class MainWindow : Window
                 return new CultivosView();
             case "conexiones":
                 return new ConexionesView();
+            case "anomalias":
+                return new AnomaliasView();
             case "mis-tareas":
                 return new MisTareasView();
             case "inventario":

@@ -42,6 +42,7 @@ public static class MenuPorRol
         ["incidencias"] = new[] { "incidencias.ver" },
         ["tratamientos"] = new[] { "incidencias.ver" },
         ["conexiones"] = new[] { "sensores.ver" },
+        ["anomalias"] = new[] { "sensores.ver" },
         ["drones"] = new[] { "drones.ver", "vuelos.ver" },
         ["mis-fichas"] = new[] { "actividades.asignar" },
         ["por-revisar"] = new[] { "actividades.revisar", "actividades.asignar" },
@@ -61,6 +62,7 @@ public static class MenuPorRol
     private static readonly OpcionMenu OpInventario = new("inventario", "Inventario", Caja, "Insumos, herramientas y movimientos de bodega.");
     private static readonly OpcionMenu OpWiki = new("wiki-epa", "Wiki EPA", Libro, "Enfermedades, plagas y arvenses con síntomas y manejo.");
     private static readonly OpcionMenu OpConexiones = new("conexiones", "Conexiones", Conexiones, "Estaciones IoT y sensores conectados por MQTT.");
+    private static readonly OpcionMenu OpAnomalias = new("anomalias", "Anomalías", Alerta, "Historial de lecturas fuera de rango de los sensores, con filtros y exportación.");
     private static readonly OpcionMenu OpDrones = new("drones", "Drones", Dron, "Drones, vuelos y análisis NDVI.");
     private static readonly OpcionMenu OpReportes = new("reportes", "Reportes", Barras, "Reportes de producción, tareas y ventas.");
 
@@ -81,7 +83,7 @@ public static class MenuPorRol
         new OpcionMenu("novedades", "Novedades", Bandeja, "Novedades reportadas por los aprendices."),
         OpActividades, OpCultivos, OpLotes, OpIncidencias,
         new OpcionMenu("tratamientos", "Tratamientos", Matraz, "Tratamientos aplicados a las incidencias."),
-        OpInventario, OpDrones, OpConexiones, OpWiki, OpReportes,
+        OpInventario, OpDrones, OpConexiones, OpAnomalias, OpWiki, OpReportes,
         new OpcionMenu("agrobot", "Consultas", Bot, "Asistente agrícola con IA: preguntas y análisis de fotos."),
     };
 
@@ -94,7 +96,7 @@ public static class MenuPorRol
         new OpcionMenu("usuarios", "Gestión de Usuarios", Usuarios, "Usuarios del sistema, roles y estado de las cuentas."),
         new OpcionMenu("roles", "Roles y Permisos", Escudo, "Permisos de cada rol por módulo."),
         new OpcionMenu("programas", "Programas SENA", Birrete, "Programas de formación y fichas."),
-        OpConexiones, OpDrones, OpInventario, OpWiki, OpReportes,
+        OpConexiones, OpAnomalias, OpDrones, OpInventario, OpWiki, OpReportes,
         new OpcionMenu("agrobot", "Consultas", Bot, "Asistente agrícola con IA: preguntas y análisis de fotos."),
         new OpcionMenu("config-sistema", "Config. Sistema", Ajustes, "Configuración global del sistema."),
     };
