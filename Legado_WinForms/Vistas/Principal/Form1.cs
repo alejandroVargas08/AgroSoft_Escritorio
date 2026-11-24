@@ -60,6 +60,7 @@ namespace Trabajo_Janier
 
             usuarioActual = string.IsNullOrWhiteSpace(usuario) ? "Admin" : usuario.Trim();
             Text = "Agrosoft SENA";
+            Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
             StartPosition = FormStartPosition.CenterScreen;
             WindowState = FormWindowState.Normal;
             ClientSize = new Size(1200, 750);

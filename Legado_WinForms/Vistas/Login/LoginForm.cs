@@ -30,7 +30,7 @@ namespace Trabajo_Janier
             StartPosition = FormStartPosition.CenterScreen;
             FormBorderStyle = FormBorderStyle.None;
             MaximizeBox = false;
-            ShowIcon = false;
+            Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
             BackColor = Fondo;
             DoubleBuffered = true;
 
