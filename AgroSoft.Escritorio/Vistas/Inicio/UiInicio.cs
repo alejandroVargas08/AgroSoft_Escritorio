@@ -12,22 +12,22 @@ namespace AgroSoft.Escritorio.Vistas.Inicio;
 
 public static class IcoInicio
 {
-    public const string Tareas = "M9 2 H15 A1 1 0 0 1 16 3 V5 A1 1 0 0 1 15 6 H9 A1 1 0 0 1 8 5 V3 A1 1 0 0 1 9 2 Z M16 4 H18 A2 2 0 0 1 20 6 V20 A2 2 0 0 1 18 22 H6 A2 2 0 0 1 4 20 V6 A2 2 0 0 1 6 4 H8 M12 11 H16 M12 16 H16 M8 11 H8.01 M8 16 H8.01";
-    public const string Reloj = "M2 12 A10 10 0 1 0 22 12 A10 10 0 1 0 2 12 Z M12 6 V12 L16 14";
-    public const string Estrella = "M11.525 2.295 A0.53 0.53 0 0 1 12.475 2.295 L14.785 6.974 A2.123 2.123 0 0 0 16.379 8.133 L21.545 8.889 A0.53 0.53 0 0 1 21.839 9.794 L18.103 13.432 A2.123 2.123 0 0 0 17.493 15.311 L18.375 20.451 A0.53 0.53 0 0 1 17.606 21.01 L12.987 18.582 A2.122 2.122 0 0 0 11.013 18.582 L6.395 21.01 A0.53 0.53 0 0 1 5.626 20.451 L6.507 15.312 A2.122 2.122 0 0 0 5.897 13.432 L2.161 9.795 A0.53 0.53 0 0 1 2.455 8.889 L7.62 8.133 A2.123 2.123 0 0 0 9.215 6.974 Z";
-    public const string Termometro = "M14 4 V14.54 A4 4 0 1 1 10 14.54 V4 A2 2 0 0 1 14 4 Z";
-    public const string Gota = "M12 22 A7 7 0 0 0 19 15 C19 13 18 11.1 16 9.5 C14 7.9 12.5 5.5 12 3 C11.5 5.5 10 7.9 8 9.5 C6 11.1 5 13 5 15 A7 7 0 0 0 12 22 Z";
-    public const string Sol = "M8 12 A4 4 0 1 0 16 12 A4 4 0 1 0 8 12 Z M12 2 V4 M12 20 V22 M4.93 4.93 L6.34 6.34 M17.66 17.66 L19.07 19.07 M2 12 H4 M20 12 H22 M6.34 17.66 L4.93 19.07 M19.07 4.93 L17.66 6.34";
-    public const string Devolver = "M3 12 A9 9 0 1 0 12 3 A9.75 9.75 0 0 0 5.26 5.74 L3 8 M3 3 V8 H8";
-    public const string AlertaCirculo = "M2 12 A10 10 0 1 0 22 12 A10 10 0 1 0 2 12 Z M12 8 V12 M12 16 H12.01";
-    public const string Paquete = "M11 21.73 A2 2 0 0 0 13 21.73 L20 17.73 A2 2 0 0 0 21 16 V8 A2 2 0 0 0 20 6.27 L13 2.27 A2 2 0 0 0 11 2.27 L4 6.27 A2 2 0 0 0 3 8 V16 A2 2 0 0 0 4 17.73 Z M12 22 V12 M3.29 7 L12 12 L20.71 7 M7.5 4.27 L16.5 9.42";
-    public const string Radio = "M4.9 19.1 C1 15.2 1 8.8 4.9 4.9 M7.8 16.2 C5.5 13.9 5.5 10.1 7.8 7.8 M10 12 A2 2 0 1 0 14 12 A2 2 0 1 0 10 12 Z M16.2 7.8 C18.5 10.1 18.5 13.9 16.2 16.2 M19.1 4.9 C23 8.8 23 15.1 19.1 19.1";
-    public const string Usuarios = "M16 21 V19 A4 4 0 0 0 12 15 H6 A4 4 0 0 0 2 19 V21 M5 7 A4 4 0 1 0 13 7 A4 4 0 1 0 5 7 Z M22 21 V19 A4 4 0 0 0 19 15.13 M16 3.13 A4 4 0 0 1 16 10.88";
-    public const string Dinero = "M12 2 V22 M17 5 H9.5 A3.5 3.5 0 0 0 9.5 12 H14.5 A3.5 3.5 0 0 1 14.5 19 H6";
-    public const string UsuarioCheck = "M16 21 V19 A4 4 0 0 0 12 15 H6 A4 4 0 0 0 2 19 V21 M5 7 A4 4 0 1 0 13 7 A4 4 0 1 0 5 7 Z M16 11 L18 13 L22 9";
-    public const string Escudo = "M20 13 C20 18 16.5 20.5 12.34 21.95 A1 1 0 0 1 11.67 21.94 C7.5 20.5 4 18 4 13 V6 A1 1 0 0 1 5 5 C7 5 9.5 3.8 11.24 2.28 A1.17 1.17 0 0 1 12.76 2.28 C14.51 3.81 17 5 19 5 A1 1 0 0 1 20 6 Z";
-    public const string Birrete = "M21.42 10.922 A1 1 0 0 0 21.401 9.083 L12.83 5.18 A2 2 0 0 0 11.17 5.18 L2.6 9.08 A1 1 0 0 0 2.6 10.91 L11.17 14.82 A2 2 0 0 0 12.83 14.82 Z M22 10 V16 M6 12.5 V16 A6 3 0 0 0 18 16 V12.5";
-    public const string Ajustes = "M12.22 2 H11.78 A2 2 0 0 0 9.78 4 V4.18 A2 2 0 0 1 8.78 5.91 L8.35 6.16 A2 2 0 0 1 6.35 6.16 L6.2 6.08 A2 2 0 0 0 3.47 6.81 L3.25 7.19 A2 2 0 0 0 3.98 9.92 L4.13 10.02 A2 2 0 0 1 5.13 11.74 V12.25 A2 2 0 0 1 4.13 13.99 L3.98 14.08 A2 2 0 0 0 3.25 16.81 L3.47 17.19 A2 2 0 0 0 6.2 17.92 L6.35 17.84 A2 2 0 0 1 8.35 17.84 L8.78 18.09 A2 2 0 0 1 9.78 19.82 V20 A2 2 0 0 0 11.78 22 H12.22 A2 2 0 0 0 14.22 20 V19.82 A2 2 0 0 1 15.22 18.09 L15.65 17.84 A2 2 0 0 1 17.65 17.84 L17.8 17.92 A2 2 0 0 0 20.53 17.19 L20.75 16.8 A2 2 0 0 0 20.02 14.07 L19.87 13.99 A2 2 0 0 1 18.87 12.26 V11.75 A2 2 0 0 1 19.87 10.01 L20.02 9.92 A2 2 0 0 0 20.75 7.19 L20.53 6.81 A2 2 0 0 0 17.8 6.08 L17.65 6.16 A2 2 0 0 1 15.65 6.16 L15.22 5.91 A2 2 0 0 1 14.22 4.18 V4 A2 2 0 0 0 12.22 2 Z M9 12 A3 3 0 1 0 15 12 A3 3 0 1 0 9 12 Z";
+    public const string Tareas = "ClipboardList";
+    public const string Reloj = "Clock";
+    public const string Estrella = "Star";
+    public const string Termometro = "Thermometer";
+    public const string Gota = "Droplet";
+    public const string Sol = "Sun";
+    public const string Devolver = "RotateCcw";
+    public const string AlertaCirculo = "CircleExclamationPoint";
+    public const string Paquete = "Package";
+    public const string Radio = "Radio";
+    public const string Usuarios = "Users";
+    public const string Dinero = "DollarSign";
+    public const string UsuarioCheck = "UserCheck";
+    public const string Escudo = "Shield";
+    public const string Birrete = "GraduationCap";
+    public const string Ajustes = "Settings";
 }
 
 public static class UiInicio

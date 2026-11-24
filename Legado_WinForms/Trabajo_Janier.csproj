@@ -19,4 +19,8 @@
   <Content Include="Recursos/**/*" CopyToOutputDirectory="PreserveNewest" />
 </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="..\Iconos\*.svg" LogicalName="Iconos.%(Filename)%(Extension)" />
+  </ItemGroup>
+
 </Project>

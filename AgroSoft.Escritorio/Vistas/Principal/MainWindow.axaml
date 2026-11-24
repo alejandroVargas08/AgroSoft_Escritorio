@@ -19,8 +19,8 @@
             <Setter Property="HorizontalContentAlignment" Value="Left"/>
             <Setter Property="Cursor" Value="Hand"/>
         </Style>
-        <Style Selector="Button.nav Path.icono">
-            <Setter Property="Stroke" Value="{StaticResource Texto}"/>
+        <Style Selector="Button.nav LucideIcon">
+            <Setter Property="Foreground" Value="{StaticResource Texto}"/>
         </Style>
         <Style Selector="Button.nav:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.nav:pressed /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="#80E8F0E6"/>
@@ -30,8 +30,8 @@
             <Setter Property="Background" Value="{StaticResource MutedFondo}"/>
             <Setter Property="Foreground" Value="{StaticResource Primario}"/>
         </Style>
-        <Style Selector="Button.nav.activo Path.icono">
-            <Setter Property="Stroke" Value="{StaticResource Primario}"/>
+        <Style Selector="Button.nav.activo LucideIcon">
+            <Setter Property="Foreground" Value="{StaticResource Primario}"/>
         </Style>
         <Style Selector="Button.nav.activo:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.nav.activo:pressed /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="{StaticResource MutedFondo}"/>
@@ -48,8 +48,8 @@
             <Setter Property="HorizontalContentAlignment" Value="Left"/>
             <Setter Property="Cursor" Value="Hand"/>
         </Style>
-        <Style Selector="Button.inferior Path.icono">
-            <Setter Property="Stroke" Value="{StaticResource Texto}"/>
+        <Style Selector="Button.inferior LucideIcon">
+            <Setter Property="Foreground" Value="{StaticResource Texto}"/>
         </Style>
         <Style Selector="Button.inferior:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.inferior:pressed /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="#80E8F0E6"/>
@@ -58,8 +58,8 @@
         <Style Selector="Button.inferior.salir">
             <Setter Property="Foreground" Value="{StaticResource Peligro}"/>
         </Style>
-        <Style Selector="Button.inferior.salir Path.icono">
-            <Setter Property="Stroke" Value="{StaticResource Peligro}"/>
+        <Style Selector="Button.inferior.salir LucideIcon">
+            <Setter Property="Foreground" Value="{StaticResource Peligro}"/>
         </Style>
         <Style Selector="Button.inferior.salir:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.inferior.salir:pressed /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="{StaticResource PeligroSuave}"/>
@@ -112,26 +112,26 @@
                         <StackPanel Spacing="4">
                             <Button Classes="inferior" Tag="notificaciones" Click="Inferior_Click">
                                 <StackPanel Orientation="Horizontal" Spacing="12">
-                                    <Viewbox Width="18" Height="18"><Canvas Width="24" Height="24"><Path Classes="icono" Data="{StaticResource IcoCampana}"/></Canvas></Viewbox>
+                                    <LucideIcon Kind="Bell" Size="18" StrokeWidth="2"/>
                                     <TextBlock Text="Notificaciones" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Button>
                             <Button Classes="inferior" Tag="perfil" Click="Inferior_Click">
                                 <StackPanel Orientation="Horizontal" Spacing="12">
-                                    <Viewbox Width="18" Height="18"><Canvas Width="24" Height="24"><Path Classes="icono" Data="{StaticResource IcoUsuario}"/></Canvas></Viewbox>
+                                    <LucideIcon Kind="User" Size="18" StrokeWidth="2"/>
                                     <TextBlock Text="Perfil" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Button>
                             <Button Classes="inferior" Tag="configuracion" Click="Inferior_Click">
                                 <StackPanel Orientation="Horizontal" Spacing="12">
-                                    <Viewbox Width="18" Height="18"><Canvas Width="24" Height="24"><Path Classes="icono" Data="{StaticResource IcoAjustes}"/></Canvas></Viewbox>
+                                    <LucideIcon Kind="Settings" Size="18" StrokeWidth="2"/>
                                     <TextBlock Text="Configuración" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Button>
                             <Rectangle Height="1" Fill="{StaticResource Borde}" Margin="0,4"/>
                             <Button Classes="inferior salir" Click="PedirCierre_Click">
                                 <StackPanel Orientation="Horizontal" Spacing="12">
-                                    <Viewbox Width="18" Height="18"><Canvas Width="24" Height="24"><Path Classes="icono" Data="{StaticResource IcoSalir}"/></Canvas></Viewbox>
+                                    <LucideIcon Kind="LogOut" Size="18" StrokeWidth="2"/>
                                     <TextBlock Text="Cerrar sesión" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Button>
@@ -149,12 +149,12 @@
                     <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" VerticalAlignment="Center">
                         <Button x:Name="BtnNovedad" Classes="novedad" IsVisible="False" Click="ReportarNovedad_Click">
                             <StackPanel Orientation="Horizontal" Spacing="6">
-                                <Viewbox Width="15" Height="15"><Canvas Width="24" Height="24"><Path Classes="icono" Stroke="#F16C07" Data="M2 12 A10 10 0 1 0 22 12 A10 10 0 1 0 2 12 Z M12 8 V12 M12 16 H12.01"/></Canvas></Viewbox>
+                                <LucideIcon Kind="CircleExclamationPoint" Size="15" StrokeWidth="2" Foreground="#F16C07"/>
                                 <TextBlock Text="Reportar novedad" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
                         <Button Classes="barra" Tag="notificaciones" Click="Inferior_Click">
-                            <Viewbox Width="20" Height="20"><Canvas Width="24" Height="24"><Path Classes="icono" Stroke="{StaticResource Muted}" Data="{StaticResource IcoCampana}"/></Canvas></Viewbox>
+                            <LucideIcon Kind="Bell" Size="20" StrokeWidth="2" Foreground="{StaticResource Muted}"/>
                         </Button>
                         <Button Classes="barra" Tag="perfil" Padding="8,4" Click="Inferior_Click">
                             <StackPanel Orientation="Horizontal" Spacing="8">

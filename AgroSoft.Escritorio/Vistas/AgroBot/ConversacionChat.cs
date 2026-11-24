@@ -19,13 +19,13 @@ namespace AgroSoft.Escritorio.Vistas.AgroBot;
 
 public static class IcoBot
 {
-    public const string Bot = "M12 8 V4 H8 M6 8 H18 A2 2 0 0 1 20 10 V18 A2 2 0 0 1 18 20 H6 A2 2 0 0 1 4 18 V10 A2 2 0 0 1 6 8 Z M2 14 H4 M20 14 H22 M15 13 V15 M9 13 V15";
-    public const string Imagen = "M16 5 H22 M19 2 V8 M21 11.5 V19 A2 2 0 0 1 19 21 H5 A2 2 0 0 1 3 19 V5 A2 2 0 0 1 5 3 H12.5 M21 15 L17.914 11.914 A2 2 0 0 0 15.086 11.914 L6 21 M7 9 A2 2 0 1 0 11 9 A2 2 0 1 0 7 9 Z";
-    public const string Enviar = "M14.536 21.686 A0.5 0.5 0 0 0 15.473 21.658 L21.973 2.658 A0.495 0.495 0 0 0 21.342 2.027 L2.342 8.527 A0.5 0.5 0 0 0 2.314 9.464 L10.244 12.644 A2 2 0 0 1 11.356 13.754 Z M21.854 2.147 L10.914 13.086";
-    public const string Destello = "M9.937 15.5 A2 2 0 0 0 8.5 14.063 L2.365 12.481 A0.5 0.5 0 0 1 2.365 11.519 L8.5 9.936 A2 2 0 0 0 9.937 8.5 L11.519 2.365 A0.5 0.5 0 0 1 12.482 2.365 L14.063 8.5 A2 2 0 0 0 15.5 9.937 L21.635 11.518 A0.5 0.5 0 0 1 21.635 12.482 L15.5 14.063 A2 2 0 0 0 14.063 15.5 L12.481 21.635 A0.5 0.5 0 0 1 11.519 21.635 Z M20 3 V7 M22 5 H18 M4 17 V19 M5 18 H3";
-    public const string Mensaje = "M21 15 A2 2 0 0 1 19 17 H7 L3 21 V5 A2 2 0 0 1 5 3 H19 A2 2 0 0 1 21 5 Z";
-    public const string Abajo = "M6 9 L12 15 L18 9";
-    public const string Atras = "M12 19 L5 12 L12 5 M19 12 H5";
+    public const string Bot = "Bot";
+    public const string Imagen = "ImagePlus";
+    public const string Enviar = "Send";
+    public const string Destello = "Sparkles";
+    public const string Mensaje = "MessageSquare";
+    public const string Abajo = "ChevronDown";
+    public const string Atras = "ArrowLeft";
 }
 
 public class ConversacionChat : UserControl

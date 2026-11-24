@@ -17,6 +17,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
+using Lucide.Avalonia;
 using Path = Avalonia.Controls.Shapes.Path;
 using AgroSoft.Escritorio.Vistas.Inventario;
 using AgroSoft.Escritorio.Vistas.Conexiones;
@@ -78,14 +79,8 @@ public partial class MainWindow : Window
 
     private Button CrearBoton(OpcionMenu opcion)
     {
-        var icono = new Path { Data = StreamGeometry.Parse(opcion.Icono) };
-        icono.Classes.Add("icono");
-
-        var canvas = new Canvas { Width = 24, Height = 24 };
-        canvas.Children.Add(icono);
-
         var contenido = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
-        contenido.Children.Add(new Viewbox { Width = 18, Height = 18, Child = canvas });
+        contenido.Children.Add(new LucideIcon { Kind = UiDron.Kind(opcion.Icono), Size = 18, StrokeWidth = 2, VerticalAlignment = VerticalAlignment.Center });
         contenido.Children.Add(new TextBlock { Text = opcion.Titulo, VerticalAlignment = VerticalAlignment.Center });
 
         var boton = new Button { Tag = opcion.Clave, Content = contenido };

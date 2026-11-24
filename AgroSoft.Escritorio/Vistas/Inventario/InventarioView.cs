@@ -16,9 +16,9 @@ namespace AgroSoft.Escritorio.Vistas.Inventario;
 
 public static class IcoInventario
 {
-    public const string Caja = "M11 21.73 A2 2 0 0 0 13 21.73 L20 17.73 A2 2 0 0 0 21 16 V8 A2 2 0 0 0 20 6.27 L13 2.27 A2 2 0 0 0 11 2.27 L4 6.27 A2 2 0 0 0 3 8 V16 A2 2 0 0 0 4 17.73 Z M12 22 V12 M3.3 7 L11.003 11.734 A2 2 0 0 0 12.997 11.734 L20.7 7 M7.5 4.27 L16.5 9.42";
-    public const string Entrada = "M12 3 V15 M7 10 L12 15 L17 10 M5 21 H19";
-    public const string Salida = "M12 15 V3 M7 8 L12 3 L17 8 M5 21 H19";
+    public const string Caja = "Package";
+    public const string Entrada = "ArrowDownToLine";
+    public const string Salida = "ArrowUpFromLine";
 }
 
 public class InventarioView : UserControl

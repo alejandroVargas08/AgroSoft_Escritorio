@@ -8,10 +8,10 @@ namespace AgroSoft.Escritorio.Vistas.Territorio;
 
 public static class IcoTerreno
 {
-    public const string Mapa = "M14.106 5.553 A2 2 0 0 0 15.894 5.553 L19.553 3.723 A1 1 0 0 1 21 4.618 V17.382 A1 1 0 0 1 20.447 18.276 L15.894 20.553 A2 2 0 0 1 14.106 20.553 L9.894 18.447 A2 2 0 0 0 8.106 18.447 L4.447 20.277 A1 1 0 0 1 3 19.381 V6.618 A1 1 0 0 1 3.553 5.724 L8.106 3.447 A2 2 0 0 1 9.894 3.447 Z M15 5.764 V20.764 M9 3.236 V18.236";
-    public const string Deshacer = "M9 14 L4 9 L9 4 M4 9 H14.5 A5.5 5.5 0 0 1 20 14.5 A5.5 5.5 0 0 1 14.5 20 H11";
-    public const string Reiniciar = "M3 12 A9 9 0 1 0 12 3 A9.75 9.75 0 0 0 5.26 5.74 L3 8 M3 3 V8 H8";
-    public const string Guardar = "M15.2 3 A2 2 0 0 1 16.6 3.6 L20.4 7.4 A2 2 0 0 1 21 8.8 V19 A2 2 0 0 1 19 21 H5 A2 2 0 0 1 3 19 V5 A2 2 0 0 1 5 3 Z M17 21 V14 A1 1 0 0 0 16 13 H8 A1 1 0 0 0 7 14 V21 M7 3 V7 A1 1 0 0 0 8 8 H15";
+    public const string Mapa = "Map";
+    public const string Deshacer = "Undo2";
+    public const string Reiniciar = "RotateCcw";
+    public const string Guardar = "Save";
 }
 
 public static class UiTerreno

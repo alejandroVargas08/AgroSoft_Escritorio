@@ -14,28 +14,9 @@
         <SolidColorBrush x:Key="Muted" Color="#5A6C5A"/>
         <SolidColorBrush x:Key="Borde" Color="#262D7A3E"/>
         <SolidColorBrush x:Key="VerdeBoton" Color="#1A4D2E"/>
-
-        <StreamGeometry x:Key="IcoCorreo">M4 4 H20 A2 2 0 0 1 22 6 V18 A2 2 0 0 1 20 20 H4 A2 2 0 0 1 2 18 V6 A2 2 0 0 1 4 4 Z M22 7 L13.03 12.7 A1.94 1.94 0 0 1 10.97 12.7 L2 7</StreamGeometry>
-        <StreamGeometry x:Key="IcoCandado">M5 11 H19 A2 2 0 0 1 21 13 V20 A2 2 0 0 1 19 22 H5 A2 2 0 0 1 3 20 V13 A2 2 0 0 1 5 11 Z M7 11 V7 A5 5 0 0 1 17 7 V11</StreamGeometry>
-        <StreamGeometry x:Key="IcoOjo">M2 12 C4.5 7 8 5 12 5 C16 5 19.5 7 22 12 C19.5 17 16 19 12 19 C8 19 4.5 17 2 12 Z M9 12 A3 3 0 1 0 15 12 A3 3 0 1 0 9 12 Z</StreamGeometry>
-        <StreamGeometry x:Key="IcoRostro">M3 7 V5 A2 2 0 0 1 5 3 H7 M17 3 H19 A2 2 0 0 1 21 5 V7 M21 17 V19 A2 2 0 0 1 19 21 H17 M7 21 H5 A2 2 0 0 1 3 19 V17 M8 14 Q12 18 16 14 M9 9 L9.01 9 M15 9 L15.01 9</StreamGeometry>
-        <StreamGeometry x:Key="IcoPostura">M11 5 A1 1 0 1 0 13 5 A1 1 0 1 0 11 5 Z M9 20 L12 14 L15 20 M6 8 L12 10 L18 8 M12 10 V14</StreamGeometry>
-        <StreamGeometry x:Key="IcoVoz">M12 19 V22 M19 10 V12 A7 7 0 0 1 5 12 V10 M12 2 A3 3 0 0 1 15 5 V12 A3 3 0 0 1 9 12 V5 A3 3 0 0 1 12 2 Z</StreamGeometry>
-        <StreamGeometry x:Key="IcoBrote">M7 20 H17 M10 20 C15.5 17.5 10.8 13.6 13 10 M9.5 9.4 C10.6 10.2 11.3 11.6 11.8 13.1 C9.8 13.5 8.3 13.5 7 12.8 C5.8 12.2 4.7 10.9 4 8.6 C6.8 8.1 8.4 8.6 9.5 9.4 Z M14.1 6 A7 7 0 0 0 13 10 C14.9 9.9 16.3 9.4 17.3 8.6 C18.3 7.6 18.9 6.3 19 4 C16.3 4.1 15 5 14.1 6 Z</StreamGeometry>
-        <StreamGeometry x:Key="IcoCpu">M6 4 H18 A2 2 0 0 1 20 6 V18 A2 2 0 0 1 18 20 H6 A2 2 0 0 1 4 18 V6 A2 2 0 0 1 6 4 Z M10 9 H14 A1 1 0 0 1 15 10 V14 A1 1 0 0 1 14 15 H10 A1 1 0 0 1 9 14 V10 A1 1 0 0 1 10 9 Z M15 2 V4 M15 20 V22 M2 15 H4 M2 9 H4 M20 15 H22 M20 9 H22 M9 2 V4 M9 20 V22</StreamGeometry>
-        <StreamGeometry x:Key="IcoBarras">M18 20 V10 M12 20 V4 M6 20 V14</StreamGeometry>
-        <StreamGeometry x:Key="IcoAlerta">M2 12 A10 10 0 1 0 22 12 A10 10 0 1 0 2 12 Z M12 8 V12 M12 16 L12.01 16</StreamGeometry>
-        <StreamGeometry x:Key="IcoCheck">M2 12 A10 10 0 1 0 22 12 A10 10 0 1 0 2 12 Z M9 12 L11 14 L15 10</StreamGeometry>
-        <StreamGeometry x:Key="IcoAtras">M12 19 L5 12 L12 5 M19 12 H5</StreamGeometry>
     </Window.Resources>
 
     <Window.Styles>
-        <Style Selector="Path.icono">
-            <Setter Property="StrokeThickness" Value="2"/>
-            <Setter Property="StrokeLineCap" Value="Round"/>
-            <Setter Property="StrokeJoin" Value="Round"/>
-        </Style>
-
         <Style Selector="TextBlock.etiqueta">
             <Setter Property="FontSize" Value="14"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
@@ -112,11 +93,11 @@
             <Setter Property="BorderBrush" Value="{StaticResource Primario}"/>
             <Setter Property="Foreground" Value="{StaticResource VerdeBoton}"/>
         </Style>
-        <Style Selector="Button.metodo Path.icono">
-            <Setter Property="Stroke" Value="{StaticResource Muted}"/>
+        <Style Selector="Button.metodo LucideIcon">
+            <Setter Property="Foreground" Value="{StaticResource Muted}"/>
         </Style>
-        <Style Selector="Button.metodo:pointerover Path.icono">
-            <Setter Property="Stroke" Value="{StaticResource Primario}"/>
+        <Style Selector="Button.metodo:pointerover LucideIcon">
+            <Setter Property="Foreground" Value="{StaticResource Primario}"/>
         </Style>
 
         <Style Selector="Button.enlace, Button.cambio">
@@ -187,19 +168,19 @@
                     <StackPanel Spacing="12" Width="320">
                         <Border Background="#1AFFFFFF" CornerRadius="12" Padding="16,12">
                             <StackPanel Orientation="Horizontal" Spacing="12">
-                                <Viewbox Width="18" Height="18"><Canvas Width="24" Height="24"><Path Classes="icono" Stroke="#E6FFFFFF" Data="{StaticResource IcoBrote}"/></Canvas></Viewbox>
+                                <LucideIcon Kind="Sprout" Size="18" StrokeWidth="2" Foreground="#E6FFFFFF"/>
                                 <TextBlock Text="Unidades productivas y cosechas" FontSize="14" FontWeight="Medium" Foreground="#D9FFFFFF" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Border>
                         <Border Background="#1AFFFFFF" CornerRadius="12" Padding="16,12">
                             <StackPanel Orientation="Horizontal" Spacing="12">
-                                <Viewbox Width="18" Height="18"><Canvas Width="24" Height="24"><Path Classes="icono" Stroke="#E6FFFFFF" Data="{StaticResource IcoCpu}"/></Canvas></Viewbox>
+                                <LucideIcon Kind="Cpu" Size="18" StrokeWidth="2" Foreground="#E6FFFFFF"/>
                                 <TextBlock Text="Monitoreo IoT en tiempo real" FontSize="14" FontWeight="Medium" Foreground="#D9FFFFFF" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Border>
                         <Border Background="#1AFFFFFF" CornerRadius="12" Padding="16,12">
                             <StackPanel Orientation="Horizontal" Spacing="12">
-                                <Viewbox Width="18" Height="18"><Canvas Width="24" Height="24"><Path Classes="icono" Stroke="#E6FFFFFF" Data="{StaticResource IcoBarras}"/></Canvas></Viewbox>
+                                <LucideIcon Kind="ChartColumn" Size="18" StrokeWidth="2" Foreground="#E6FFFFFF"/>
                                 <TextBlock Text="Reportes y análisis de producción" FontSize="14" FontWeight="Medium" Foreground="#D9FFFFFF" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Border>
@@ -227,21 +208,15 @@
                         <TextBlock Classes="etiqueta" Text="Correo electrónico"/>
                         <Grid>
                             <TextBox x:Name="TxtCorreo" Classes="entrada" PlaceholderText="usuario@sena.edu.co"/>
-                            <Viewbox Width="16" Height="16" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="14,0,0,0" IsHitTestVisible="False">
-                                <Canvas Width="24" Height="24"><Path Classes="icono" Stroke="{StaticResource Muted}" Data="{StaticResource IcoCorreo}"/></Canvas>
-                            </Viewbox>
+                            <LucideIcon Kind="Mail" Size="16" StrokeWidth="2" Foreground="{StaticResource Muted}" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="14,0,0,0" IsHitTestVisible="False"/>
                         </Grid>
 
                         <TextBlock Classes="etiqueta" Text="Contraseña" Margin="0,20,0,6"/>
                         <Grid>
                             <TextBox x:Name="TxtPassword" Classes="entrada" PasswordChar="•" PlaceholderText="••••••••" Padding="40,0,48,0"/>
-                            <Viewbox Width="16" Height="16" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="14,0,0,0" IsHitTestVisible="False">
-                                <Canvas Width="24" Height="24"><Path Classes="icono" Stroke="{StaticResource Muted}" Data="{StaticResource IcoCandado}"/></Canvas>
-                            </Viewbox>
+                            <LucideIcon Kind="Lock" Size="16" StrokeWidth="2" Foreground="{StaticResource Muted}" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="14,0,0,0" IsHitTestVisible="False"/>
                             <Button Classes="ojo" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,6,0" Click="VerPassword_Click">
-                                <Viewbox x:Name="IcoOjo" Width="16" Height="16" Opacity="0.5">
-                                    <Canvas Width="24" Height="24"><Path Classes="icono" Stroke="{StaticResource Muted}" Data="{StaticResource IcoOjo}"/></Canvas>
-                                </Viewbox>
+                                <LucideIcon x:Name="IcoOjo" Kind="Eye" Size="16" StrokeWidth="2" Foreground="{StaticResource Muted}" Opacity="0.5"/>
                             </Button>
                         </Grid>
 
@@ -250,9 +225,7 @@
                         <Border x:Name="PanelError" IsVisible="False" Background="#FEF2F2" BorderBrush="#FECACA" BorderThickness="1"
                                 CornerRadius="12" Padding="12" Margin="0,20,0,0">
                             <Grid ColumnDefinitions="Auto,*">
-                                <Viewbox Width="16" Height="16" VerticalAlignment="Top" Margin="0,2,8,0">
-                                    <Canvas Width="24" Height="24"><Path Classes="icono" Stroke="#EF4444" Data="{StaticResource IcoAlerta}"/></Canvas>
-                                </Viewbox>
+                                <LucideIcon x:Name="IcoAviso" Kind="CircleExclamationPoint" Size="16" StrokeWidth="2" Foreground="#EF4444" VerticalAlignment="Top" Margin="0,2,8,0"/>
                                 <TextBlock x:Name="LblError" Grid.Column="1" FontSize="14" Foreground="#B91C1C" TextWrapping="Wrap"/>
                             </Grid>
                         </Border>
@@ -269,19 +242,19 @@
                         <Grid ColumnDefinitions="*,10,*,10,*" Margin="0,16,0,0">
                             <Button Grid.Column="0" Classes="metodo" Tag="rostro" Click="Metodo_Click">
                                 <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <Viewbox Width="17" Height="17"><Canvas Width="24" Height="24"><Path Classes="icono" Data="{StaticResource IcoRostro}"/></Canvas></Viewbox>
+                                    <LucideIcon Kind="ScanFace" Size="17" StrokeWidth="2"/>
                                     <TextBlock Text="Rostro" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Button>
                             <Button Grid.Column="2" Classes="metodo" Tag="postura" Click="Metodo_Click">
                                 <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <Viewbox Width="17" Height="17"><Canvas Width="24" Height="24"><Path Classes="icono" Data="{StaticResource IcoPostura}"/></Canvas></Viewbox>
+                                    <LucideIcon Kind="PersonStanding" Size="17" StrokeWidth="2"/>
                                     <TextBlock Text="Postura" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Button>
                             <Button Grid.Column="4" Classes="metodo" Tag="voz" Click="Metodo_Click">
                                 <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <Viewbox Width="17" Height="17"><Canvas Width="24" Height="24"><Path Classes="icono" Data="{StaticResource IcoVoz}"/></Canvas></Viewbox>
+                                    <LucideIcon Kind="Mic" Size="17" StrokeWidth="2"/>
                                     <TextBlock Text="Voz" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Button>
@@ -296,7 +269,7 @@
                     <StackPanel x:Name="PanelReconocimiento" Width="384" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="False">
                         <Button Classes="cambio" HorizontalAlignment="Left" Margin="0,0,0,20" FontSize="14" Click="Volver_Click">
                             <StackPanel Orientation="Horizontal" Spacing="4">
-                                <Viewbox Width="16" Height="16"><Canvas Width="24" Height="24"><Path Classes="icono" Stroke="{StaticResource Muted}" Data="{StaticResource IcoAtras}"/></Canvas></Viewbox>
+                                <LucideIcon Kind="ArrowLeft" Size="16" StrokeWidth="2" Foreground="{StaticResource Muted}"/>
                                 <TextBlock Text="Volver" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
@@ -308,9 +281,7 @@
                         <Border x:Name="TarjetaRec" Background="White" BorderBrush="{StaticResource Borde}" BorderThickness="1" CornerRadius="12" Padding="24">
                             <StackPanel>
                                 <Border x:Name="CajaIcono" Width="56" Height="56" CornerRadius="16" Background="#EBF3ED" HorizontalAlignment="Center" Margin="0,0,0,16">
-                                    <Viewbox Width="26" Height="26">
-                                        <Canvas Width="24" Height="24"><Path x:Name="IcoRec" Classes="icono" Stroke="{StaticResource Primario}"/></Canvas>
-                                    </Viewbox>
+                                    <LucideIcon x:Name="IcoRec" Kind="ScanFace" Size="26" StrokeWidth="2" Foreground="{StaticResource Primario}"/>
                                 </Border>
                                 <TextBlock x:Name="LblRecEstado" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource Texto}"
                                            TextAlignment="Center" TextWrapping="Wrap"/>

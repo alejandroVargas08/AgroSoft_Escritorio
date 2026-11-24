@@ -15,7 +15,7 @@ namespace AgroSoft.Escritorio.Vistas.Conexiones;
 
 public static class IcoConexion
 {
-    public const string Termometro = "M14 4 V14.76 A4 4 0 1 1 10 14.76 V4 A2 2 0 0 1 14 4 Z";
+    public const string Termometro = "Thermometer";
 }
 
 public class ConexionesView : UserControl
