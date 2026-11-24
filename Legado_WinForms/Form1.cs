@@ -4,6 +4,7 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Text;
 using System.Globalization;
+using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
@@ -11,7 +12,19 @@ namespace Trabajo_Janier
 {
     public partial class Form1 : Form
     {
-        private const int EspacioIconoTexto = 3;
+        private const int AnchoSidebar = 260;
+        private const int AnchoSidebarColapsado = 76;
+        private const TextFormatFlags TextoMenu = TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis;
+
+        private static readonly Color VerdeMarca = Color.FromArgb(46, 125, 50);
+        private static readonly Color FondoActivo = Color.FromArgb(230, 240, 228);
+        private static readonly Color FondoHover = Color.FromArgb(243, 247, 242);
+        private static readonly Color RojoCerrar = Color.FromArgb(220, 38, 38);
+        private static readonly Color FondoRojo = Color.FromArgb(254, 242, 242);
+        private static readonly Color GrisMarca = Color.FromArgb(107, 114, 128);
+        private static readonly CultureInfo Colombia = new("es-CO");
+
+        private static readonly HashSet<string> OpcionesInferiores = new() { "Notificaciones", "Perfil", "Configuracion" };
 
         private readonly Panel sidebar;
         private readonly Panel areaContenido;
@@ -23,19 +36,23 @@ namespace Trabajo_Janier
         private readonly DashboardForm dashboard;
         private readonly AlertaService alertaService;
         private readonly AlertasForm alertasForm;
+        private readonly NotificacionesForm notificacionesForm;
+        private readonly BotonCampana botonCampana = new();
+        private readonly ChipUsuario chipUsuario = new();
+        private readonly System.Windows.Forms.Timer temporizadorNotificaciones = new() { Interval = 60000 };
         private readonly List<Button> botonesMenu = new();
         private readonly Dictionary<string, Form> formularios = new();
         private readonly HashSet<Button> botonesEnHover = new();
         private Button? botonActivo;
         private Button? botonAlertas;
         private Button? botonCerrarSesion;
-        private TableLayoutPanel? layoutMarca;
-        private Panel? logoMarca;
+        private Button? botonNotificaciones;
         private Panel? panelMarca;
-        private Label? tituloMarca;
         private Form? formularioActivo;
         private int alertasNoLeidas;
+        private int notificacionesPendientes;
         private bool sidebarColapsado;
+        private bool cerrarEnHover;
 
         public Form1(string usuario = "Admin")
         {
@@ -48,7 +65,7 @@ namespace Trabajo_Janier
             ClientSize = new Size(1200, 750);
             BackColor = Tema.FondoGeneral;
             DoubleBuffered = true;
-            MinimumSize = new Size(1100, 680);
+            MinimumSize = new Size(1100, 700);
             fuenteIconos = new Font(ObtenerFuenteIconos(), 16F, FontStyle.Regular);
 
             sidebar = CrearSidebar();
@@ -66,6 +83,16 @@ namespace Trabajo_Janier
             formularios["Conexiones"] = CrearVista("Conexiones", "Conexiones activas y servicios");
             formularios["Perfil"] = new PerfilForm();
 
+            notificacionesForm = new NotificacionesForm();
+            notificacionesForm.ConteoCambiado += (_, total) =>
+            {
+                notificacionesPendientes = total;
+                botonNotificaciones?.Invalidate();
+            };
+            notificacionesForm.SinLeerCambiado += (_, sinLeer) => botonCampana.Conteo = sinLeer;
+            notificacionesForm.NavegarSolicitado += (_, clave) => Navegar(clave);
+            formularios["Notificaciones"] = notificacionesForm;
+
             var configuracion = new ConfiguracionForm();
             configuracion.CerrarSesionSolicitado += (_, _) => botonCerrarSesion?.PerformClick();
             configuracion.VincularTelegramSolicitado += async (_, _) =>
@@ -78,12 +105,27 @@ namespace Trabajo_Janier
 
             alertaService.OnAlerta += AlertaRecibida;
 
+            temporizadorNotificaciones.Tick += async (_, _) =>
+            {
+                if (formularioActivo != notificacionesForm)
+                {
+                    await notificacionesForm.RecargarAsync();
+                }
+            };
+            Shown += async (_, _) =>
+            {
+                temporizadorNotificaciones.Start();
+                await CargarUsuarioAsync();
+                await notificacionesForm.RecargarAsync();
+            };
+
             AbrirFormulario(formularios["Dashboard"]);
             SeleccionarBoton(botonesMenu[0]);
         }
 
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
+            temporizadorNotificaciones.Stop();
             try
             {
                 dashboard.DesconectarMqttAsync().Wait(TimeSpan.FromSeconds(2));
@@ -94,12 +136,48 @@ namespace Trabajo_Janier
             base.OnFormClosing(e);
         }
 
+        private async Task CargarUsuarioAsync()
+        {
+            try
+            {
+                var perfil = await ApiPerfil.ObtenerAsync();
+                string nombre = $"{perfil.Nombre} {perfil.Apellido}".Trim();
+                chipUsuario.Establecer(
+                    EnTitulo(nombre.Length > 0 ? nombre : usuarioActual),
+                    EnTitulo(string.IsNullOrWhiteSpace(perfil.Rol) ? "Usuario" : perfil.Rol!));
+            }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or InvalidOperationException or System.Text.Json.JsonException)
+            {
+                chipUsuario.Establecer(EnTitulo(usuarioActual), "Usuario");
+            }
+        }
+
+        private static string EnTitulo(string texto) =>
+            Colombia.TextInfo.ToTitleCase(texto.Trim().ToLower(Colombia));
+
+        private void Navegar(string clave)
+        {
+            if (!formularios.TryGetValue(clave, out var formulario))
+            {
+                MessageBox.Show(this, "Esta pantalla todavía no está disponible en la versión de escritorio.", "Notificaciones",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            AbrirFormulario(formulario);
+            var boton = botonesMenu.FirstOrDefault(b => (b.Tag as string) == clave);
+            if (boton != null)
+            {
+                SeleccionarBoton(boton);
+            }
+        }
+
         private Panel CrearSidebar()
         {
             var panelSidebar = new PanelConDobleBuffer
             {
                 Dock = DockStyle.Left,
-                Width = 248,
+                Width = AnchoSidebar,
                 BackColor = Tema.Blanco,
                 BorderStyle = BorderStyle.None
             };
@@ -114,64 +192,118 @@ namespace Trabajo_Janier
             {
                 Dock = DockStyle.Fill,
                 ColumnCount = 1,
-                RowCount = 6,
+                RowCount = 8,
                 BackColor = Tema.Blanco,
-                Padding = new Padding(0),
+                Padding = new Padding(0, 0, 1, 10),
                 Margin = new Padding(0)
             };
             layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 90F));
             layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 1F));
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 53F));
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 53F));
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 50F));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 52F));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 52F));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 52F));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 13F));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 52F));
 
-            var panelMarca = CrearPanelMarca();
+            panelMarca = CrearPanelMarca();
+
             var menu = new TableLayoutPanel
             {
                 Dock = DockStyle.Fill,
                 ColumnCount = 1,
-                RowCount = 3,
                 BackColor = Tema.Blanco,
-                Padding = new Padding(12, 10, 12, 10),
+                Padding = new Padding(0, 10, 0, 10),
                 Margin = new Padding(0)
             };
             menuSidebar = menu;
             menu.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
 
-            string[] opciones = { "Dashboard", "Alertas", "Inventario", "Conexiones" };
-            menu.RowCount = opciones.Length;
+            (string Clave, string Texto)[] opciones =
+            {
+                ("Dashboard", "Inicio"),
+                ("Alertas", "Alertas"),
+                ("Inventario", "Inventario"),
+                ("Conexiones", "Conexiones")
+            };
+            menu.RowCount = opciones.Length + 1;
             for (int i = 0; i < opciones.Length; i++)
             {
-                menu.RowStyles.Add(new RowStyle(SizeType.Absolute, 49F));
-                var boton = CrearBotonMenu(opciones[i], opciones[i]);
+                menu.RowStyles.Add(new RowStyle(SizeType.Absolute, 50F));
+                var boton = CrearBotonMenu(opciones[i].Texto, opciones[i].Clave);
                 menu.Controls.Add(boton, 0, i);
                 botonesMenu.Add(boton);
             }
+            menu.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
 
-            var separador = new Panel
+            var separadorSuperior = new Panel
             {
                 Dock = DockStyle.Fill,
                 BackColor = Tema.BordeSuave,
-                Margin = new Padding(16, 0, 16, 0)
+                Margin = new Padding(0)
             };
+
+            var separadorInferior = new Panel
+            {
+                Dock = DockStyle.Fill,
+                BackColor = Tema.Blanco,
+                Margin = new Padding(0)
+            };
+            separadorInferior.Paint += (_, e) =>
+            {
+                using var pen = new Pen(Tema.BordeSuave);
+                int margen = sidebarColapsado ? 12 : 16;
+                e.Graphics.DrawLine(pen, margen, 6, separadorInferior.Width - margen, 6);
+            };
+
+            var botonNotif = CrearBotonInferior("Notificaciones", "Notificaciones");
+            botonNotificaciones = botonNotif;
+            var botonPerfil = CrearBotonInferior("Perfil", "Perfil");
+            var botonConfiguracion = CrearBotonInferior("Configuración", "Configuracion");
+            var botonCerrar = CrearBotonCerrarSesion();
+
+            layout.Controls.Add(panelMarca, 0, 0);
+            layout.Controls.Add(menu, 0, 1);
+            layout.Controls.Add(separadorSuperior, 0, 2);
+            layout.Controls.Add(botonNotif, 0, 3);
+            layout.Controls.Add(botonPerfil, 0, 4);
+            layout.Controls.Add(botonConfiguracion, 0, 5);
+            layout.Controls.Add(separadorInferior, 0, 6);
+            layout.Controls.Add(botonCerrar, 0, 7);
+            panelSidebar.Controls.Add(layout);
+
+            return panelSidebar;
+        }
+
+        private Button CrearBotonInferior(string texto, string clave)
+        {
+            var boton = CrearBotonMenu(texto, clave);
+            boton.Dock = DockStyle.Fill;
+            boton.Margin = new Padding(0, 1, 0, 1);
+            botonesMenu.Add(boton);
+            return boton;
+        }
+
+        private Button CrearBotonCerrarSesion()
+        {
             var botonCerrar = new BotonSinFoco
             {
                 Dock = DockStyle.Fill,
                 Text = string.Empty,
                 AccessibleName = "Cerrar sesión",
                 FlatStyle = FlatStyle.Flat,
-                Font = new Font("Segoe UI", 10.5F, FontStyle.Bold),
-                ForeColor = Tema.TextoOscuro,
                 BackColor = Tema.Blanco,
-                TextAlign = ContentAlignment.MiddleCenter,
                 Cursor = Cursors.Hand,
                 TabStop = false,
-                UseVisualStyleBackColor = false
+                UseVisualStyleBackColor = false,
+                Margin = new Padding(0)
             };
             botonCerrar.FlatAppearance.BorderSize = 0;
-            botonCerrar.FlatAppearance.MouseOverBackColor = Tema.VerdeSuave;
+            botonCerrar.FlatAppearance.MouseOverBackColor = FondoRojo;
+            botonCerrar.FlatAppearance.MouseDownBackColor = FondoRojo;
+            botonCerrar.MouseEnter += (_, _) => { cerrarEnHover = true; botonCerrar.Invalidate(); };
+            botonCerrar.MouseLeave += (_, _) => { cerrarEnHover = false; botonCerrar.Invalidate(); };
             botonCerrar.Paint += (_, e) => DibujarBotonCerrar(botonCerrar, e.Graphics);
             botonCerrar.Click += (_, _) =>
             {
@@ -179,109 +311,48 @@ namespace Trabajo_Janier
                 Application.Exit();
             };
             botonCerrarSesion = botonCerrar;
-            toolTipMenu.SetToolTip(botonCerrar, "Cerrar sesión");
-
-            var contenedorPerfil = CrearContenedorInferior("Perfil", "Perfil");
-            var contenedorConfiguracion = CrearContenedorInferior("Configuración", "Configuracion");
-
-            layout.Controls.Add(panelMarca, 0, 0);
-            layout.Controls.Add(menu, 0, 1);
-            layout.Controls.Add(separador, 0, 2);
-            layout.Controls.Add(contenedorPerfil, 0, 3);
-            layout.Controls.Add(contenedorConfiguracion, 0, 4);
-            layout.Controls.Add(botonCerrar, 0, 5);
-            panelSidebar.Controls.Add(layout);
-
-            return panelSidebar;
-        }
-
-        private Panel CrearContenedorInferior(string texto, string clave)
-        {
-            var boton = CrearBotonMenu(texto, clave);
-            boton.Dock = DockStyle.Fill;
-            botonesMenu.Add(boton);
-
-            var contenedor = new Panel
-            {
-                Dock = DockStyle.Fill,
-                BackColor = Tema.Blanco,
-                Padding = new Padding(12, 4, 12, 4),
-                Margin = new Padding(0)
-            };
-            contenedor.Controls.Add(boton);
-            return contenedor;
+            return botonCerrar;
         }
 
         private Panel CrearPanelMarca()
         {
-            var panel = new Panel
+            var panel = new PanelConDobleBuffer
             {
                 Dock = DockStyle.Fill,
-                BackColor = Tema.Blanco,
-                Padding = new Padding(18, 16, 12, 12)
-            };
-
-            var layout = new TableLayoutPanel
-            {
-                Dock = DockStyle.Fill,
-                ColumnCount = 2,
-                RowCount = 1,
                 BackColor = Tema.Blanco,
                 Margin = new Padding(0)
             };
-            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 50F));
-            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-            layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
 
-            var logo = new Panel
+            panel.Paint += (_, e) =>
             {
-                Size = new Size(40, 40),
-                Anchor = AnchorStyles.None,
-                BackColor = Color.Transparent
-            };
-            logo.Paint += (_, e) =>
-            {
-                e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-                using var fondo = new SolidBrush(Tema.VerdeSuave);
-                e.Graphics.FillEllipse(fondo, 1, 1, logo.Width - 3, logo.Height - 3);
+                var g = e.Graphics;
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
 
-                using var tallo = new Pen(Tema.VerdeOscuro, 2.2F)
+                const int lado = 42;
+                int x = sidebarColapsado ? (panel.Width - lado) / 2 : 22;
+                int y = (panel.Height - lado) / 2;
+
+                using (var ruta = Iconos.Redondeado(new RectangleF(x, y, lado, lado), 10))
+                using (var fondo = new SolidBrush(VerdeMarca))
                 {
-                    StartCap = LineCap.Round,
-                    EndCap = LineCap.Round
-                };
-                e.Graphics.DrawBezier(tallo, 21, 31, 21, 25, 20, 18, 20, 11);
+                    g.FillPath(fondo, ruta);
+                }
+                Iconos.Dibujar(g, Icono.Brote, new RectangleF(x + 10, y + 10, 22, 22), Color.White, 2F);
 
-                using var hojaIzquierda = new GraphicsPath();
-                hojaIzquierda.AddBezier(20, 22, 14, 22, 11, 18, 11, 14);
-                hojaIzquierda.AddBezier(11, 14, 17, 14, 20, 17, 20, 22);
-                hojaIzquierda.CloseFigure();
-                using var hojaDerecha = new GraphicsPath();
-                hojaDerecha.AddBezier(20, 18, 20, 12, 24, 9, 29, 9);
-                hojaDerecha.AddBezier(29, 9, 29, 15, 26, 18, 20, 18);
-                hojaDerecha.CloseFigure();
-                using var rellenoHoja = new SolidBrush(Tema.VerdeOscuro);
-                e.Graphics.FillPath(rellenoHoja, hojaIzquierda);
-                e.Graphics.FillPath(rellenoHoja, hojaDerecha);
+                if (!sidebarColapsado)
+                {
+                    int textoX = x + lado + 14;
+                    using var fuenteNombre = new Font("Segoe UI", 12.5F, FontStyle.Bold);
+                    using var fuenteSena = new Font("Segoe UI", 9.5F, FontStyle.Regular);
+                    TextRenderer.DrawText(g, "AgroSoft", fuenteNombre, new Rectangle(textoX, y - 5, panel.Width - textoX - 8, 30), Tema.TextoOscuro, Tema.Blanco, TextoMenu);
+                    TextRenderer.DrawText(g, "SENA", fuenteSena, new Rectangle(textoX, y + 24, panel.Width - textoX - 8, 20), GrisMarca, Tema.Blanco, TextoMenu);
+                }
+
+                using var pen = new Pen(Tema.BordeSuave);
+                g.DrawLine(pen, 0, panel.Height - 1, panel.Width, panel.Height - 1);
             };
 
-            var titulo = new Label
-            {
-                Dock = DockStyle.Fill,
-                Text = "Agrosoft SENA",
-                Font = new Font("Segoe UI", 12F, FontStyle.Bold),
-                ForeColor = Tema.TextoOscuro,
-                TextAlign = ContentAlignment.MiddleLeft,
-                Padding = new Padding(8, 0, 0, 0)
-            };
-            layoutMarca = layout;
-            logoMarca = logo;
-            this.panelMarca = panel;
-            tituloMarca = titulo;
-
-            layout.Controls.Add(logo, 0, 0);
-            layout.Controls.Add(titulo, 1, 0);
-            panel.Controls.Add(layout);
             return panel;
         }
 
@@ -289,23 +360,19 @@ namespace Trabajo_Janier
         {
             var boton = new BotonSinFoco
             {
-                Dock = DockStyle.Top,
-                Height = 45,
+                Dock = DockStyle.Fill,
                 Text = string.Empty,
                 AccessibleName = texto,
                 Tag = claveFormulario,
                 FlatStyle = FlatStyle.Flat,
-                Font = new Font("Segoe UI", 10.5F, FontStyle.Bold),
                 ForeColor = Tema.TextoOscuro,
                 BackColor = Tema.Blanco,
-                TextAlign = ContentAlignment.MiddleCenter,
                 Cursor = Cursors.Hand,
                 UseVisualStyleBackColor = false,
                 TabStop = false,
-                Margin = new Padding(0, 2, 0, 2)
+                Margin = new Padding(0, 1, 0, 1)
             };
             boton.FlatAppearance.BorderSize = 0;
-            boton.FlatAppearance.MouseDownBackColor = Tema.VerdeSuave;
             if (claveFormulario == "Alertas")
             {
                 botonAlertas = boton;
@@ -331,7 +398,6 @@ namespace Trabajo_Janier
                 ActualizarEstiloBoton(boton);
             };
             boton.Paint += (_, e) => DibujarBotonMenu(boton, texto, claveFormulario, e.Graphics);
-            toolTipMenu.SetToolTip(boton, texto);
 
             return boton;
         }
@@ -362,7 +428,7 @@ namespace Trabajo_Janier
             var layoutBarra = new TableLayoutPanel
             {
                 Dock = DockStyle.Fill,
-                ColumnCount = 3,
+                ColumnCount = 5,
                 RowCount = 1,
                 BackColor = Tema.Blanco,
                 Margin = new Padding(0)
@@ -370,14 +436,15 @@ namespace Trabajo_Janier
             layoutBarra.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 44F));
             layoutBarra.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
             layoutBarra.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            layoutBarra.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            layoutBarra.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             layoutBarra.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
 
             var hamburguesa = new BotonSinFoco
             {
                 Anchor = AnchorStyles.None,
                 Size = new Size(36, 36),
-                Text = "\uE700",
-                Font = new Font(fuenteIconos.FontFamily, 13F, FontStyle.Regular),
+                Text = string.Empty,
                 FlatStyle = FlatStyle.Flat,
                 ForeColor = Tema.TextoOscuro,
                 BackColor = Tema.Blanco,
@@ -392,29 +459,51 @@ namespace Trabajo_Janier
             hamburguesa.FlatAppearance.MouseOverBackColor = Tema.VerdeSuave;
             hamburguesa.FlatAppearance.MouseDownBackColor = Tema.VerdeSuave;
             hamburguesa.Click += (_, _) => AlternarSidebar();
+            hamburguesa.Paint += (_, e) =>
+            Iconos.Dibujar(e.Graphics, Icono.Menu, new RectangleF(8, 8, 20, 20), Tema.TextoOscuro);
             toolTipMenu.SetToolTip(hamburguesa, "Alternar menú lateral");
 
             titulo = new Label
             {
                 Dock = DockStyle.Fill,
-                Text = "Dashboard",
+                Text = string.Empty,
                 Font = new Font("Segoe UI", 11F, FontStyle.Bold),
                 ForeColor = Tema.TextoOscuro,
-                TextAlign = ContentAlignment.MiddleLeft
+                TextAlign = ContentAlignment.MiddleLeft,
+                Visible = false
             };
-            var estadoSesion = new Label
+            var botonReportar = new BotonRedondeado
             {
-                AutoSize = true,
+                Text = "Reportar novedad",
+                IconoBoton = Icono.Alerta,
+                ColorFondo = Color.FromArgb(255, 243, 224),
+                ColorHover = Color.FromArgb(255, 224, 178),
+                ColorTexto = Color.FromArgb(234, 88, 12),
+                Font = new Font("Segoe UI Semibold", 10.5F),
+                Radio = 12,
+                Size = new Size(190, 42),
                 Anchor = AnchorStyles.Right,
-                Text = $"{DateTime.Now.ToString("dddd, d 'de' MMMM", new CultureInfo("es-CO"))}  |  Usuario: {usuarioActual}  |  Sesión activa",
-                Font = new Font("Segoe UI", 9.5F, FontStyle.Regular),
-                ForeColor = Tema.TextoMuted,
-                TextAlign = ContentAlignment.MiddleRight,
-                Margin = new Padding(0, 0, 0, 0)
+                Margin = new Padding(0, 0, 14, 0),
+                BackColor = Tema.Blanco
             };
+            botonReportar.Click += async (_, _) => await notificacionesForm.ReportarNovedadAsync(this);
+
+            botonCampana.Anchor = AnchorStyles.Right;
+            botonCampana.Margin = new Padding(0, 0, 10, 0);
+            botonCampana.Click += (_, _) => Navegar("Notificaciones");
+            toolTipMenu.SetToolTip(botonCampana, "Notificaciones");
+
+            chipUsuario.Anchor = AnchorStyles.Right;
+            chipUsuario.Margin = new Padding(0);
+            chipUsuario.Establecer(EnTitulo(usuarioActual), string.Empty);
+            chipUsuario.Click += (_, _) => Navegar("Perfil");
+            toolTipMenu.SetToolTip(chipUsuario, "Ver perfil");
+
             layoutBarra.Controls.Add(hamburguesa, 0, 0);
             layoutBarra.Controls.Add(titulo, 1, 0);
-            layoutBarra.Controls.Add(estadoSesion, 2, 0);
+            layoutBarra.Controls.Add(botonReportar, 2, 0);
+            layoutBarra.Controls.Add(botonCampana, 3, 0);
+            layoutBarra.Controls.Add(chipUsuario, 4, 0);
             barraSuperior.Controls.Add(layoutBarra);
 
             host = new Panel
@@ -544,7 +633,7 @@ namespace Trabajo_Janier
             if (formHijo == alertasForm)
             {
                 alertasNoLeidas = 0;
-                ActualizarTextoBotonAlertas();
+                botonAlertas?.Invalidate();
             }
 
             if (formularioActivo == formHijo)
@@ -590,7 +679,7 @@ namespace Trabajo_Janier
                     }
 
                     alertasNoLeidas++;
-                    ActualizarTextoBotonAlertas();
+                    botonAlertas?.Invalidate();
                 }));
             }
             catch (InvalidOperationException)
@@ -598,171 +687,109 @@ namespace Trabajo_Janier
             }
         }
 
-        private void ActualizarTextoBotonAlertas()
-        {
-            if (botonAlertas != null)
-            {
-                botonAlertas.AccessibleName = alertasNoLeidas > 0
-                    ? $"Alertas ({alertasNoLeidas})"
-                    : "Alertas";
-                ActualizarEstiloBoton(botonAlertas);
-                botonAlertas.Invalidate();
-            }
-        }
-
         private void ActualizarEstiloBoton(Button b)
         {
-            bool esAlertasPendientes = b == botonAlertas
-                && alertasNoLeidas > 0
-                && formularioActivo != alertasForm;
             bool esActivo = b == botonActivo;
             bool hover = botonesEnHover.Contains(b);
 
-            if (esAlertasPendientes)
-            {
-                b.BackColor = hover ? OscurecerColor(Tema.Rojo, 0.84F) : Tema.Rojo;
-                b.ForeColor = Tema.Blanco;
-                b.FlatAppearance.MouseOverBackColor = OscurecerColor(Tema.Rojo, 0.84F);
-            }
-            else if (esActivo)
-            {
-                b.BackColor = Tema.VerdeSuave;
-                b.ForeColor = Tema.TextoOscuro;
-                b.FlatAppearance.MouseOverBackColor = Tema.VerdeSuave;
-            }
-            else
-            {
-                b.BackColor = hover ? Tema.VerdeSuave : Tema.Blanco;
-                b.ForeColor = Tema.TextoOscuro;
-                b.FlatAppearance.MouseOverBackColor = Tema.VerdeSuave;
-            }
-
-            b.FlatAppearance.MouseDownBackColor = b == botonAlertas && esAlertasPendientes
-                ? OscurecerColor(Tema.Rojo, 0.84F)
-                : Tema.VerdeSuave;
+            b.BackColor = esActivo ? FondoActivo : hover ? FondoHover : Tema.Blanco;
+            b.FlatAppearance.MouseOverBackColor = esActivo ? FondoActivo : FondoHover;
+            b.FlatAppearance.MouseDownBackColor = FondoActivo;
         }
 
-        private void DibujarBotonMenu(Button boton, string texto, string clave, Graphics graphics)
+        private static Icono IconoDe(string clave) => clave switch
         {
-            graphics.SmoothingMode = SmoothingMode.AntiAlias;
-            if (boton == botonActivo)
-            {
-                using var marcador = new SolidBrush(Tema.VerdeOscuro);
-                graphics.FillRectangle(marcador, 0, 8, 3, Math.Max(0, boton.Height - 16));
-            }
+            "Dashboard" => Icono.Casa,
+            "Alertas" => Icono.Triangulo,
+            "Inventario" => Icono.Paquete,
+            "Conexiones" => Icono.Enchufe,
+            "Notificaciones" => Icono.Campana,
+            "Perfil" => Icono.Usuario,
+            "Configuracion" => Icono.Engranaje,
+            _ => Icono.Ninguno
+        };
 
-            string glifo = clave switch
-            {
-                "Dashboard" => "\uE80F",
-                "Alertas" => "\uE7BA",
-                "Inventario" => "\uE7B8",
-                "Conexiones" => "\uE701",
-                "Perfil" => "\uE77B",
-                "Configuracion" => "\uE713",
-                _ => string.Empty
-            };
-            using var pincel = new SolidBrush(boton.ForeColor);
-            SizeF tamanoGlifo = graphics.MeasureString(glifo, fuenteIconos);
-            float glifoX = sidebarColapsado
-                ? (boton.ClientSize.Width - tamanoGlifo.Width) / 2F
-                : 18F;
-            float glifoY = (boton.ClientSize.Height - tamanoGlifo.Height) / 2F;
-            graphics.DrawString(glifo, fuenteIconos, pincel, glifoX, glifoY);
+        private void DibujarBotonMenu(Button boton, string texto, string clave, Graphics g)
+        {
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
+
+            bool activo = boton == botonActivo;
+            bool inferior = OpcionesInferiores.Contains(clave);
+            var color = activo ? VerdeMarca : Tema.TextoOscuro;
+
+            const float lado = 20F;
+            float x = sidebarColapsado ? (boton.ClientSize.Width - lado) / 2F : (inferior ? 30F : 22F);
+            float y = (boton.ClientSize.Height - lado) / 2F;
+            Iconos.Dibujar(g, IconoDe(clave), new RectangleF(x, y, lado, lado), color, 1.8F);
 
             if (!sidebarColapsado)
             {
-                string etiqueta = texto;
-                if (boton == botonAlertas && alertasNoLeidas > 0)
-                {
-                    etiqueta += $" ({alertasNoLeidas})";
-                }
-
-                using var fuenteTexto = new Font(boton.Font, FontStyle.Bold);
-                float textoX = glifoX + tamanoGlifo.Width + EspacioIconoTexto;
-                graphics.DrawString(etiqueta, fuenteTexto, pincel, textoX,
-                    (boton.ClientSize.Height - graphics.MeasureString(etiqueta, fuenteTexto).Height) / 2F);
+                int textoX = (int)(x + lado + 16);
+                using var fuente = new Font("Segoe UI", 11F, inferior ? FontStyle.Bold : FontStyle.Regular);
+                TextRenderer.DrawText(g, texto, fuente,
+                    new Rectangle(textoX, 0, boton.ClientSize.Width - textoX - 56, boton.ClientSize.Height),
+                    color, boton.BackColor, TextoMenu);
             }
-            else if (boton == botonAlertas && alertasNoLeidas > 0)
+
+            int conteo = clave == "Alertas" ? alertasNoLeidas : clave == "Notificaciones" ? notificacionesPendientes : 0;
+            if (conteo > 0)
             {
-                string conteo = alertasNoLeidas > 99 ? "99+" : alertasNoLeidas.ToString(CultureInfo.InvariantCulture);
-                using var fondoInsignia = new SolidBrush(Tema.Blanco);
-                using var fuenteInsignia = new Font("Segoe UI", 7F, FontStyle.Bold);
-                SizeF tamanoConteo = graphics.MeasureString(conteo, fuenteInsignia);
-                float ancho = Math.Max(16F, tamanoConteo.Width + 6F);
-                float x = boton.ClientSize.Width - ancho - 3F;
-                const float y = 2F;
-                graphics.FillEllipse(fondoInsignia, x, y, ancho, 16F);
-                using var textoInsignia = new SolidBrush(Tema.Rojo);
-                graphics.DrawString(conteo, fuenteInsignia, textoInsignia,
-                    x + (ancho - tamanoConteo.Width) / 2F,
-                    y + (16F - tamanoConteo.Height) / 2F);
+                DibujarInsignia(g, boton, conteo);
             }
         }
 
-        private void DibujarBotonCerrar(Button boton, Graphics graphics)
+        private void DibujarInsignia(Graphics g, Button boton, int conteo)
         {
-            graphics.SmoothingMode = SmoothingMode.AntiAlias;
-            using var pincel = new SolidBrush(boton.ForeColor);
-            string glifo = "\uE7E8";
-            SizeF tamanoGlifo = graphics.MeasureString(glifo, fuenteIconos);
+            string texto = conteo > 99 ? "99+" : conteo.ToString(CultureInfo.InvariantCulture);
+            using var fuente = new Font("Segoe UI", sidebarColapsado ? 7F : 8F, FontStyle.Bold);
+            var medida = TextRenderer.MeasureText(g, texto, fuente, Size.Empty, TextFormatFlags.NoPadding);
+            float alto = sidebarColapsado ? 16F : 20F;
+            float ancho = Math.Max(alto, medida.Width + 10F);
+            float x = sidebarColapsado ? boton.ClientSize.Width / 2F + 2F : boton.ClientSize.Width - ancho - 22F;
+            float y = sidebarColapsado ? 6F : (boton.ClientSize.Height - alto) / 2F;
+
+            using (var ruta = Iconos.Redondeado(new RectangleF(x, y, ancho, alto), alto / 2F))
+            using (var fondo = new SolidBrush(RojoCerrar))
+            {
+                g.FillPath(fondo, ruta);
+            }
+            TextRenderer.DrawText(g, texto, fuente, new Rectangle((int)x, (int)y, (int)ancho, (int)alto), Color.White, RojoCerrar,
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+        }
+
+        private void DibujarBotonCerrar(Button boton, Graphics g)
+        {
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
+
+            var fondo = cerrarEnHover ? FondoRojo : Tema.Blanco;
+            const float lado = 20F;
+            float x = sidebarColapsado ? (boton.ClientSize.Width - lado) / 2F : 30F;
+            float y = (boton.ClientSize.Height - lado) / 2F;
+            Iconos.Dibujar(g, Icono.Salir, new RectangleF(x, y, lado, lado), RojoCerrar, 1.8F);
+
             if (sidebarColapsado)
             {
-                graphics.DrawString(glifo, fuenteIconos, pincel,
-                    (boton.ClientSize.Width - tamanoGlifo.Width) / 2F,
-                    (boton.ClientSize.Height - tamanoGlifo.Height) / 2F);
                 return;
             }
 
-            graphics.DrawString(glifo, fuenteIconos, pincel, 18F,
-                (boton.ClientSize.Height - tamanoGlifo.Height) / 2F);
-            using var fuenteTexto = new Font(boton.Font, FontStyle.Bold);
-            const string etiqueta = "Cerrar sesión";
-            float textoX = 18F + tamanoGlifo.Width + EspacioIconoTexto;
-            graphics.DrawString(etiqueta, fuenteTexto, pincel, textoX,
-                (boton.ClientSize.Height - graphics.MeasureString(etiqueta, fuenteTexto).Height) / 2F);
+            int textoX = (int)(x + lado + 16);
+            using var fuente = new Font("Segoe UI", 11F, FontStyle.Bold);
+            TextRenderer.DrawText(g, "Cerrar sesión", fuente,
+                new Rectangle(textoX, 0, boton.ClientSize.Width - textoX - 12, boton.ClientSize.Height),
+                RojoCerrar, fondo, TextoMenu);
         }
 
         private void AlternarSidebar()
         {
             sidebarColapsado = !sidebarColapsado;
-            sidebar.Width = sidebarColapsado ? 72 : 248;
-            sidebar.Padding = Padding.Empty;
-
-            if (layoutMarca != null && logoMarca != null && tituloMarca != null)
-            {
-                layoutMarca.ColumnCount = 2;
-                layoutMarca.ColumnStyles.Clear();
-                layoutMarca.ColumnStyles.Add(new ColumnStyle(
-                    sidebarColapsado ? SizeType.Percent : SizeType.Absolute,
-                    sidebarColapsado ? 100F : 50F));
-                layoutMarca.ColumnStyles.Add(new ColumnStyle(
-                    SizeType.Percent,
-                    sidebarColapsado ? 0F : 100F));
-
-                logoMarca.Anchor = AnchorStyles.None;
-                tituloMarca.Visible = !sidebarColapsado;
-                layoutMarca.SetColumn(logoMarca, 0);
-                layoutMarca.SetColumn(tituloMarca, 1);
-            }
-
-            if (panelMarca != null)
-            {
-                panelMarca.Padding = sidebarColapsado
-                    ? Padding.Empty
-                    : new Padding(18, 16, 12, 12);
-            }
+            sidebar.Width = sidebarColapsado ? AnchoSidebarColapsado : AnchoSidebar;
 
             foreach (Button boton in botonesMenu)
             {
-                boton.TextAlign = ContentAlignment.MiddleCenter;
                 boton.Invalidate();
                 toolTipMenu.SetToolTip(boton, sidebarColapsado ? boton.AccessibleName ?? string.Empty : string.Empty);
-            }
-            if (menuSidebar != null)
-            {
-                menuSidebar.Padding = sidebarColapsado
-                    ? new Padding(6, 10, 6, 10)
-                    : new Padding(12, 10, 12, 10);
             }
 
             if (botonCerrarSesion != null)
@@ -771,6 +798,7 @@ namespace Trabajo_Janier
                 botonCerrarSesion.Invalidate();
             }
 
+            panelMarca?.Invalidate();
             menuSidebar?.PerformLayout();
             sidebar.Invalidate(true);
             hostVistas.PerformLayout();
@@ -791,14 +819,6 @@ namespace Trabajo_Janier
             }
 
             return "Segoe UI Symbol";
-        }
-
-        private static Color OscurecerColor(Color color, float factor)
-        {
-            return Color.FromArgb(color.A,
-                (int)(color.R * factor),
-                (int)(color.G * factor),
-                (int)(color.B * factor));
         }
 
         private sealed class PanelConDobleBuffer : Panel
