@@ -2,7 +2,7 @@ name: Compilar escritorio
 
 on:
   push:
-    branches: [main, manuel_dev, sergio_dev, gisel_dev]
+    branches: [main, manuel_dev, sergio_dev, gisel_dev, juan_dev]
   pull_request:
 
 jobs:
