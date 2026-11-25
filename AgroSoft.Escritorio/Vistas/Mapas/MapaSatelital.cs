@@ -31,6 +31,17 @@ public class CapaCirculo
     public Punto Centro { get; init; } = new();
     public double RadioM { get; init; } = 1.5;
     public string Color { get; init; } = "#F59E0B";
+    public double Opacidad { get; init; } = 1;
+    public bool Borde { get; init; } = true;
+    public double MinimoPx { get; init; } = 4;
+}
+
+public class CapaLinea
+{
+    public List<List<Punto>> Lineas { get; init; } = new();
+    public string Color { get; init; } = "#F59E0B";
+    public double Grosor { get; init; } = 2;
+    public double Opacidad { get; init; } = 1;
 }
 
 public class MapaSatelital : Control
@@ -62,6 +73,7 @@ public class MapaSatelital : Control
     public List<List<Punto>> Lineas { get; } = new();
     public string ColorLineas { get; set; } = "#F59E0B";
     public List<CapaCirculo> Circulos { get; } = new();
+    public List<CapaLinea> Trazos { get; } = new();
 
     public List<Punto>? Editable { get; private set; }
     public string ColorEditable { get; set; } = "#FACC15";
@@ -197,6 +209,13 @@ public class MapaSatelital : Control
             context.DrawGeometry(Pincel(capa.Color, capa.Opacidad), new Pen(Pincel(capa.Color), capa.Grosor), geometria);
         }
 
+        foreach (var trazo in Trazos)
+        {
+            var validas = trazo.Lineas.Where(l => l.Count >= 2).ToList();
+            if (validas.Count == 0) continue;
+            context.DrawGeometry(null, new Pen(Pincel(trazo.Color, trazo.Opacidad), trazo.Grosor, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round), GeometriaVarias(validas));
+        }
+
         foreach (var linea in Lineas.Where(l => l.Count >= 2))
         {
             context.DrawGeometry(null, new Pen(Pincel(ColorLineas), 2), Geometria(linea, false));
@@ -207,8 +226,8 @@ public class MapaSatelital : Control
             var metrosPorPixel = 156543.03392 * Math.Cos(lat * Math.PI / 180) / Math.Pow(2, zoom);
             foreach (var c in Circulos)
             {
-                var radio = Math.Max(c.RadioM / metrosPorPixel, 4);
-                context.DrawEllipse(Pincel(c.Color), new Pen(Brushes.White, 1.5), APantalla(c.Centro), radio, radio);
+                var radio = Math.Max(c.RadioM / metrosPorPixel, c.MinimoPx);
+                context.DrawEllipse(Pincel(c.Color, c.Opacidad), c.Borde ? new Pen(Brushes.White, 1.5) : null, APantalla(c.Centro), radio, radio);
             }
         }
 
@@ -240,6 +259,21 @@ public class MapaSatelital : Control
             ctx.BeginFigure(APantalla(puntos[0]), cerrar);
             for (var i = 1; i < puntos.Count; i++) ctx.LineTo(APantalla(puntos[i]));
             ctx.EndFigure(cerrar);
+        }
+        return geometria;
+    }
+
+    private Geometry GeometriaVarias(IReadOnlyList<List<Punto>> lineas)
+    {
+        var geometria = new StreamGeometry();
+        using (var ctx = geometria.Open())
+        {
+            foreach (var puntos in lineas)
+            {
+                ctx.BeginFigure(APantalla(puntos[0]), false);
+                for (var i = 1; i < puntos.Count; i++) ctx.LineTo(APantalla(puntos[i]));
+                ctx.EndFigure(false);
+            }
         }
         return geometria;
     }
