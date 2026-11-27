@@ -48,7 +48,7 @@ public partial class LoginWindow : Window
     {
         try
         {
-            return new Bitmap(AssetLoader.Open(new Uri($"avares://AgroSoft.Escritorio/Assets/{archivo}")));
+            return new Bitmap(AssetLoader.Open(new Uri(App.Recurso($"Assets/{archivo}"))));
         }
         catch (Exception)
         {

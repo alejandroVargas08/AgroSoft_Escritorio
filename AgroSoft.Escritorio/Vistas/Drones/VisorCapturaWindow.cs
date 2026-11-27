@@ -3,6 +3,7 @@ using AgroSoft.Escritorio.Api;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
+using AgroSoft.Escritorio.Vistas.Comun;
 
 namespace AgroSoft.Escritorio.Vistas.Drones;
 
@@ -49,6 +50,7 @@ public class VisorCapturaWindow : Window
         }
         Content = new ScrollViewer { Content = panel, MaxHeight = 820 };
         Pintar();
+        ModalSuperpuesto.Preparar(this);
     }
 
     private void Pintar()

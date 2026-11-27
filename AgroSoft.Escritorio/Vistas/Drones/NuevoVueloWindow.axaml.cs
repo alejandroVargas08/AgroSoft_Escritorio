@@ -5,6 +5,7 @@ using System.Linq;
 using AgroSoft.Escritorio.Api;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using AgroSoft.Escritorio.Vistas.Comun;
 
 namespace AgroSoft.Escritorio.Vistas.Drones;
 
@@ -21,6 +22,7 @@ public partial class NuevoVueloWindow : Window
     public NuevoVueloWindow(List<Dron> drones, int? dronId, int? loteId = null)
     {
         InitializeComponent();
+        ModalSuperpuesto.Preparar(this);
         loteInicial = loteId;
         DtFecha.SelectedDate = DateTime.Today;
         CmbSublote.SelectionChanged += (_, _) => PintarCultivos();

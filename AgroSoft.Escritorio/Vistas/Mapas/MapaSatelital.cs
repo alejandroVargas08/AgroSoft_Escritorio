@@ -13,6 +13,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
+using AgroSoft.Escritorio.Vistas.Drones;
 
 namespace AgroSoft.Escritorio.Vistas.Mapas;
 
@@ -503,16 +504,14 @@ public class MapaSatelital : Control
             VerticalAlignment = VerticalAlignment.Top,
             Margin = new Thickness(8),
         };
-        foreach (var (texto, paso) in new[] { ("+", 1.0), ("−", -1.0) })
+        foreach (var (icono, paso) in new[] { (Ico.Mas, 1.0), ("Minus", -1.0) })
         {
             var boton = new Button
             {
-                Content = texto,
+                Content = UiDron.I(icono, UiDron.Texto, 16),
                 Width = 32,
                 Height = 32,
                 Padding = new Thickness(0),
-                FontSize = 18,
-                FontWeight = FontWeight.Bold,
                 HorizontalContentAlignment = HorizontalAlignment.Center,
                 VerticalContentAlignment = VerticalAlignment.Center,
             };

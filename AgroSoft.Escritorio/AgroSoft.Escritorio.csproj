@@ -4,7 +4,9 @@
         <TargetFramework>net10.0</TargetFramework>
         <Nullable>enable</Nullable>
         <ApplicationManifest>app.manifest</ApplicationManifest>
-        <AssemblyName>AgroSoft.Escritorio</AssemblyName>
+        <AssemblyName>AgroSoft</AssemblyName>
+        <RootNamespace>AgroSoft.Escritorio</RootNamespace>
+        <ApplicationIcon>Assets/agrosoft.ico</ApplicationIcon>
         <DefaultItemExcludes>$(DefaultItemExcludes);publicar/**</DefaultItemExcludes>
     </PropertyGroup>
 

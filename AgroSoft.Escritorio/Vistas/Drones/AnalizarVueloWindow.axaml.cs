@@ -2,6 +2,8 @@ using System.Globalization;
 using AgroSoft.Escritorio.Api;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Lucide.Avalonia;
+using AgroSoft.Escritorio.Vistas.Comun;
 
 namespace AgroSoft.Escritorio.Vistas.Drones;
 
@@ -16,6 +18,7 @@ public partial class AnalizarVueloWindow : Window
     public AnalizarVueloWindow(int vueloId, int capturas)
     {
         InitializeComponent();
+        ModalSuperpuesto.Preparar(this);
         this.vueloId = vueloId;
         LblCapturas.Text = capturas == 1 ? "Se analizará 1 captura." : $"Se analizarán {capturas} capturas.";
     }
@@ -25,7 +28,7 @@ public partial class AnalizarVueloWindow : Window
     private void Avanzada_Click(object? sender, RoutedEventArgs e)
     {
         PanelAvanzada.IsVisible = !PanelAvanzada.IsVisible;
-        BtnAvanzada.Content = (PanelAvanzada.IsVisible ? "▾" : "▸") + "  Configuración avanzada";
+        IcoAvanzada.Kind = PanelAvanzada.IsVisible ? LucideIconKind.ChevronDown : LucideIconKind.ChevronRight;
     }
 
     private void Restaurar_Click(object? sender, RoutedEventArgs e)

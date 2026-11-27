@@ -4,6 +4,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using AgroSoft.Escritorio.Vistas.Comun;
 
 namespace AgroSoft.Escritorio.Vistas.Drones;
 
@@ -57,6 +58,7 @@ public class ConfirmarWindow : Window
         panel.Children.Add(error);
         panel.Children.Add(botones);
         Content = panel;
+        ModalSuperpuesto.Preparar(this);
     }
 
     private async Task EjecutarAsync()

@@ -231,7 +231,7 @@ public class ConversacionChat : UserControl
         for (var i = 0; i < archivos.Count; i++)
         {
             var indice = i;
-            var nombre = UiDron.T($"📎 {archivos[i].Nombre}", 12, UiDron.Primario, envolver: false);
+            var nombre = UiDron.T(archivos[i].Nombre, 12, UiDron.Primario, envolver: false);
             nombre.MaxWidth = 140;
             var quitar = new Border { Background = Brushes.Transparent, Child = UiDron.I(Ico.X, UiDron.Primario, 14) };
             Clic(quitar, () =>
@@ -246,7 +246,7 @@ public class ConversacionChat : UserControl
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(16),
                 Padding = new Thickness(12, 6),
-                Child = UiDron.Fila(8, nombre, quitar),
+                Child = UiDron.Fila(8, UiDron.I("Paperclip", UiDron.Primario, 14), nombre, quitar),
             });
         }
         ActualizarBotones();
@@ -301,7 +301,8 @@ public class ConversacionChat : UserControl
         var contenido = new StackPanel();
         if (m.TieneImagenes)
         {
-            var nota = UiDron.T($"📎 {m.CantidadImagenes} imagen(es) adjunta(s)", 12, esUsuario ? "#B3FFFFFF" : UiDron.Primario);
+            var colorNota = esUsuario ? "#B3FFFFFF" : UiDron.Primario;
+            var nota = UiDron.Fila(6, UiDron.I("Paperclip", colorNota, 12), UiDron.T($"{m.CantidadImagenes} imagen(es) adjunta(s)", 12, colorNota));
             nota.Margin = new Thickness(0, 0, 0, 4);
             contenido.Children.Add(nota);
         }

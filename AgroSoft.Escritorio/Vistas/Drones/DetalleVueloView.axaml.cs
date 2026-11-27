@@ -315,8 +315,9 @@ public partial class DetalleVueloView : UserControl
         Grid.SetColumn(centro, 1);
         grid.Children.Add(centro);
 
-        var ver = UiDron.T("Ver resultados →", 14, UiDron.Primario, FontWeight.SemiBold);
+        var ver = UiDron.Fila(6, UiDron.T("Ver resultados", 14, UiDron.Primario, FontWeight.SemiBold), UiDron.I("ArrowRight", UiDron.Primario, 16));
         ver.Margin = new Thickness(16, 0, 0, 0);
+        ver.VerticalAlignment = VerticalAlignment.Center;
         Grid.SetColumn(ver, 2);
         grid.Children.Add(ver);
         return UiDron.Card(grid, clic: () => VerResultados(completado.Id));
@@ -378,7 +379,7 @@ public partial class DetalleVueloView : UserControl
         textos.Children.Add(UiDron.T($"Captura {captura.NumeroCaptura}", 12, UiDron.Texto, FontWeight.SemiBold));
         if (captura.Completa)
         {
-            textos.Children.Add(UiDron.T("5 bandas ✓", 11, "#047857"));
+            textos.Children.Add(UiDron.Fila(4, UiDron.T("5 bandas", 11, "#047857"), UiDron.I(Ico.Check, "#047857", 12)));
         }
         else
         {

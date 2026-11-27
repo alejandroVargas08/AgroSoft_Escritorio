@@ -11,6 +11,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
+using AgroSoft.Escritorio.Vistas.Comun;
 
 namespace AgroSoft.Escritorio.Vistas.Tareas;
 
@@ -139,6 +140,7 @@ public class GaleriaEvidencias : UserControl
             Background = Brushes.White,
             Content = contenido,
         };
+        ModalSuperpuesto.Preparar(visor, true);
         _ = visor.ShowDialog(ventana);
     }
 

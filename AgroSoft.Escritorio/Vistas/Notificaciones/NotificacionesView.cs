@@ -19,7 +19,6 @@ public class NotificacionesView : UserControl
 {
     private readonly StackPanel raiz = new() { Spacing = 0 };
     private readonly StackPanel lista = new() { Spacing = 8 };
-    private readonly DispatcherTimer reloj = new() { Interval = TimeSpan.FromSeconds(30) };
 
     private List<Notificacion> notificaciones = new();
     private string filtro = "Todas";
@@ -32,12 +31,16 @@ public class NotificacionesView : UserControl
     {
         Content = raiz;
 
-        reloj.Tick += (_, _) => _ = RefrescarAsync();
-        reloj.Start();
+        AttachedToVisualTree += (_, _) =>
+        {
+            visible = true;
+            AvisosEnVivo.Cambio -= AlCambiar;
+            AvisosEnVivo.Cambio += AlCambiar;
+        };
         DetachedFromVisualTree += (_, _) =>
         {
             visible = false;
-            reloj.Stop();
+            AvisosEnVivo.Cambio -= AlCambiar;
         };
 
         Pintar();
@@ -64,6 +67,8 @@ public class NotificacionesView : UserControl
         Pintar();
     }
 
+    private void AlCambiar() => _ = RefrescarAsync();
+
     private async Task RefrescarAsync()
     {
         if (SesionActual.Usuario is not { } sesion) return;
@@ -71,7 +76,6 @@ public class NotificacionesView : UserControl
         if (!visible || !r.Ok) return;
 
         var nuevas = Ordenar(r.Dato);
-        var anterior = notificaciones;
         notificaciones = nuevas;
         var nueva = Firma();
         if (nueva == firma) return;
@@ -93,6 +97,7 @@ public class NotificacionesView : UserControl
         Pintar();
         var r = await NotificacionesService.MarcarLeidaAsync(n.Id);
         if (!r.Ok) await CargarAsync();
+        await AvisosEnVivo.RefrescarAsync();
     }
 
     private async Task MarcarTodasAsync()
@@ -104,6 +109,7 @@ public class NotificacionesView : UserControl
         Pintar();
         var respuestas = await Task.WhenAll(pendientes.Select(n => NotificacionesService.MarcarLeidaAsync(n.Id)));
         if (respuestas.Any(x => !x.Ok)) await CargarAsync();
+        await AvisosEnVivo.RefrescarAsync();
     }
 
     private async Task EliminarAsync(Notificacion n)
@@ -112,6 +118,7 @@ public class NotificacionesView : UserControl
         firma = Firma();
         Pintar();
         var r = await NotificacionesService.EliminarAsync(n.Id);
+        await AvisosEnVivo.RefrescarAsync();
         if (r.Ok) return;
         await CargarAsync();
         error = string.IsNullOrWhiteSpace(r.Mensaje) ? "No se pudo eliminar la notificación." : r.Mensaje;
