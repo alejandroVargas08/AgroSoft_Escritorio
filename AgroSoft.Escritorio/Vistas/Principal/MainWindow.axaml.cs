@@ -235,7 +235,7 @@ public partial class MainWindow : Window
             case "config-sistema":
                 return new ConfigSistemaView();
             case "wiki-epa":
-                return new WikiEpaView();
+                return new WikiEpaView(Abrir);
             case "unidades":
                 return new UnidadesView();
             case "roles":
