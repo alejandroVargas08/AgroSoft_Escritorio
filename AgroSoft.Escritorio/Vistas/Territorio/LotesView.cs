@@ -24,7 +24,7 @@ public class LotesView : UserControl
 
     private readonly Action<Control> navegar;
     private readonly StackPanel raiz = new() { Spacing = 16 };
-    private readonly MapaSatelital mapa = new() { Height = 340 };
+    private readonly MapaSatelital mapa = new() { MinHeight = 340 };
     private readonly Control mapaConControles;
     private readonly bool puedeGestionar;
     private readonly bool puedeEvaluar;
@@ -208,10 +208,14 @@ public class LotesView : UserControl
         Grid.SetColumn(detalle, 1);
         cabecera.Children.Add(detalle);
 
-        var panel = new StackPanel();
-        panel.Children.Add(UiTerreno.Encabezado(cabecera));
+        var encabezado = UiTerreno.Encabezado(cabecera);
+        var panel = new DockPanel { LastChildFill = true };
+        DockPanel.SetDock(encabezado, Dock.Top);
+        panel.Children.Add(encabezado);
         panel.Children.Add(mapaConControles);
-        return UiTerreno.CardSinRelleno(panel);
+        var tarjeta = UiTerreno.CardSinRelleno(panel);
+        tarjeta.VerticalAlignment = VerticalAlignment.Stretch;
+        return tarjeta;
     }
 
     private Control TarjetaEsquema(Lote lote, List<SubLote> hijos)
