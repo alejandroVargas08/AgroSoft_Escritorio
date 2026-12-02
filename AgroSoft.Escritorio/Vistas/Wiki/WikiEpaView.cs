@@ -1,15 +1,15 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
 using System.Threading.Tasks;
 using AgroSoft.Escritorio.Api;
-using AgroSoft.Escritorio.Vistas.Cultivos;
 using AgroSoft.Escritorio.Vistas.Drones;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
@@ -36,15 +36,52 @@ public static class UiEpa
     {
         "ENFERMEDAD" => UiDron.Badge("Enfermedad", "#FEE2E2", "#B91C1C"),
         "PLAGA" => UiDron.Badge("Plaga", "#FFF3E0", "#F16C07"),
-        "ARVENSE" => UiDron.Badge("Arvense", "#DCFCE7", "#15803D"),
+        "ARVENSE" => UiDron.Badge("Arvense", "#D1FAE5", "#047857"),
         _ => UiDron.Badge(tipo, UiDron.MutedFondo, UiDron.Muted),
     };
+
+    public static string Icono(string tipo) => tipo switch
+    {
+        "ENFERMEDAD" => "Bug",
+        "PLAGA" => Ico.Alerta,
+        _ => Ico.Hoja,
+    };
+
+    public static (string Fondo, string Tinta) ColorIcono(string tipo) => tipo switch
+    {
+        "ENFERMEDAD" => ("#FEE2E2", "#B91C1C"),
+        "PLAGA" => ("#FFF3E0", "#F16C07"),
+        _ => ("#569058", "#FFFFFF"),
+    };
+
+    public static Border CajaIcono(string tipo)
+    {
+        var (fondo, tinta) = ColorIcono(tipo);
+        return new Border
+        {
+            Background = UiDron.C(fondo),
+            CornerRadius = new CornerRadius(8),
+            Padding = new Thickness(8),
+            HorizontalAlignment = HorizontalAlignment.Left,
+            VerticalAlignment = VerticalAlignment.Top,
+            Child = UiDron.I(Icono(tipo), tinta, 18),
+        };
+    }
 
     public static List<int> Meses(EpaWiki e) => e.MesesProbables ?? new List<int>();
 
     public static List<string> Temporadas(EpaWiki e) => e.Temporadas ?? new List<string>();
 
     public static List<string> Etiquetas(EpaWiki e) => e.Etiquetas ?? new List<string>();
+
+    public static List<string> EtiquetasVisibles(EpaWiki e) => Etiquetas(e).Where(t => !t.StartsWith("agrovision:", StringComparison.Ordinal)).ToList();
+
+    public static List<CultivoSusceptibleWiki> Cultivos(EpaWiki e) => e.CultivosSusceptibles ?? new List<CultivoSusceptibleWiki>();
+
+    public static List<string> FotosDe(EpaWiki e) =>
+        (e.FotosSintomas ?? new List<string>()).Concat(e.FotosGenerales ?? new List<string>())
+            .Where(u => !string.IsNullOrWhiteSpace(u))
+            .ToList();
 
     public static List<string> Lista(string? texto) =>
         (texto ?? string.Empty)
@@ -92,6 +129,14 @@ public static class UiEpa
         Child = UiDron.T(texto, 11, UiDron.Texto, FontWeight.Medium, false),
     };
 
+    public static Control Etiqueta(string texto, double relleno) => new Border
+    {
+        Background = UiDron.C(UiDron.MutedFondo),
+        CornerRadius = new CornerRadius(999),
+        Padding = new Thickness(relleno, 2),
+        Child = UiDron.T("#" + texto, 12, UiDron.Muted, envolver: false),
+    };
+
     public static Control Foto(string url)
     {
         var imagen = new Image { Stretch = Stretch.UniformToFill, Width = 150, Height = 110 };
@@ -107,57 +152,111 @@ public static class UiEpa
         };
     }
 
-    private static async Task CargarFotoAsync(Image imagen, string url)
+    public static Border FotoEpa(string url)
+    {
+        var contenedor = new Grid { Background = UiDron.C(UiDron.MutedFondo) };
+        var imagen = new Image { Stretch = Stretch.UniformToFill };
+        contenedor.Children.Add(imagen);
+        _ = CargarConRespaldoAsync(contenedor, imagen, url);
+        return new Border
+        {
+            CornerRadius = new CornerRadius(8),
+            ClipToBounds = true,
+            Child = contenedor,
+        };
+    }
+
+    public static string UrlFoto(string url) => TareasService.UrlImagen(url);
+
+    private static async Task<byte[]?> BytesFotoAsync(string url)
     {
         try
         {
-            var resuelta = TareasService.UrlImagen(url);
-            byte[]? bytes;
+            var resuelta = UrlFoto(url);
+            if (resuelta.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
+            {
+                var coma = resuelta.IndexOf(',');
+                return coma < 0 ? null : Convert.FromBase64String(resuelta[(coma + 1)..]);
+            }
             if (ApiCliente.Configurado
                 && Uri.TryCreate(resuelta, UriKind.Absolute, out var uri)
                 && !uri.Host.Equals(new Uri(ApiCliente.UrlBase).Host, StringComparison.OrdinalIgnoreCase))
             {
-                bytes = await Externo.GetByteArrayAsync(uri);
+                return await Externo.GetByteArrayAsync(uri);
             }
-            else
-            {
-                bytes = await ApiCliente.BytesAsync(resuelta);
-            }
-            if (bytes == null) return;
+            return await ApiCliente.BytesAsync(resuelta);
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
+    private static async Task CargarFotoAsync(Image imagen, string url)
+    {
+        var bytes = await BytesFotoAsync(url);
+        if (bytes == null) return;
+        try
+        {
             imagen.Source = new Bitmap(new MemoryStream(bytes));
         }
         catch (Exception)
         {
         }
     }
+
+    private static async Task CargarConRespaldoAsync(Grid contenedor, Image imagen, string url)
+    {
+        var bytes = await BytesFotoAsync(url);
+        try
+        {
+            if (bytes == null) throw new InvalidDataException();
+            imagen.Source = new Bitmap(new MemoryStream(bytes));
+        }
+        catch (Exception)
+        {
+            contenedor.Children.Clear();
+            var icono = UiDron.I("ImageOff", UiDron.Muted, 20);
+            icono.HorizontalAlignment = HorizontalAlignment.Center;
+            icono.VerticalAlignment = VerticalAlignment.Center;
+            contenedor.Children.Add(icono);
+        }
+    }
 }
 
 public class WikiEpaView : UserControl
 {
-    private readonly StackPanel raiz = new() { Spacing = 0 };
-    private readonly StackPanel barra = new() { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 0, 0, 16) };
-    private readonly StackPanel lista = new();
-    private readonly TextBox txtBusqueda = VentanaModal.Texto("Buscar por nombre, descripción o etiqueta...");
-    private readonly bool gestionar;
+    private static readonly string[] Filtros = { "Todos", "Enfermedades", "Plagas", "Arvenses" };
+    private static readonly string[] InicialesMeses = { "E", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D" };
+
+    private readonly Action<string>? abrir;
+    private readonly StackPanel raiz = new() { MaxWidth = 1280, HorizontalAlignment = HorizontalAlignment.Stretch };
+    private readonly Grid barra = new() { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(0, 0, 0, 16) };
+    private readonly WrapPanel pildoras = new() { ItemSpacing = 8, LineSpacing = 8, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) };
+    private readonly ContentControl lista = new();
+    private readonly TextBox txtBusqueda = new() { PlaceholderText = "Buscar en la wiki...", FontSize = 14 };
 
     private List<EpaWiki> epas = new();
-    private List<CatalogoWiki> tiposEpa = new();
-    private List<CatalogoWiki> tiposCultivo = new();
-
-    private string pestana = "EPAs";
-    private string filtro = "Todas";
+    private EpaWiki? seleccionada;
+    private string filtro = "Todos";
     private string busqueda = string.Empty;
     private bool cargando = true;
     private string? error;
     private bool visible = true;
 
-    public WikiEpaView()
+    public WikiEpaView() : this(null)
     {
-        Content = raiz;
-        var usuario = SesionActual.Usuario;
-        gestionar = usuario?.Puede("actividades.asignar") == true || usuario?.Puede("usuarios.gestionar") == true;
+    }
 
-        txtBusqueda.Width = 340;
+    public WikiEpaView(Action<string>? abrir)
+    {
+        this.abrir = abrir;
+        Content = raiz;
+
+        var lupa = UiDron.I(Ico.Buscar, UiDron.Muted, 16);
+        lupa.Margin = new Thickness(12, 0, 0, 0);
+        lupa.VerticalAlignment = VerticalAlignment.Center;
+        txtBusqueda.InnerLeftContent = lupa;
         txtBusqueda.PropertyChanged += (_, e) =>
         {
             if (e.Property != TextBox.TextProperty) return;
@@ -165,234 +264,345 @@ public class WikiEpaView : UserControl
             PintarLista();
         };
         barra.Children.Add(txtBusqueda);
+        Grid.SetColumn(pildoras, 1);
+        barra.Children.Add(pildoras);
 
         DetachedFromVisualTree += (_, _) => visible = false;
+        AttachedToVisualTree += (_, _) => visible = true;
         Pintar();
         _ = CargarAsync();
     }
 
     private async Task CargarAsync()
     {
-        var tEpas = WikiService.EpasAsync();
-        var tTiposEpa = WikiService.CatalogoAsync(WikiService.RutaTiposEpa);
-        var tTiposCultivo = WikiService.CatalogoAsync(WikiService.RutaTiposCultivo);
-
-        var rEpas = await tEpas;
-        var rTiposEpa = await tTiposEpa;
-        var rTiposCultivo = await tTiposCultivo;
-
-        epas = rEpas.Dato ?? new List<EpaWiki>();
-        tiposEpa = rTiposEpa.Dato ?? new List<CatalogoWiki>();
-        tiposCultivo = rTiposCultivo.Dato ?? new List<CatalogoWiki>();
-
-        var falla = !rEpas.Ok ? rEpas.Mensaje : !rTiposEpa.Ok ? rTiposEpa.Mensaje : !rTiposCultivo.Ok ? rTiposCultivo.Mensaje : null;
-        error = falla == null ? null : string.IsNullOrWhiteSpace(falla) ? "No se pudo cargar la wiki." : falla;
+        var r = await WikiService.EpasAsync();
+        epas = r.Dato ?? new List<EpaWiki>();
+        error = r.Ok ? null : string.IsNullOrWhiteSpace(r.Mensaje) ? "No se pudo cargar la wiki." : r.Mensaje;
         cargando = false;
         if (!visible) return;
         Pintar();
     }
 
-    private Window? Ventana() => TopLevel.GetTopLevel(this) as Window;
-
-    private async Task AbrirEpaAsync(EpaWiki? epa)
+    private void Soltar(Control control)
     {
-        if (Ventana() is not Window ventana) return;
-        Window dialogo = epa == null ? new EpaFormWindow(null) : new EpaDetalleWindow(epa, gestionar);
-        var cambio = await dialogo.ShowDialog<bool>(ventana);
-        if (cambio) await CargarAsync();
-    }
-
-    private async Task AbrirCatalogoAsync(CatalogoWiki? item)
-    {
-        if (Ventana() is not Window ventana) return;
-        var conTipo = pestana == "Tipos de EPA";
-        var ruta = conTipo ? WikiService.RutaTiposEpa : WikiService.RutaTiposCultivo;
-        var cambio = await new CatalogoWikiWindow(ruta, item, conTipo, conTipo ? "tipo de EPA" : "tipo de cultivo").ShowDialog<bool>(ventana);
-        if (cambio) await CargarAsync();
+        if (control.Parent is Panel panel) panel.Children.Remove(control);
+        else if (control.Parent is ContentControl contenido) contenido.Content = null;
+        else if (control.Parent is Decorator decorador) decorador.Child = null;
     }
 
     private void Pintar()
     {
         raiz.Children.Clear();
-
-        var acciones = new List<Control>();
-        if (gestionar)
+        if (seleccionada != null)
         {
-            acciones.Add(pestana == "EPAs"
-                ? UiDron.Btn("Nueva EPA", "primary", Ico.Mas, clic: () => _ = AbrirEpaAsync(null))
-                : UiDron.Btn("Nuevo tipo", "primary", Ico.Mas, clic: () => _ = AbrirCatalogoAsync(null)));
+            PintarDetalle(seleccionada);
+            return;
         }
-        var cabecera = UiDron.Cabecera("Wiki EPA", "Enfermedades, plagas y arvenses con síntomas y manejo", null, acciones.ToArray());
+
+        var cabecera = UiDron.Cabecera("Wiki EPA", "Enciclopedia de Enfermedades, Plagas y Arvenses", null);
         cabecera.Margin = new Thickness(0, 0, 0, 24);
         raiz.Children.Add(cabecera);
 
-        var resumen = UiDron.Rejilla(4, 12, new Control[]
-        {
-            UiDron.StatCard(Ico.Info, "Fichas en la wiki", UiDron.T(epas.Count.ToString(), 20, UiDron.Texto, FontWeight.Bold)),
-            UiDron.StatCard(Ico.Info, "Enfermedades", UiDron.T(epas.Count(e => e.TipoEpa == "ENFERMEDAD").ToString(), 20, UiDron.Texto, FontWeight.Bold), null, "red"),
-            UiDron.StatCard(Ico.Info, "Plagas", UiDron.T(epas.Count(e => e.TipoEpa == "PLAGA").ToString(), 20, UiDron.Texto, FontWeight.Bold), null, "amber"),
-            UiDron.StatCard(Ico.Brote, "Arvenses", UiDron.T(epas.Count(e => e.TipoEpa == "ARVENSE").ToString(), 20, UiDron.Texto, FontWeight.Bold), null, "emerald"),
-        });
-        resumen.Margin = new Thickness(0, 0, 0, 24);
-        raiz.Children.Add(resumen);
-
-        var pestanas = UiCultivo.Segmentos(new[] { "EPAs", "Tipos de EPA", "Tipos de cultivo" }, pestana, elegido =>
-        {
-            pestana = elegido;
-            Pintar();
-        });
-        pestanas.Margin = new Thickness(0, 0, 0, 16);
-        raiz.Children.Add(pestanas);
-
-        if (pestana == "EPAs")
-        {
-            var filtros = UiCultivo.Segmentos(new[] { "Todas", "Enfermedades", "Plagas", "Arvenses", "Este mes" }, filtro, elegido =>
-            {
-                filtro = elegido;
-                Pintar();
-            });
-            filtros.Margin = new Thickness(0, 0, 0, 16);
-            raiz.Children.Add(filtros);
-        }
-
         if (error != null)
         {
-            var t = UiDron.T(error, 14, "#DC2626");
-            t.Margin = new Thickness(0, 0, 0, 16);
-            raiz.Children.Add(t);
+            raiz.Children.Add(new Border
+            {
+                Background = UiDron.C("#FEF2F2"),
+                BorderBrush = UiDron.C("#FECACA"),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(12),
+                Padding = new Thickness(12),
+                Margin = new Thickness(0, 0, 0, 16),
+                Child = UiDron.T(error, 14, "#B91C1C", FontWeight.Medium),
+            });
         }
+
+        Soltar(barra);
+        PintarPildoras();
+        raiz.Children.Add(barra);
+
         if (cargando)
         {
-            var t = UiDron.T("Cargando wiki...", 14, UiDron.Muted);
+            var t = UiDron.T("Cargando la wiki...", 14, UiDron.Muted);
             t.Margin = new Thickness(0, 0, 0, 16);
             raiz.Children.Add(t);
         }
 
-        if (pestana == "EPAs") raiz.Children.Add(barra);
+        Soltar(lista);
         raiz.Children.Add(lista);
         PintarLista();
     }
 
+    private void PintarPildoras()
+    {
+        pildoras.Children.Clear();
+        foreach (var opcion in Filtros)
+        {
+            var activo = filtro == opcion;
+            var pildora = new Border
+            {
+                Background = UiDron.C(activo ? UiDron.Primario : UiDron.MutedFondo),
+                CornerRadius = new CornerRadius(999),
+                Padding = new Thickness(12, 6),
+                Cursor = new Cursor(StandardCursorType.Hand),
+                Child = UiDron.T(opcion, 12, activo ? "#FFFFFF" : UiDron.Muted, FontWeight.SemiBold, false),
+            };
+            var elegido = opcion;
+            pildora.PointerReleased += (_, e) =>
+            {
+                if (e.InitialPressMouseButton != MouseButton.Left) return;
+                filtro = elegido;
+                PintarPildoras();
+                PintarLista();
+            };
+            pildoras.Children.Add(pildora);
+        }
+    }
+
     private IEnumerable<EpaWiki> Filtradas()
     {
-        var q = Fichas.UiFicha.Normalizar(busqueda);
-        var mes = DateTime.Now.Month;
-        return epas
-            .Where(e => filtro switch
+        var texto = busqueda.Trim().ToLowerInvariant();
+        return epas.Where(e =>
+        {
+            var coincideTipo = filtro switch
             {
                 "Enfermedades" => e.TipoEpa == "ENFERMEDAD",
                 "Plagas" => e.TipoEpa == "PLAGA",
                 "Arvenses" => e.TipoEpa == "ARVENSE",
-                "Este mes" => UiEpa.Meses(e).Contains(mes),
                 _ => true,
-            })
-            .Where(e => q.Length == 0 || Fichas.UiFicha.Normalizar($"{e.Nombre} {e.Descripcion} {string.Join(' ', UiEpa.Etiquetas(e))}").Contains(q))
-            .OrderBy(e => e.Nombre, StringComparer.Create(new CultureInfo("es-CO"), true));
+            };
+            if (!coincideTipo) return false;
+            if (texto.Length == 0) return true;
+            return e.Nombre.ToLowerInvariant().Contains(texto)
+                || e.Descripcion.ToLowerInvariant().Contains(texto)
+                || e.Sintomas.ToLowerInvariant().Contains(texto)
+                || UiEpa.Etiquetas(e).Any(t => t.ToLowerInvariant().Contains(texto));
+        });
     }
 
     private void PintarLista()
     {
-        lista.Children.Clear();
-
-        if (pestana == "EPAs")
+        var entradas = Filtradas().ToList();
+        if (!cargando && error == null && entradas.Count == 0)
         {
-            var items = Filtradas().ToList();
-            if (!cargando && items.Count == 0)
-            {
-                lista.Children.Add(UiCultivo.Vacio(Ico.Info,
-                    epas.Count == 0 ? "La wiki está vacía" : "Sin resultados",
-                    epas.Count == 0 ? "Aún no hay enfermedades, plagas ni arvenses registradas." : "Prueba cambiando la búsqueda o el filtro."));
-                return;
-            }
-            lista.Children.Add(UiDron.Rejilla(3, 12, items.Select(TarjetaEpa)));
+            lista.Content = UiDron.Vacio("BookOpen", "Sin resultados", "No hay entradas que coincidan con la búsqueda o el filtro.");
             return;
         }
+        lista.Content = UiDron.Rejilla(3, 16, entradas.Select(TarjetaEpa));
+    }
 
-        var conTipo = pestana == "Tipos de EPA";
-        var catalogo = (conTipo ? tiposEpa : tiposCultivo).OrderBy(c => c.Nombre, StringComparer.Create(new CultureInfo("es-CO"), true)).ToList();
-        if (!cargando && catalogo.Count == 0)
-        {
-            lista.Children.Add(UiCultivo.Vacio(Ico.Info, "Sin registros", "No hay elementos en este catálogo."));
-            return;
-        }
-        lista.Children.Add(UiDron.Rejilla(2, 12, catalogo.Select(c => TarjetaCatalogo(c, conTipo))));
+    private void Abrir(EpaWiki epa)
+    {
+        seleccionada = epa;
+        Pintar();
+    }
+
+    private void Volver()
+    {
+        seleccionada = null;
+        Pintar();
     }
 
     private Control TarjetaEpa(EpaWiki epa)
     {
-        var panel = new StackPanel { Spacing = 8 };
+        var panel = new StackPanel();
 
-        var arriba = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
-        var titulo = UiDron.T(epa.Nombre, 15, UiDron.Texto, FontWeight.SemiBold);
-        titulo.TextTrimming = TextTrimming.CharacterEllipsis;
-        arriba.Children.Add(titulo);
+        var fotos = UiEpa.FotosDe(epa);
+        if (fotos.Count > 0)
+        {
+            var foto = UiEpa.FotoEpa(fotos[0]);
+            foto.Height = 144;
+            foto.Margin = new Thickness(0, 0, 0, 12);
+            panel.Children.Add(foto);
+        }
+
+        var arriba = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(0, 0, 0, 8) };
+        arriba.Children.Add(UiEpa.CajaIcono(epa.TipoEpa));
         var insignia = UiEpa.Insignia(epa.TipoEpa);
         insignia.VerticalAlignment = VerticalAlignment.Top;
-        insignia.Margin = new Thickness(8, 0, 0, 0);
         Grid.SetColumn(insignia, 1);
         arriba.Children.Add(insignia);
         panel.Children.Add(arriba);
 
-        var descripcion = UiDron.T(epa.Descripcion, 12, UiDron.Muted);
-        descripcion.MaxLines = 3;
-        descripcion.TextTrimming = TextTrimming.CharacterEllipsis;
-        panel.Children.Add(descripcion);
+        var nombre = UiDron.T(epa.Nombre, 16, UiDron.Texto, FontWeight.SemiBold);
+        nombre.Margin = new Thickness(0, 0, 0, 4);
+        panel.Children.Add(nombre);
 
-        panel.Children.Add(UiDron.T("Meses más probables", 11, UiDron.Muted));
-        panel.Children.Add(UiEpa.Calendario(UiEpa.Meses(epa), false));
+        var sintomas = UiDron.T(epa.Sintomas, 12, UiDron.Muted);
+        sintomas.MaxLines = 2;
+        sintomas.TextTrimming = TextTrimming.CharacterEllipsis;
+        sintomas.Margin = new Thickness(0, 0, 0, 12);
+        panel.Children.Add(sintomas);
 
-        var etiquetas = UiEpa.Etiquetas(epa);
-        if (etiquetas.Count > 0)
+        var etiquetas = new WrapPanel { ItemSpacing = 4, LineSpacing = 4 };
+        foreach (var etiqueta in UiEpa.EtiquetasVisibles(epa).Take(3)) etiquetas.Children.Add(UiEpa.Etiqueta(etiqueta, 6));
+        panel.Children.Add(etiquetas);
+
+        var cultivos = UiEpa.Cultivos(epa);
+        if (cultivos.Count > 0)
         {
-            var chips = new WrapPanel { ItemSpacing = 4, LineSpacing = 4 };
-            foreach (var e in etiquetas.Take(3)) chips.Children.Add(UiEpa.Chip(e));
-            if (etiquetas.Count > 3) chips.Children.Add(UiEpa.Chip($"+{etiquetas.Count - 3}"));
-            panel.Children.Add(chips);
+            var fila = new WrapPanel { ItemSpacing = 4, LineSpacing = 4, Margin = new Thickness(0, 8, 0, 0) };
+            foreach (var c in cultivos.Take(2)) fila.Children.Add(UiDron.Badge(c.Nombre, "#FFF3E0", "#F16C07"));
+            if (cultivos.Count > 2)
+            {
+                var mas = UiDron.T($"+{cultivos.Count - 2}", 12, UiDron.Muted, envolver: false);
+                mas.VerticalAlignment = VerticalAlignment.Center;
+                fila.Children.Add(mas);
+            }
+            panel.Children.Add(fila);
         }
 
-        var tarjeta = new Border
-        {
-            Background = Brushes.White,
-            BorderBrush = UiDron.C(UiDron.Borde),
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(12),
-            Padding = new Thickness(16),
-            Child = panel,
-        };
-        tarjeta.PointerEntered += (_, _) => tarjeta.BoxShadow = BoxShadows.Parse("0 4 6 -1 #1A000000");
-        tarjeta.PointerExited += (_, _) => tarjeta.BoxShadow = default;
-        return UiCultivo.Clic(tarjeta, () => _ = AbrirEpaAsync(epa));
+        return UiDron.Card(panel, null, () => Abrir(epa));
     }
 
-    private Control TarjetaCatalogo(CatalogoWiki item, bool conTipo)
+    private static TextBlock Titulo(string texto, double abajo)
     {
-        var panel = new StackPanel { Spacing = 6 };
+        var t = UiDron.T(texto, 16, UiDron.Texto, FontWeight.SemiBold);
+        t.Margin = new Thickness(0, 0, 0, abajo);
+        return t;
+    }
 
-        var arriba = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
-        arriba.Children.Add(UiDron.T(item.Nombre, 15, UiDron.Texto, FontWeight.SemiBold));
-        if (conTipo && !string.IsNullOrEmpty(item.TipoEpaEnum))
+    private static Control TituloConIcono(string icono, string color, string texto)
+    {
+        var fila = UiDron.Fila(8, UiDron.I(icono, color, 16), UiDron.T(texto, 16, UiDron.Texto, FontWeight.SemiBold, false));
+        fila.Margin = new Thickness(0, 0, 0, 8);
+        return fila;
+    }
+
+    private static TextBlock Parrafo(string? texto) => UiDron.T(texto ?? string.Empty, 14, UiDron.Texto);
+
+    private static Control Tarjeta(params Control[] hijos)
+    {
+        var panel = new StackPanel();
+        foreach (var h in hijos) panel.Children.Add(h);
+        return UiDron.Card(panel);
+    }
+
+    private void PintarDetalle(EpaWiki epa)
+    {
+        var cabecera = UiDron.Cabecera(epa.Nombre, UiEpa.Etiqueta(epa.TipoEpa), Volver);
+        cabecera.Margin = new Thickness(0, 0, 0, 24);
+        raiz.Children.Add(cabecera);
+
+        var principal = new StackPanel { Spacing = 16 };
+
+        var tipo = UiDron.Fila(8, UiEpa.CajaIcono(epa.TipoEpa), UiEpa.Insignia(epa.TipoEpa));
+        tipo.Margin = new Thickness(0, 0, 0, 12);
+        principal.Children.Add(Tarjeta(tipo, Titulo("Descripción", 8), Parrafo(epa.Descripcion)));
+        principal.Children.Add(Tarjeta(TituloConIcono("CircleExclamationPoint", "#F16C07", "Síntomas"), Parrafo(epa.Sintomas)));
+        principal.Children.Add(Tarjeta(TituloConIcono(Ico.CheckCirculo, "#10B981", "Manejo y control"), Parrafo(epa.ManejoYControl)));
+
+        var fotos = UiEpa.FotosDe(epa);
+        if (fotos.Count > 0)
         {
-            var insignia = UiEpa.Insignia(item.TipoEpaEnum);
-            insignia.VerticalAlignment = VerticalAlignment.Top;
-            Grid.SetColumn(insignia, 1);
-            arriba.Children.Add(insignia);
+            var celdas = new List<Control>();
+            for (var i = 0; i < fotos.Count; i++)
+            {
+                var url = fotos[i];
+                var foto = UiEpa.FotoEpa(url);
+                foto.Cursor = new Cursor(StandardCursorType.Hand);
+                ToolTip.SetTip(foto, $"{epa.Nombre} — foto {i + 1}");
+                foto.SizeChanged += (_, e) =>
+                {
+                    if (Math.Abs(e.NewSize.Width - foto.Height) > 0.5) foto.Height = e.NewSize.Width;
+                };
+                foto.PointerReleased += (_, e) =>
+                {
+                    if (e.InitialPressMouseButton == MouseButton.Left) _ = AbrirEnNavegadorAsync(url);
+                };
+                celdas.Add(foto);
+            }
+            principal.Children.Add(Tarjeta(Titulo($"Fotos ({fotos.Count})", 12), UiDron.Rejilla(3, 8, celdas)));
         }
-        panel.Children.Add(arriba);
-        panel.Children.Add(UiDron.T(string.IsNullOrWhiteSpace(item.Descripcion) ? "Sin descripción." : item.Descripcion, 12, UiDron.Muted));
 
-        var tarjeta = new Border
+        var lateral = new StackPanel { Spacing = 16 };
+
+        var meses = new UniformGrid { Columns = 6, Margin = new Thickness(-2) };
+        var activos = UiEpa.Meses(epa).ToHashSet();
+        for (var i = 0; i < 12; i++)
         {
-            Background = Brushes.White,
-            BorderBrush = UiDron.C(UiDron.Borde),
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(12),
-            Padding = new Thickness(16),
-            Child = panel,
-        };
-        if (!gestionar) return tarjeta;
+            var activo = activos.Contains(i + 1);
+            var inicial = UiDron.T(InicialesMeses[i], 12, activo ? "#FFFFFF" : UiDron.Muted, FontWeight.Medium, false);
+            inicial.HorizontalAlignment = HorizontalAlignment.Center;
+            inicial.VerticalAlignment = VerticalAlignment.Center;
+            var celda = new Border
+            {
+                Background = UiDron.C(activo ? UiDron.Primario : UiDron.MutedFondo),
+                CornerRadius = new CornerRadius(6),
+                Margin = new Thickness(2),
+                Child = inicial,
+            };
+            ToolTip.SetTip(celda, $"Mes {i + 1}");
+            celda.SizeChanged += (_, e) =>
+            {
+                if (Math.Abs(e.NewSize.Width - celda.Height) > 0.5) celda.Height = e.NewSize.Width;
+            };
+            meses.Children.Add(celda);
+        }
+        var estacionalidad = new StackPanel();
+        estacionalidad.Children.Add(Titulo("Estacionalidad", 12));
+        estacionalidad.Children.Add(meses);
+        var temporadas = UiEpa.Temporadas(epa);
+        if (temporadas.Count > 0)
+        {
+            var fila = new WrapPanel { ItemSpacing = 4, LineSpacing = 4, Margin = new Thickness(0, 12, 0, 0) };
+            foreach (var t in temporadas) fila.Children.Add(UiDron.Badge(t, "#DBEAFE", "#1D4ED8"));
+            estacionalidad.Children.Add(fila);
+        }
+        if (!string.IsNullOrWhiteSpace(epa.NotasEstacionalidad))
+        {
+            var notas = UiDron.T(epa.NotasEstacionalidad, 12, UiDron.Muted);
+            notas.Margin = new Thickness(0, 12, 0, 0);
+            estacionalidad.Children.Add(notas);
+        }
+        lateral.Children.Add(UiDron.Card(estacionalidad));
 
-        tarjeta.PointerEntered += (_, _) => tarjeta.BoxShadow = BoxShadows.Parse("0 4 6 -1 #1A000000");
-        tarjeta.PointerExited += (_, _) => tarjeta.BoxShadow = default;
-        return UiCultivo.Clic(tarjeta, () => _ = AbrirCatalogoAsync(item));
+        var cultivos = UiEpa.Cultivos(epa);
+        if (cultivos.Count > 0)
+        {
+            var fila = new WrapPanel { ItemSpacing = 4, LineSpacing = 4 };
+            foreach (var c in cultivos) fila.Children.Add(UiDron.Badge(c.Nombre, "#FFF3E0", "#F16C07"));
+            lateral.Children.Add(Tarjeta(Titulo("Cultivos susceptibles", 8), fila));
+        }
+
+        var etiquetas = UiEpa.EtiquetasVisibles(epa);
+        if (etiquetas.Count > 0)
+        {
+            var fila = new WrapPanel { ItemSpacing = 4, LineSpacing = 4 };
+            foreach (var e in etiquetas) fila.Children.Add(UiEpa.Etiqueta(e, 8));
+            lateral.Children.Add(Tarjeta(Titulo("Etiquetas", 8), fila));
+        }
+
+        var todas = UiEpa.Etiquetas(epa);
+        if (todas.Contains("AgroVisión"))
+        {
+            var fuente = "Fuente: AgroVisión — SENA, Análisis y Desarrollo de Software, ficha 3225853.";
+            if (todas.Contains("Sin avalar")) fuente += " Esta ficha aún no la revisa un agrónomo: tómala como información de apoyo.";
+            lateral.Children.Add(UiDron.T(fuente, 12, UiDron.Muted));
+        }
+
+        var reportar = UiDron.Btn("Reportar como incidencia", "outline", Ico.Alerta, clic: () => abrir?.Invoke("incidencias"));
+        reportar.HorizontalAlignment = HorizontalAlignment.Stretch;
+        reportar.HorizontalContentAlignment = HorizontalAlignment.Center;
+        lateral.Children.Add(reportar);
+
+        var columnas = new Grid { ColumnDefinitions = new ColumnDefinitions("2*,16,*") };
+        columnas.Children.Add(principal);
+        Grid.SetColumn(lateral, 2);
+        columnas.Children.Add(lateral);
+        raiz.Children.Add(columnas);
+    }
+
+    private async Task AbrirEnNavegadorAsync(string url)
+    {
+        var resuelta = UiEpa.UrlFoto(url);
+        if (!Uri.TryCreate(resuelta, UriKind.Absolute, out var uri) || TopLevel.GetTopLevel(this) is not { } ventana) return;
+        try
+        {
+            await ventana.Launcher.LaunchUriAsync(uri);
+        }
+        catch (Exception)
+        {
+        }
     }
 }

@@ -17,6 +17,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
+using Lucide.Avalonia;
 using Path = Avalonia.Controls.Shapes.Path;
 using AgroSoft.Escritorio.Vistas.Inventario;
 using AgroSoft.Escritorio.Vistas.Conexiones;
@@ -64,7 +65,7 @@ public partial class MainWindow : Window
 
         try
         {
-            ImgLogo.Source = new Bitmap(AssetLoader.Open(new Uri("avares://AgroSoft.Escritorio/Assets/logo-agrosoft.png")));
+            ImgLogo.Source = new Bitmap(AssetLoader.Open(new Uri(App.Recurso("Assets/logo-agrosoft.png"))));
         }
         catch (Exception)
         {
@@ -84,18 +85,127 @@ public partial class MainWindow : Window
             Opened += (_, _) => v.Iniciar();
             Closed += (_, _) => v.Detener();
         }
+
+        AvisosEnVivo.Cambio += ActualizarInsignia;
+        AvisosEnVivo.Nuevas += MostrarAvisos;
+        Closed += (_, _) =>
+        {
+            AvisosEnVivo.Cambio -= ActualizarInsignia;
+            AvisosEnVivo.Nuevas -= MostrarAvisos;
+            AvisosEnVivo.Detener();
+        };
+        AvisosEnVivo.Iniciar();
+    }
+
+    private void ActualizarInsignia()
+    {
+        var total = AvisosEnVivo.NoLeidas;
+        InsigniaAvisos.IsVisible = total > 0;
+        LblAvisos.Text = total > 9 ? "9+" : total.ToString();
+    }
+
+    private string Destino(Notificacion n)
+    {
+        var rol = sesion?.Rol ?? RolUsuario.Usuario;
+        var destino = n.Tipo switch
+        {
+            "tarea" => rol == RolUsuario.Aprendiz ? "mis-tareas" : "por-revisar",
+            "novedad" => rol == RolUsuario.Aprendiz ? "mis-novedades" : "novedades",
+            "insumo_bajo" or "herramienta_danada" => "inventario",
+            "solicitud" => "solicitudes",
+            _ => "notificaciones",
+        };
+        return opciones.Any(o => o.Clave == destino) ? destino : "notificaciones";
+    }
+
+    private static string IconoDe(string tipo) => tipo switch
+    {
+        "tarea" => "ClipboardCheck",
+        "novedad" => "CircleExclamationPoint",
+        "insumo_bajo" or "herramienta_danada" => "Package",
+        "sensor" or "alerta" => "Radio",
+        "solicitud" => "UserPlus",
+        _ => "Bell",
+    };
+
+    private void MostrarAvisos(List<Notificacion> nuevas)
+    {
+        foreach (var n in nuevas.Take(3)) MostrarAviso(n);
+    }
+
+    private void MostrarAviso(Notificacion n)
+    {
+        var icono = new Border
+        {
+            Width = 36,
+            Height = 36,
+            CornerRadius = new Avalonia.CornerRadius(18),
+            Background = UiDron.C("#EBF3ED"),
+            VerticalAlignment = VerticalAlignment.Top,
+            Child = UiDron.I(IconoDe(n.Tipo), UiDron.Primario, 18),
+        };
+        var titulo = UiDron.T(n.Titulo, 14, UiDron.Texto, FontWeight.SemiBold);
+        var mensaje = UiDron.T(n.Mensaje, 13, UiDron.Muted);
+        mensaje.MaxLines = 2;
+        mensaje.TextTrimming = TextTrimming.CharacterEllipsis;
+        var textos = new StackPanel { Spacing = 2, Margin = new Avalonia.Thickness(12, 0, 8, 0) };
+        textos.Children.Add(titulo);
+        textos.Children.Add(mensaje);
+
+        Border? tarjeta = null;
+        var cerrar = UiDron.Btn(string.Empty, "ghost", Ico.X, true, () => QuitarAviso(tarjeta));
+        cerrar.Padding = new Avalonia.Thickness(4);
+        cerrar.VerticalAlignment = VerticalAlignment.Top;
+
+        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
+        grid.Children.Add(icono);
+        Grid.SetColumn(textos, 1);
+        grid.Children.Add(textos);
+        Grid.SetColumn(cerrar, 2);
+        grid.Children.Add(cerrar);
+
+        tarjeta = new Border
+        {
+            Background = Brushes.White,
+            BorderBrush = UiDron.C(UiDron.Borde),
+            BorderThickness = new Avalonia.Thickness(1),
+            CornerRadius = new Avalonia.CornerRadius(12),
+            Padding = new Avalonia.Thickness(12),
+            BoxShadow = BoxShadows.Parse("0 10 25 -5 #33000000"),
+            Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand),
+            Child = grid,
+        };
+        var destino = Destino(n);
+        tarjeta.PointerReleased += async (_, e) =>
+        {
+            if (e.InitialPressMouseButton != Avalonia.Input.MouseButton.Left) return;
+            QuitarAviso(tarjeta);
+            Abrir(destino);
+            await NotificacionesService.MarcarLeidaAsync(n.Id);
+            await AvisosEnVivo.RefrescarAsync();
+        };
+
+        PilaAvisos.Children.Insert(0, tarjeta);
+        while (PilaAvisos.Children.Count > 3) PilaAvisos.Children.RemoveAt(PilaAvisos.Children.Count - 1);
+
+        var reloj = new Avalonia.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(7) };
+        reloj.Tick += (_, _) =>
+        {
+            reloj.Stop();
+            QuitarAviso(tarjeta);
+        };
+        reloj.Start();
+    }
+
+    private void QuitarAviso(Border? tarjeta)
+    {
+        if (tarjeta != null) PilaAvisos.Children.Remove(tarjeta);
     }
 
     private Button CrearBoton(OpcionMenu opcion)
     {
-        var icono = new Path { Data = StreamGeometry.Parse(opcion.Icono) };
-        icono.Classes.Add("icono");
-
-        var canvas = new Canvas { Width = 24, Height = 24 };
-        canvas.Children.Add(icono);
-
         var contenido = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
-        contenido.Children.Add(new Viewbox { Width = 18, Height = 18, Child = canvas });
+        contenido.Children.Add(new LucideIcon { Kind = UiDron.Kind(opcion.Icono), Size = 18, StrokeWidth = 2, VerticalAlignment = VerticalAlignment.Center });
         contenido.Children.Add(new TextBlock { Text = opcion.Titulo, VerticalAlignment = VerticalAlignment.Center });
 
         var boton = new Button { Tag = opcion.Clave, Content = contenido };
@@ -135,7 +245,7 @@ public partial class MainWindow : Window
             case "config-sistema":
                 return new ConfigSistemaView();
             case "wiki-epa":
-                return new WikiEpaView();
+                return new WikiEpaView(Abrir);
             case "unidades":
                 return new UnidadesView();
             case "roles":

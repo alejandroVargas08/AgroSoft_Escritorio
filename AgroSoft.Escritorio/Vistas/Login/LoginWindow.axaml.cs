@@ -8,7 +8,7 @@ using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
-
+using Lucide.Avalonia;
 using AgroSoft.Escritorio.Vistas.Perfil;
 using AgroSoft.Escritorio.Vistas.Principal;
 
@@ -48,7 +48,7 @@ public partial class LoginWindow : Window
     {
         try
         {
-            return new Bitmap(AssetLoader.Open(new Uri($"avares://AgroSoft.Escritorio/Assets/{archivo}")));
+            return new Bitmap(AssetLoader.Open(new Uri(App.Recurso($"Assets/{archivo}"))));
         }
         catch (Exception)
         {
@@ -59,6 +59,7 @@ public partial class LoginWindow : Window
     private void VerPassword_Click(object? sender, RoutedEventArgs e)
     {
         TxtPassword.RevealPassword = !TxtPassword.RevealPassword;
+        IcoOjo.Kind = TxtPassword.RevealPassword ? LucideIconKind.EyeOff : LucideIconKind.Eye;
         IcoOjo.Opacity = TxtPassword.RevealPassword ? 1 : 0.5;
     }
 
@@ -115,20 +116,17 @@ public partial class LoginWindow : Window
         if (activo) PanelError.IsVisible = false;
     }
 
-    private void MostrarError(string mensaje)
-    {
-        PanelError.Background = new SolidColorBrush(Color.Parse("#FEF2F2"));
-        PanelError.BorderBrush = new SolidColorBrush(Color.Parse("#FECACA"));
-        LblError.Foreground = new SolidColorBrush(Color.Parse("#B91C1C"));
-        LblError.Text = mensaje;
-        PanelError.IsVisible = true;
-    }
+    private void MostrarError(string mensaje) => Aviso(mensaje, true);
 
-    private void MostrarInfo(string mensaje)
+    private void MostrarInfo(string mensaje) => Aviso(mensaje, false);
+
+    private void Aviso(string mensaje, bool error)
     {
-        PanelError.Background = new SolidColorBrush(Color.Parse("#F0FDF4"));
-        PanelError.BorderBrush = new SolidColorBrush(Color.Parse("#BBF7D0"));
-        LblError.Foreground = new SolidColorBrush(Color.Parse("#166534"));
+        PanelError.Background = new SolidColorBrush(Color.Parse(error ? "#FEF2F2" : "#ECFDF5"));
+        PanelError.BorderBrush = new SolidColorBrush(Color.Parse(error ? "#FECACA" : "#A7F3D0"));
+        LblError.Foreground = new SolidColorBrush(Color.Parse(error ? "#B91C1C" : "#166534"));
+        IcoAviso.Kind = error ? LucideIconKind.CircleExclamationPoint : LucideIconKind.CircleCheck;
+        IcoAviso.Foreground = new SolidColorBrush(Color.Parse(error ? "#EF4444" : "#16A34A"));
         LblError.Text = mensaje;
         PanelError.IsVisible = true;
     }
@@ -143,11 +141,14 @@ public partial class LoginWindow : Window
             return;
         }
 
+        PanelError.IsVisible = false;
         var cambiada = await new ContrasenaWindow(correo).ShowDialog<bool>(this);
-        if (!cambiada) return;
-
-        TxtPassword.Text = string.Empty;
-        MostrarInfo("Contraseña actualizada. Ya puedes iniciar sesión.");
+        if (cambiada)
+        {
+            MostrarInfo("Contraseña actualizada. Ya puedes iniciar sesión.");
+            TxtPassword.Text = string.Empty;
+            TxtPassword.Focus();
+        }
     }
 
     private void Registro_Click(object? sender, RoutedEventArgs e) =>
@@ -191,7 +192,7 @@ public partial class LoginWindow : Window
     private void EstadoInicial()
     {
         Tarjeta(false);
-        Icono(metodo switch { "postura" => "IcoPostura", "voz" => "IcoVoz", _ => "IcoRostro" }, Primario, "#EBF3ED");
+        Icono(metodo switch { "postura" => LucideIconKind.PersonStanding, "voz" => LucideIconKind.Mic, _ => LucideIconKind.ScanFace }, Primario, "#EBF3ED");
         LblRecEstado.Text = metodo == "voz" ? "Permite el acceso al micrófono" : "Permite el acceso a la cámara";
         Detalle($"Cuenta: {TxtCorreo.Text?.Trim()}", false);
         BarraRec.IsVisible = false;
@@ -222,7 +223,7 @@ public partial class LoginWindow : Window
         var correo = TxtCorreo.Text?.Trim() ?? string.Empty;
         captura = new CancellationTokenSource();
         Tarjeta(false);
-        Icono("IcoRostro", Primario, "#EBF3ED");
+        Icono(LucideIconKind.ScanFace, Primario, "#EBF3ED");
         LblRecEstado.Text = "Completa la captura en la ventana de la cámara";
         Detalle("Pon tu cara dentro del recuadro, mira de frente y presiona Comenzar.", false);
         BarraRec.IsVisible = true;
@@ -263,7 +264,7 @@ public partial class LoginWindow : Window
         if (login.Tipo == TipoResultadoLogin.Exito && login.Sesion != null)
         {
             sesionLista = login.Sesion;
-            Icono("IcoCheck", Primario, "#ECFDF5");
+            Icono(LucideIconKind.CircleCheck, Primario, "#ECFDF5");
             LblRecEstado.Text = $"¡Bienvenido, {login.Sesion.NombreCompleto}!";
             Detalle(string.Empty, false);
             BtnRecAccion.Content = "Continuar";
@@ -276,7 +277,7 @@ public partial class LoginWindow : Window
     private void Fallo(string mensaje)
     {
         Tarjeta(true);
-        Icono("IcoAlerta", RojoTexto, "Transparent");
+        Icono(LucideIconKind.CircleExclamationPoint, RojoTexto, "Transparent");
         LblRecEstado.Text = "No pudimos reconocerte";
         Detalle(mensaje, true);
         BarraRec.IsVisible = false;
@@ -291,10 +292,10 @@ public partial class LoginWindow : Window
         TarjetaRec.BorderBrush = error ? new SolidColorBrush(Color.Parse("#FECACA")) : Borde;
     }
 
-    private void Icono(string clave, IBrush color, string fondo)
+    private void Icono(LucideIconKind kind, IBrush color, string fondo)
     {
-        if (Resources.TryGetValue(clave, out var geometria) && geometria is Geometry g) IcoRec.Data = g;
-        IcoRec.Stroke = color;
+        IcoRec.Kind = kind;
+        IcoRec.Foreground = color;
         CajaIcono.Background = new SolidColorBrush(Color.Parse(fondo));
     }
 

@@ -30,12 +30,7 @@
             <StackPanel Spacing="16">
                 <Grid ColumnDefinitions="Auto,*">
                     <Border Width="48" Height="48" CornerRadius="12" Background="{DynamicResource IconoFondo}" VerticalAlignment="Top">
-                        <Viewbox Width="24" Height="24">
-                            <Canvas Width="24" Height="24">
-                                <Path Classes="icono" Stroke="{DynamicResource Primario}"
-                                      Data="M3 7 V5 A2 2 0 0 1 5 3 H7 M17 3 H19 A2 2 0 0 1 21 5 V7 M21 17 V19 A2 2 0 0 1 19 21 H17 M7 21 H5 A2 2 0 0 1 3 19 V17 M8 14 Q12 18 16 14 M9 9 L9.01 9 M15 9 L15.01 9"/>
-                            </Canvas>
-                        </Viewbox>
+                        <LucideIcon Kind="ScanFace" Size="24" StrokeWidth="2" Foreground="{DynamicResource Primario}"/>
                     </Border>
                     <StackPanel Grid.Column="1" Margin="16,0,0,0" Spacing="4">
                         <TextBlock Text="Reconocimiento facial" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource Texto}"/>

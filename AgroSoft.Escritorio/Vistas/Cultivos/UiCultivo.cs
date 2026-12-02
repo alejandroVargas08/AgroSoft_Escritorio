@@ -13,10 +13,10 @@ namespace AgroSoft.Escritorio.Vistas.Cultivos;
 
 public static class IcoCultivo
 {
-    public const string Escala = "M16 16 L19 8 L22 16 M2 16 L5 8 L8 16 M7 21 H17 M12 3 V21 M3 7 H5 C7 7 10 6 12 5 C14 6 17 7 19 7 H21 M16 16 C16.87 16.65 17.92 17 19 17 C20.08 17 21.13 16.65 22 16 M2 16 C2.87 16.65 3.92 17 5 17 C6.08 17 7.13 16.65 8 16";
-    public const string Recorte = "M6 2 V14 A2 2 0 0 0 8 16 H20 M2 6 H14 A2 2 0 0 1 16 8 V20";
-    public const string Tareas = "M9 2 H15 A1 1 0 0 1 16 3 V5 A1 1 0 0 1 15 6 H9 A1 1 0 0 1 8 5 V3 A1 1 0 0 1 9 2 Z M16 4 H18 A2 2 0 0 1 20 6 V20 A2 2 0 0 1 18 22 H6 A2 2 0 0 1 4 20 V6 A2 2 0 0 1 6 4 H8 M12 11 H16 M12 16 H16 M8 11 H8.01 M8 16 H8.01";
-    public const string Editar = "M17 3 A2.85 2.83 0 1 1 21 7 L7.5 20.5 L2 22 L3.5 16.5 Z";
+    public const string Escala = "Scale";
+    public const string Recorte = "Crop";
+    public const string Tareas = "ClipboardList";
+    public const string Editar = "Pen";
 }
 
 public static class UiCultivo

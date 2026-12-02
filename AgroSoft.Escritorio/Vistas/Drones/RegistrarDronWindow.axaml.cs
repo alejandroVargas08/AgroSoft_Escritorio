@@ -1,6 +1,7 @@
 using AgroSoft.Escritorio.Api;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using AgroSoft.Escritorio.Vistas.Comun;
 
 namespace AgroSoft.Escritorio.Vistas.Drones;
 
@@ -16,6 +17,7 @@ public partial class RegistrarDronWindow : Window
     public RegistrarDronWindow(Dron? dron)
     {
         InitializeComponent();
+        ModalSuperpuesto.Preparar(this);
         editando = dron;
         if (dron != null)
         {

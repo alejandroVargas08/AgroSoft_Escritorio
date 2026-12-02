@@ -29,7 +29,12 @@
         </StackPanel>
 
         <StackPanel Spacing="12">
-            <Button x:Name="BtnAvanzada" Classes="atras" FontSize="14" Padding="0" Foreground="{DynamicResource Muted}" HorizontalAlignment="Left" Content="▸  Configuración avanzada" Click="Avanzada_Click"/>
+            <Button x:Name="BtnAvanzada" Classes="atras" FontSize="14" Padding="0" Foreground="{DynamicResource Muted}" HorizontalAlignment="Left" Click="Avanzada_Click">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <LucideIcon x:Name="IcoAvanzada" Kind="ChevronRight" Size="14" StrokeWidth="2" Foreground="{DynamicResource Muted}"/>
+                    <TextBlock Text="Configuración avanzada" VerticalAlignment="Center"/>
+                </StackPanel>
+            </Button>
             <Border x:Name="PanelAvanzada" BorderBrush="{DynamicResource Borde}" BorderThickness="1" CornerRadius="12" Padding="12" IsVisible="False">
                 <StackPanel Spacing="12">
                     <Grid ColumnDefinitions="*,12,*" RowDefinitions="Auto,12,Auto">

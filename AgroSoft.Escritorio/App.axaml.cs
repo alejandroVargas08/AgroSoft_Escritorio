@@ -1,3 +1,4 @@
+using System;
 using AgroSoft.Escritorio.Plataforma;
 using AgroSoft.Escritorio.Vistas.Login;
 using Avalonia;
@@ -9,6 +10,8 @@ namespace AgroSoft.Escritorio;
 
 public partial class App : Application
 {
+    public static string Recurso(string ruta) => $"avares://{typeof(App).Assembly.GetName().Name}/{ruta.TrimStart('/')}";
+
     public override void Initialize()
     {
         AvaloniaXamlLoader.Load(this);
@@ -19,8 +22,9 @@ public partial class App : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime escritorio)
         {
             escritorio.ShutdownMode = ShutdownMode.OnLastWindowClose;
+            IconoMac.Aplicar(Recurso("Assets/agrosoft-icono.png"));
             var login = new LoginWindow();
-            login.Opened += (_, _) => IconoMac.Aplicar("avares://AgroSoft.Escritorio/Assets/agrosoft-icono.png");
+            login.Opened += (_, _) => IconoMac.Aplicar(Recurso("Assets/agrosoft-icono.png"));
             escritorio.MainWindow = login;
         }
 
@@ -31,8 +35,34 @@ public partial class App : Application
     {
         if (Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime escritorio)
         {
+            if (escritorio.MainWindow is { } anterior && anterior != nueva) CopiarTamano(anterior, nueva);
             escritorio.MainWindow = nueva;
         }
         nueva.Show();
+    }
+
+    private static void CopiarTamano(Window anterior, Window nueva)
+    {
+        if (anterior.WindowState == WindowState.FullScreen)
+        {
+            nueva.WindowState = WindowState.FullScreen;
+            return;
+        }
+
+        if (anterior.WindowState == WindowState.Maximized && !OperatingSystem.IsMacOS())
+        {
+            nueva.WindowState = WindowState.Maximized;
+            return;
+        }
+
+        var ancho = anterior.Bounds.Width;
+        var alto = anterior.Bounds.Height;
+        if (ancho < 1 || alto < 1) return;
+
+        nueva.WindowStartupLocation = WindowStartupLocation.Manual;
+        nueva.WindowState = WindowState.Normal;
+        nueva.Width = Math.Max(ancho, nueva.MinWidth);
+        nueva.Height = Math.Max(alto, nueva.MinHeight);
+        nueva.Position = anterior.Position;
     }
 }

@@ -11,9 +11,7 @@
         <Border Background="{StaticResource Tarjeta}" BorderBrush="{StaticResource Borde}" BorderThickness="1" CornerRadius="16" Padding="40">
             <StackPanel HorizontalAlignment="Center" Spacing="12">
                 <Border Width="56" Height="56" CornerRadius="16" Background="{StaticResource IconoFondo}" HorizontalAlignment="Center">
-                    <Viewbox Width="26" Height="26">
-                        <Canvas Width="24" Height="24"><Path Classes="icono" Stroke="{StaticResource Primario}" Data="{StaticResource IcoPlanta}"/></Canvas>
-                    </Viewbox>
+                    <LucideIcon Kind="Sprout" Size="26" StrokeWidth="2" Foreground="{StaticResource Primario}"/>
                 </Border>
                 <TextBlock Text="Módulo en construcción" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource Texto}" HorizontalAlignment="Center"/>
                 <TextBlock Text="Esta sección se está pasando del diseño de Figma a la app de escritorio." FontSize="14"

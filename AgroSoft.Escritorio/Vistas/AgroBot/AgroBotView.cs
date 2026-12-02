@@ -15,7 +15,7 @@ namespace AgroSoft.Escritorio.Vistas.AgroBot;
 public class AgroBotView : UserControl
 {
     private readonly Action<bool> alCambiarModoChat;
-    private readonly StackPanel raiz = new() { Spacing = 16 };
+    private readonly StackPanel raiz = new() { Spacing = 24, MaxWidth = 1024, HorizontalAlignment = HorizontalAlignment.Stretch };
     private readonly Border tarjeta;
     private List<ConversacionIA> conversaciones = new();
     private bool cargando = true;
@@ -101,6 +101,7 @@ public class AgroBotView : UserControl
     private void Pintar()
     {
         raiz.Children.Clear();
+        raiz.Spacing = enChat ? 16 : 24;
         raiz.Children.Add(Encabezado());
         tarjeta.Child = enChat
             ? new ConversacionChat(UsuarioId, NombreUsuario, activa, id =>
@@ -121,15 +122,16 @@ public class AgroBotView : UserControl
 
     private Control Encabezado()
     {
-        if (!enChat) return UiDron.T("Tus consultas en AgroBot", 24, UiDron.Texto, FontWeight.Bold);
+        if (!enChat) return UiDron.T("Tus consultas en AgroBot", 20, UiDron.Texto, FontWeight.Bold);
         var atras = new Border
         {
             Background = Brushes.Transparent,
             CornerRadius = new CornerRadius(8),
             Padding = new Thickness(8),
             Cursor = new Cursor(StandardCursorType.Hand),
-            Child = UiDron.I(IcoBot.Atras, UiDron.Texto, 20),
+            Child = UiDron.I(IcoBot.Atras, UiDron.Muted, 20),
         };
+        ToolTip.SetTip(atras, "Volver al historial");
         atras.PointerEntered += (_, _) => atras.Background = UiDron.C(UiDron.MutedFondo);
         atras.PointerExited += (_, _) => atras.Background = Brushes.Transparent;
         atras.PointerReleased += (_, _) =>
@@ -137,67 +139,84 @@ public class AgroBotView : UserControl
             CambiarModo(false, null);
             _ = CargarAsync();
         };
-        return UiDron.Fila(12, atras, UiDron.T("AgroBot", 24, UiDron.Texto, FontWeight.Bold));
+        return UiDron.Fila(8, atras, UiDron.T("AgroBot", 18, UiDron.Texto, FontWeight.Bold));
+    }
+
+    private Control BotonNueva()
+    {
+        var contenido = UiDron.Fila(8, UiDron.I(Ico.Mas, "#FFFFFF", 16), UiDron.T("Nueva conversación", 14, "#FFFFFF", FontWeight.SemiBold, false));
+        contenido.HorizontalAlignment = HorizontalAlignment.Center;
+        var boton = new Border
+        {
+            Background = UiDron.C(UiDron.Primario),
+            CornerRadius = new CornerRadius(12),
+            Padding = new Thickness(16, 12),
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            Cursor = new Cursor(StandardCursorType.Hand),
+            Child = contenido,
+        };
+        boton.PointerEntered += (_, _) => boton.Background = UiDron.C("#E62D7A3E");
+        boton.PointerExited += (_, _) => boton.Background = UiDron.C(UiDron.Primario);
+        boton.PointerReleased += (_, e) =>
+        {
+            if (e.InitialPressMouseButton == MouseButton.Left) CambiarModo(true, null);
+        };
+        return boton;
     }
 
     private Control Lista()
     {
-        var panel = new StackPanel { Spacing = 4 };
-        var nueva = UiDron.Btn("Nueva conversación", "primary", Ico.Mas, false, () => CambiarModo(true, null));
-        nueva.HorizontalAlignment = HorizontalAlignment.Stretch;
-        nueva.HorizontalContentAlignment = HorizontalAlignment.Center;
-        nueva.Margin = new Thickness(0, 0, 0, 12);
-        panel.Children.Add(nueva);
+        var items = new StackPanel();
+        if (cargando) items.Children.Add(Centro("Cargando conversaciones...", UiDron.Muted));
+        if (error != null) items.Children.Add(Centro(error, "#DC2626"));
+        if (!cargando && error == null && conversaciones.Count == 0) items.Children.Add(Centro("Aún no tienes conversaciones.", UiDron.Muted));
+        for (var i = 0; i < conversaciones.Count; i++) items.Children.Add(Item(conversaciones[i], i == conversaciones.Count - 1));
 
-        if (cargando)
+        var arriba = new Border
         {
-            panel.Children.Add(Centro("Cargando conversaciones...", UiDron.Muted));
-        }
-        else if (error != null)
-        {
-            panel.Children.Add(Centro(error, "#DC2626"));
-        }
-        else if (conversaciones.Count == 0)
-        {
-            panel.Children.Add(Centro("Aún no tienes conversaciones.", UiDron.Muted));
-        }
-        else
-        {
-            foreach (var c in conversaciones) panel.Children.Add(Item(c));
-        }
-
-        return new ScrollViewer
+            Padding = new Thickness(12),
+            BorderBrush = UiDron.C(UiDron.Borde),
+            BorderThickness = new Thickness(0, 0, 0, 1),
+            Child = BotonNueva(),
+        };
+        var desplazador = new ScrollViewer
         {
             HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled,
-            Content = new Border { Padding = new Thickness(16), Child = panel },
+            Content = items,
         };
+        var dock = new DockPanel();
+        DockPanel.SetDock(arriba, Dock.Top);
+        dock.Children.Add(arriba);
+        dock.Children.Add(desplazador);
+        return dock;
     }
 
     private static Control Centro(string texto, string color)
     {
-        var t = UiDron.T(texto, 14, color);
+        var t = UiDron.T(texto, 12, color);
         t.HorizontalAlignment = HorizontalAlignment.Center;
-        t.Margin = new Thickness(0, 24);
+        t.TextAlignment = TextAlignment.Center;
+        t.Margin = new Thickness(0, 16);
         return t;
     }
 
-    private Control Item(ConversacionIA c)
+    private Control Item(ConversacionIA c, bool ultimo)
     {
-        var esActiva = c.Id == activa;
-        var titulo = UiDron.T(string.IsNullOrWhiteSpace(c.Titulo) ? "Nueva conversación" : c.Titulo, 14, esActiva ? UiDron.Primario : UiDron.Texto, esActiva ? FontWeight.Medium : (FontWeight?)null, false);
+        var titulo = UiDron.T(string.IsNullOrWhiteSpace(c.Titulo) ? "Nueva conversación" : c.Titulo, 14, UiDron.Texto, envolver: false);
         titulo.TextTrimming = TextTrimming.CharacterEllipsis;
         titulo.VerticalAlignment = VerticalAlignment.Center;
 
         var borrar = new Border
         {
             Background = Brushes.Transparent,
-            CornerRadius = new CornerRadius(6),
-            Padding = new Thickness(4),
+            Padding = new Thickness(2),
             Opacity = 0,
             Cursor = new Cursor(StandardCursorType.Hand),
+            VerticalAlignment = VerticalAlignment.Center,
             Child = UiDron.I(Ico.Basura, UiDron.Muted, 14),
         };
-        borrar.PointerEntered += (_, _) => borrar.Child = UiDron.I(Ico.Basura, "#EF4444", 14);
+        ToolTip.SetTip(borrar, "Eliminar conversación");
+        borrar.PointerEntered += (_, _) => borrar.Child = UiDron.I(Ico.Basura, "#DC2626", 14);
         borrar.PointerExited += (_, _) => borrar.Child = UiDron.I(Ico.Basura, UiDron.Muted, 14);
         borrar.PointerReleased += (_, e) =>
         {
@@ -206,31 +225,33 @@ public class AgroBotView : UserControl
         };
 
         var fila = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
-        var icono = UiDron.I(IcoBot.Mensaje, esActiva ? UiDron.Primario : UiDron.Muted, 16);
-        icono.Margin = new Thickness(0, 0, 8, 0);
+        var icono = UiDron.I(IcoBot.Mensaje, UiDron.Muted, 16);
+        icono.Margin = new Thickness(0, 0, 12, 0);
         fila.Children.Add(icono);
         Grid.SetColumn(titulo, 1);
         fila.Children.Add(titulo);
         Grid.SetColumn(borrar, 2);
+        borrar.Margin = new Thickness(12, 0, 0, 0);
         fila.Children.Add(borrar);
 
         var item = new Border
         {
-            Background = esActiva ? UiDron.C("#1A2D7A3E") : Brushes.Transparent,
-            CornerRadius = new CornerRadius(8),
-            Padding = new Thickness(12, 10),
+            Background = Brushes.Transparent,
+            BorderBrush = UiDron.C(UiDron.Borde),
+            BorderThickness = new Thickness(0, 0, 0, ultimo ? 0 : 1),
+            Padding = new Thickness(16, 12),
             Cursor = new Cursor(StandardCursorType.Hand),
             Child = fila,
         };
         item.PointerEntered += (_, _) =>
         {
             borrar.Opacity = 1;
-            if (!esActiva) item.Background = UiDron.C(UiDron.MutedFondo);
+            item.Background = UiDron.C("#80E8F0E6");
         };
         item.PointerExited += (_, _) =>
         {
             borrar.Opacity = 0;
-            if (!esActiva) item.Background = Brushes.Transparent;
+            item.Background = Brushes.Transparent;
         };
         item.PointerReleased += (_, e) =>
         {

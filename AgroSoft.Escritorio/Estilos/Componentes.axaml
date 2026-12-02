@@ -5,13 +5,6 @@
         <SolidColorBrush x:Key="ToggleSwitchFillOn" Color="#2D7A3E"/>
         <SolidColorBrush x:Key="ToggleSwitchFillOnPointerOver" Color="#428751"/>
         <SolidColorBrush x:Key="ToggleSwitchFillOnPressed" Color="#2D7A3E"/>
-
-        <StreamGeometry x:Key="IcoMas">M5 12 H19 M12 5 V19</StreamGeometry>
-        <StreamGeometry x:Key="IcoAtrasFlecha">M12 19 L5 12 L12 5 M19 12 H5</StreamGeometry>
-        <StreamGeometry x:Key="IcoSubir">M12 3 V15 M17 8 L12 3 L7 8 M21 15 V19 A2 2 0 0 1 19 21 H5 A2 2 0 0 1 3 19 V15</StreamGeometry>
-        <StreamGeometry x:Key="IcoUbicacion">M20 10 C20 14.993 14.461 20.193 12.601 21.799 A1 1 0 0 1 11.399 21.799 C9.539 20.193 4 14.993 4 10 A8 8 0 0 1 20 10 Z M9 10 A3 3 0 1 0 15 10 A3 3 0 1 0 9 10 Z</StreamGeometry>
-        <StreamGeometry x:Key="IcoCalendario">M8 2 V6 M16 2 V6 M5 4 H19 A2 2 0 0 1 21 6 V20 A2 2 0 0 1 19 22 H5 A2 2 0 0 1 3 20 V6 A2 2 0 0 1 5 4 Z M3 10 H21</StreamGeometry>
-        <StreamGeometry x:Key="IcoAlertaCirculo">M2 12 A10 10 0 1 0 22 12 A10 10 0 1 0 2 12 Z M12 8 V12 M12 16 L12.01 16</StreamGeometry>
     </Styles.Resources>
 
     <Style Selector="TextBlock.titulo">
@@ -119,8 +112,8 @@
         <Setter Property="VerticalContentAlignment" Value="Center"/>
         <Setter Property="Cursor" Value="Hand"/>
     </Style>
-    <Style Selector="Button.chico Path.icono">
-        <Setter Property="Stroke" Value="{DynamicResource VerdeBoton}"/>
+    <Style Selector="Button.chico LucideIcon">
+        <Setter Property="Foreground" Value="{DynamicResource VerdeBoton}"/>
     </Style>
     <Style Selector="Button.chico:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.chico:pressed /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="White"/>

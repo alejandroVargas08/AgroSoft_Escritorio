@@ -45,15 +45,23 @@ public class PorRevisarView : UserControl
         {
             visible = true;
             reloj.Start();
+            AvisosEnVivo.Nuevas -= AlLlegarAvisos;
+            AvisosEnVivo.Nuevas += AlLlegarAvisos;
         };
         DetachedFromVisualTree += (_, _) =>
         {
             visible = false;
             reloj.Stop();
+            AvisosEnVivo.Nuevas -= AlLlegarAvisos;
             avisoReloj.Stop();
         };
         Pintar();
         _ = CargarAsync(false);
+    }
+
+    private void AlLlegarAvisos(List<Notificacion> nuevas)
+    {
+        if (nuevas.Count > 0 && !enModal) _ = CargarAsync(true);
     }
 
     private async Task CargarAsync(bool silencioso)

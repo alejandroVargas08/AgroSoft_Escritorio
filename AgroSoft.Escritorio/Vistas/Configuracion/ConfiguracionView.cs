@@ -19,9 +19,9 @@ public class ConfiguracionView : UserControl
 {
     private enum Pantalla { Principal, Ayuda, Privacidad }
 
-    private const string IcoAyuda = "M2 12 A10 10 0 1 0 22 12 A10 10 0 1 0 2 12 Z M9.09 9 A3 3 0 0 1 14.99 10 C14.99 12 11.99 13 11.99 13 M12 17 H12.01";
-    private const string IcoEscudo = "M20 13 C20 18 16.5 20.5 12.34 21.95 A1 1 0 0 1 11.66 21.95 C7.5 20.5 4 18 4 13 V6 A1 1 0 0 1 5 5 C7 5 9.5 3.8 11.24 2.28 A1.17 1.17 0 0 1 12.76 2.28 C14.51 3.81 17 5 19 5 A1 1 0 0 1 20 6 Z";
-    private const string IcoSalir = "M9 21 H5 A2 2 0 0 1 3 19 V5 A2 2 0 0 1 5 3 H9 M16 17 L21 12 L16 7 M21 12 H9";
+    private const string IcoAyuda = "CircleQuestionMark";
+    private const string IcoEscudo = "Shield";
+    private const string IcoSalir = "LogOut";
 
     private static readonly (string Pregunta, string Respuesta)[] Preguntas =
     {

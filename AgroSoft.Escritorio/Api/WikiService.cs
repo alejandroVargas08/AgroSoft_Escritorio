@@ -19,7 +19,14 @@ namespace AgroSoft.Escritorio.Api
         public List<string>? FotosSintomas { get; set; }
         public List<string>? FotosGenerales { get; set; }
         public List<string>? Etiquetas { get; set; }
+        public List<CultivoSusceptibleWiki>? CultivosSusceptibles { get; set; }
         public int CreadoPorUsuarioId { get; set; }
+    }
+
+    public class CultivoSusceptibleWiki
+    {
+        public int Id { get; set; }
+        public string Nombre { get; set; } = string.Empty;
     }
 
     public class CatalogoWiki

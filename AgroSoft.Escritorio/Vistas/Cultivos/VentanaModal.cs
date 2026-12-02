@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using AgroSoft.Escritorio.Vistas.Comun;
 using AgroSoft.Escritorio.Vistas.Drones;
 using Avalonia;
 using Avalonia.Controls;
@@ -48,6 +49,7 @@ public class VentanaModal : Window
         dock.Children.Add(borde);
         dock.Children.Add(new ScrollViewer { Content = new Border { Padding = new Thickness(16), Child = contenido } });
         Content = dock;
+        ModalSuperpuesto.Preparar(this);
     }
 
     protected void MostrarError(string? mensaje)

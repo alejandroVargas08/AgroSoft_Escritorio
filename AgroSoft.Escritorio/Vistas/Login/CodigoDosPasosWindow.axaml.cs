@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using AgroSoft.Escritorio.Vistas.Comun;
 
 namespace AgroSoft.Escritorio.Vistas.Login;
 
@@ -12,6 +13,7 @@ public partial class CodigoDosPasosWindow : Window
     public CodigoDosPasosWindow(string mensaje)
     {
         InitializeComponent();
+        ModalSuperpuesto.Preparar(this);
         LblMensaje.Text = mensaje;
         Opened += (_, _) => TxtCodigo.Focus();
     }
