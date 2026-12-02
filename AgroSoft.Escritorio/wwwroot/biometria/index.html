@@ -216,11 +216,12 @@ const TM_SCRIPTS = {
   voz: ["https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.3.1/dist/tf.min.js",
         "https://cdn.jsdelivr.net/npm/@tensorflow-models/speech-commands@0.4.0/dist/speech-commands.min.js"]
 };
-const TM_SEGUNDOS = { rostro: 2.5, postura: 3, voz: 4 };
+const TM_SEGUNDOS = { rostro: 2.5, postura: 3, voz: 5 };
 // Teachable Machine llama a la clase del ruido "Background Noise" o, en español, "Ruido de fondo"
 const esFondo = clase => /background|fondo/i.test(clase);
 const VOZ_MIN_VENTANAS = 2;
 const VOZ_MAYORIA = 0.6;
+const VOZ_SEGURA = 0.85;
 
 function cargarScript(src) {
   return new Promise((ok, mal) => {
@@ -336,10 +337,19 @@ async function iniciarTmVoz(url) {
     // no sea ruido de fondo) y se vota solo con las ventanas de alrededor: así no
     // cuentan los ruidos sueltos del resto de los 4 segundos.
     const ventanas = [];
+    let decidido = false;
     await reconocedor.listen(r => {
       let mejor = 0;
       r.scores.forEach((p, i) => { if (p > r.scores[mejor]) mejor = i; });
       ventanas.push({ clase: etiquetas[mejor], p: r.scores[mejor] });
+      // Si la misma clase gana dos ventanas seguidas con seguridad alta, la
+      // frase ya se dijo: se termina sin esperar a que se acaben los segundos
+      const [a, b] = ventanas.slice(-2);
+      if (!decidido && a && b && !esFondo(b.clase) && a.clase === b.clase && a.p >= VOZ_SEGURA && b.p >= VOZ_SEGURA) {
+        decidido = true;
+        reconocedor.stopListening();
+        terminar({ tipo: "reconocido", clase: b.clase, confianza: (a.p + b.p) / 2 });
+      }
     }, { includeSpectrogram: false, probabilityThreshold: 0, invokeCallbackOnNoiseAndUnknown: true, overlapFactor: 0.75 });
 
     const inicio = performance.now();
@@ -347,6 +357,7 @@ async function iniciarTmVoz(url) {
       if (terminado) return;
       const avance = (performance.now() - inicio) / (TM_SEGUNDOS.voz * 1000);
       progreso.style.width = Math.min(100, avance * 100) + "%";
+      if (decidido) return;
       if (avance < 1) { requestAnimationFrame(avanzar); return; }
       reconocedor.stopListening();
       const esVoz = w => !esFondo(w.clase);
