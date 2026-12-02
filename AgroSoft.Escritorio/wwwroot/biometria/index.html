@@ -218,7 +218,7 @@ const TM_SCRIPTS = {
 };
 const TM_SEGUNDOS = { rostro: 2.5, postura: 3, voz: 4 };
 const FONDO = "background noise";
-const VOZ_MIN_VENTANAS = 3;
+const VOZ_MIN_VENTANAS = 2;
 const VOZ_MAYORIA = 0.6;
 
 function cargarScript(src) {
@@ -330,20 +330,15 @@ async function iniciarTmVoz(url) {
     comenzar.disabled = true;
     estado.textContent = "Escuchando... di tu frase ahora";
     visor.textContent = "🎙️ Escuchando";
-    // Cada ~0,25 s el modelo escucha el último segundo. Solo cuentan las ventanas
-    // donde gana una clase que no es el ruido de fondo, y gana la clase que más
-    // ventanas se lleve: un pico suelto de un instante no basta para entrar.
-    const votos = {};
-    let ventanasVoz = 0;
+    // Cada ~0,25 s el modelo escucha el último segundo y se guarda qué clase ganó.
+    // Al final se busca el momento en que se dijo la frase (el pico más fuerte que
+    // no sea ruido de fondo) y se vota solo con las ventanas de alrededor: así no
+    // cuentan los ruidos sueltos del resto de los 4 segundos.
+    const ventanas = [];
     await reconocedor.listen(r => {
       let mejor = 0;
       r.scores.forEach((p, i) => { if (p > r.scores[mejor]) mejor = i; });
-      const clase = etiquetas[mejor];
-      if (clase.toLowerCase() === FONDO) return;
-      ventanasVoz++;
-      const v = votos[clase] || (votos[clase] = { veces: 0, suma: 0 });
-      v.veces++;
-      v.suma += r.scores[mejor];
+      ventanas.push({ clase: etiquetas[mejor], p: r.scores[mejor] });
     }, { includeSpectrogram: false, probabilityThreshold: 0, invokeCallbackOnNoiseAndUnknown: true, overlapFactor: 0.75 });
 
     const inicio = performance.now();
@@ -353,15 +348,24 @@ async function iniciarTmVoz(url) {
       progreso.style.width = Math.min(100, avance * 100) + "%";
       if (avance < 1) { requestAnimationFrame(avanzar); return; }
       reconocedor.stopListening();
-      const [clase, v] = Object.entries(votos).sort((x, y) => y[1].veces - x[1].veces)[0] || [];
-      if (!clase || v.veces < VOZ_MIN_VENTANAS) {
+      const esVoz = w => w.clase.toLowerCase() !== FONDO;
+      let pico = -1;
+      ventanas.forEach((w, i) => { if (esVoz(w) && (pico < 0 || w.p > ventanas[pico].p)) pico = i; });
+      const alrededor = pico < 0 ? [] : ventanas.slice(Math.max(0, pico - 2), pico + 3).filter(esVoz);
+      if (alrededor.length < VOZ_MIN_VENTANAS) {
         terminar({ tipo: "error", mensaje: "No se escuchó bien la frase. Dila completa y más cerca del micrófono." });
         return;
       }
-      // La clase ganadora debe llevarse la mayoría de las ventanas con voz; la
-      // confianza es el promedio del modelo en esas ventanas
-      if (v.veces / ventanasVoz < VOZ_MAYORIA) {
-        terminar({ tipo: "reconocido", clase: "Nadie", confianza: 1 - v.veces / ventanasVoz });
+      const votos = {};
+      alrededor.forEach(w => {
+        const v = votos[w.clase] || (votos[w.clase] = { veces: 0, suma: 0 });
+        v.veces++;
+        v.suma += w.p;
+      });
+      const [clase, v] = Object.entries(votos).sort((x, y) => y[1].veces - x[1].veces || y[1].suma - x[1].suma)[0];
+      // Debe ganar la mayoría de las ventanas de la frase; si no, el modelo dudó
+      if (v.veces / alrededor.length < VOZ_MAYORIA) {
+        terminar({ tipo: "reconocido", clase: "Nadie", confianza: 1 - v.veces / alrededor.length });
         return;
       }
       terminar({ tipo: "reconocido", clase, confianza: v.suma / v.veces });

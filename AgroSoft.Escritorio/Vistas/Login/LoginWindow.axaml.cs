@@ -276,7 +276,7 @@ public partial class LoginWindow : Window
         {
             // No se dice a quién reconoció: solo si fue "Nadie" o alguien distinto al correo escrito
             Fallo(resultado.Clase.Trim().Equals("Nadie", StringComparison.OrdinalIgnoreCase)
-                ? $"El modelo no reconoció a ningún integrante (Nadie, {porcentaje} %). Revisa la luz y mira de frente."
+                ? $"El modelo no reconoció a ningún integrante (Nadie, {porcentaje} %). {ConsejoMetodo()}"
                 : $"Lo que vio la cámara no coincide con este correo ({porcentaje} %). Intenta de nuevo o usa tu contraseña.");
             return;
         }
@@ -299,6 +299,13 @@ public partial class LoginWindow : Window
         }
         Fallo($"{login.Mensaje} (reconocido con {porcentaje} %)");
     }
+
+    private string ConsejoMetodo() => metodo switch
+    {
+        "voz" => "Di tu frase clara y cerca del micrófono.",
+        "postura" => "Haz tu pose completa frente a la cámara.",
+        _ => "Revisa la luz y mira de frente.",
+    };
 
     private void Fallo(string mensaje)
     {
