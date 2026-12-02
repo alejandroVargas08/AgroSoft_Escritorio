@@ -271,14 +271,18 @@ public partial class LoginWindow : Window
         }
 
         // Las clases del modelo se llaman igual que el correo de cada integrante
+        var porcentaje = Math.Round(resultado.Confianza * 100);
         if (!string.Equals(resultado.Clase.Trim(), correo, StringComparison.OrdinalIgnoreCase))
         {
-            Fallo("No te reconocimos con este método. Intenta de nuevo o usa tu contraseña.");
+            // No se dice a quién reconoció: solo si fue "Nadie" o alguien distinto al correo escrito
+            Fallo(resultado.Clase.Trim().Equals("Nadie", StringComparison.OrdinalIgnoreCase)
+                ? $"El modelo no reconoció a ningún integrante (Nadie, {porcentaje} %). Revisa la luz y mira de frente."
+                : $"Lo que vio la cámara no coincide con este correo ({porcentaje} %). Intenta de nuevo o usa tu contraseña.");
             return;
         }
 
         LblRecEstado.Text = "Verificando…";
-        Detalle($"Reconocido con {Math.Round(resultado.Confianza * 100)} % de seguridad.", false);
+        Detalle($"Reconocido con {porcentaje} % de seguridad.", false);
         BtnRecCancelar.IsVisible = false;
 
         var login = await ResolverDosPasosAsync(await AuthService.IniciarSesionBiometricoAsync(correo, metodo, resultado.Confianza));
@@ -293,7 +297,7 @@ public partial class LoginWindow : Window
             BtnRecAccion.IsVisible = true;
             return;
         }
-        Fallo(login.Mensaje);
+        Fallo($"{login.Mensaje} (reconocido con {porcentaje} %)");
     }
 
     private void Fallo(string mensaje)
