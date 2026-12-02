@@ -219,6 +219,7 @@ const TM_SCRIPTS = {
 const TM_SEGUNDOS = { rostro: 2.5, postura: 3, voz: 4 };
 const FONDO = "background noise";
 const VOZ_MIN_VENTANAS = 3;
+const VOZ_MAYORIA = 0.6;
 
 function cargarScript(src) {
   return new Promise((ok, mal) => {
@@ -357,9 +358,13 @@ async function iniciarTmVoz(url) {
         terminar({ tipo: "error", mensaje: "No se escuchó bien la frase. Dila completa y más cerca del micrófono." });
         return;
       }
-      // La confianza baja si otras clases (por ejemplo Nadie) también ganaron ventanas
-      const confianza = (v.suma / v.veces) * (v.veces / ventanasVoz);
-      terminar({ tipo: "reconocido", clase, confianza });
+      // La clase ganadora debe llevarse la mayoría de las ventanas con voz; la
+      // confianza es el promedio del modelo en esas ventanas
+      if (v.veces / ventanasVoz < VOZ_MAYORIA) {
+        terminar({ tipo: "reconocido", clase: "Nadie", confianza: 1 - v.veces / ventanasVoz });
+        return;
+      }
+      terminar({ tipo: "reconocido", clase, confianza: v.suma / v.veces });
     };
     avanzar();
   };
