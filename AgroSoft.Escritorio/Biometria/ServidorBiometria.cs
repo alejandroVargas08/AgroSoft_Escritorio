@@ -10,20 +10,26 @@ using System.Threading.Tasks;
 
 namespace AgroSoft.Escritorio.Biometria;
 
-public enum TipoResultadoBiometria { Capturado, Cancelado, Error }
+public enum TipoResultadoBiometria { Capturado, Reconocido, Cancelado, Error }
 
 public class ResultadoBiometria
 {
     public TipoResultadoBiometria Tipo { get; init; }
     public string[] Fotos { get; init; } = Array.Empty<string>();
     public string Mensaje { get; init; } = string.Empty;
+
+    /// <summary>Clase que reconoció el modelo de Teachable Machine (el correo del integrante o "Nadie").</summary>
+    public string Clase { get; init; } = string.Empty;
+
+    /// <summary>Seguridad del modelo, de 0 a 1.</summary>
+    public double Confianza { get; init; }
 }
 
 public static class ServidorBiometria
 {
     private static readonly string Carpeta = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "wwwroot", "biometria"));
 
-    public static async Task<ResultadoBiometria> CapturarAsync(string modo, string accion, Func<Uri, bool> mostrar, CancellationToken cancelar)
+    public static async Task<ResultadoBiometria> CapturarAsync(string modo, string accion, Func<Uri, bool> mostrar, CancellationToken cancelar, string? modelo = null)
     {
         if (!File.Exists(Path.Combine(Carpeta, "index.html")))
         {
@@ -46,7 +52,8 @@ public static class ServidorBiometria
         using var registro = cancelar.Register(() => resultado.TrySetResult(new ResultadoBiometria { Tipo = TipoResultadoBiometria.Cancelado }));
         var atencion = AtenderAsync(servidor, resultado);
 
-        if (!mostrar(new Uri($"{raiz}index.html?modo={modo}&accion={accion}")))
+        var extra = string.IsNullOrWhiteSpace(modelo) ? string.Empty : $"&modelo={Uri.EscapeDataString(modelo)}";
+        if (!mostrar(new Uri($"{raiz}index.html?modo={modo}&accion={accion}{extra}")))
         {
             resultado.TrySetResult(Error("No se pudo abrir la cámara."));
         }
@@ -144,6 +151,15 @@ public static class ServidorBiometria
                 {
                     Tipo = TipoResultadoBiometria.Capturado,
                     Fotos = fotos.EnumerateArray().Select(f => f.GetString() ?? string.Empty).Where(f => f.Length > 0).ToArray(),
+                };
+            }
+            if (tipo == "reconocido")
+            {
+                return new ResultadoBiometria
+                {
+                    Tipo = TipoResultadoBiometria.Reconocido,
+                    Clase = raiz.TryGetProperty("clase", out var c) ? c.GetString() ?? string.Empty : string.Empty,
+                    Confianza = raiz.TryGetProperty("confianza", out var n) && n.TryGetDouble(out var v) ? v : 0,
                 };
             }
             if (tipo == "error")
