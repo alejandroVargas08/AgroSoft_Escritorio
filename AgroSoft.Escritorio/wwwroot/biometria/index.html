@@ -218,6 +218,7 @@ const TM_SCRIPTS = {
 };
 const TM_SEGUNDOS = { rostro: 2.5, postura: 3, voz: 4 };
 const FONDO = "background noise";
+const VOZ_MIN_VENTANAS = 3;
 
 function cargarScript(src) {
   return new Promise((ok, mal) => {
@@ -328,15 +329,21 @@ async function iniciarTmVoz(url) {
     comenzar.disabled = true;
     estado.textContent = "Escuchando... di tu frase ahora";
     visor.textContent = "🎙️ Escuchando";
-    // Se queda con la ventana donde más fuerte salió una clase que no sea el ruido de fondo
-    let mejor = null;
+    // Cada ~0,25 s el modelo escucha el último segundo. Solo cuentan las ventanas
+    // donde gana una clase que no es el ruido de fondo, y gana la clase que más
+    // ventanas se lleve: un pico suelto de un instante no basta para entrar.
+    const votos = {};
+    let ventanasVoz = 0;
     await reconocedor.listen(r => {
-      r.scores.forEach((p, i) => {
-        const clase = etiquetas[i];
-        if (clase.toLowerCase() === FONDO) return;
-        if (!mejor || p > mejor.confianza) mejor = { clase, confianza: p };
-      });
-    }, { includeSpectrogram: false, probabilityThreshold: 0.5, invokeCallbackOnNoiseAndUnknown: true, overlapFactor: 0.5 });
+      let mejor = 0;
+      r.scores.forEach((p, i) => { if (p > r.scores[mejor]) mejor = i; });
+      const clase = etiquetas[mejor];
+      if (clase.toLowerCase() === FONDO) return;
+      ventanasVoz++;
+      const v = votos[clase] || (votos[clase] = { veces: 0, suma: 0 });
+      v.veces++;
+      v.suma += r.scores[mejor];
+    }, { includeSpectrogram: false, probabilityThreshold: 0, invokeCallbackOnNoiseAndUnknown: true, overlapFactor: 0.75 });
 
     const inicio = performance.now();
     const avanzar = () => {
@@ -345,8 +352,14 @@ async function iniciarTmVoz(url) {
       progreso.style.width = Math.min(100, avance * 100) + "%";
       if (avance < 1) { requestAnimationFrame(avanzar); return; }
       reconocedor.stopListening();
-      terminar(mejor ? { tipo: "reconocido", clase: mejor.clase, confianza: mejor.confianza }
-                     : { tipo: "error", mensaje: "No se escuchó ninguna voz. Habla más cerca del micrófono." });
+      const [clase, v] = Object.entries(votos).sort((x, y) => y[1].veces - x[1].veces)[0] || [];
+      if (!clase || v.veces < VOZ_MIN_VENTANAS) {
+        terminar({ tipo: "error", mensaje: "No se escuchó bien la frase. Dila completa y más cerca del micrófono." });
+        return;
+      }
+      // La confianza baja si otras clases (por ejemplo Nadie) también ganaron ventanas
+      const confianza = (v.suma / v.veces) * (v.veces / ventanasVoz);
+      terminar({ tipo: "reconocido", clase, confianza });
     };
     avanzar();
   };
