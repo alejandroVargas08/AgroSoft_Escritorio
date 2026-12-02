@@ -217,7 +217,8 @@ const TM_SCRIPTS = {
         "https://cdn.jsdelivr.net/npm/@tensorflow-models/speech-commands@0.4.0/dist/speech-commands.min.js"]
 };
 const TM_SEGUNDOS = { rostro: 2.5, postura: 3, voz: 4 };
-const FONDO = "background noise";
+// Teachable Machine llama a la clase del ruido "Background Noise" o, en español, "Ruido de fondo"
+const esFondo = clase => /background|fondo/i.test(clase);
 const VOZ_MIN_VENTANAS = 2;
 const VOZ_MAYORIA = 0.6;
 
@@ -348,7 +349,7 @@ async function iniciarTmVoz(url) {
       progreso.style.width = Math.min(100, avance * 100) + "%";
       if (avance < 1) { requestAnimationFrame(avanzar); return; }
       reconocedor.stopListening();
-      const esVoz = w => w.clase.toLowerCase() !== FONDO;
+      const esVoz = w => !esFondo(w.clase);
       let pico = -1;
       ventanas.forEach((w, i) => { if (esVoz(w) && (pico < 0 || w.p > ventanas[pico].p)) pico = i; });
       const alrededor = pico < 0 ? [] : ventanas.slice(Math.max(0, pico - 2), pico + 3).filter(esVoz);
