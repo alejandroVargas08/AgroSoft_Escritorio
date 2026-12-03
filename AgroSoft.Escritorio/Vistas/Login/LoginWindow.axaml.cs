@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using AgroSoft.Escritorio.Api;
@@ -212,33 +213,47 @@ public partial class LoginWindow : Window
         await CapturarAsync();
     }
 
+    // Variables del .env con el enlace de cada modelo de Teachable Machine
+    private static readonly Dictionary<string, string> VariableModelo = new()
+    {
+        ["rostro"] = "TM_MODELO_ROSTRO",
+        ["voz"] = "TM_MODELO_VOZ",
+        ["postura"] = "TM_MODELO_POSTURA",
+    };
+
     private async Task CapturarAsync()
     {
-        if (metodo != "rostro")
+        var modelo = Preferencias.Valor(VariableModelo[metodo]);
+        if (string.IsNullOrWhiteSpace(modelo))
         {
-            Fallo("Este método estará disponible pronto.");
+            Fallo($"Falta el modelo de Teachable Machine para este método. Ponlo en {VariableModelo[metodo]} del archivo .env.");
             return;
         }
 
         var correo = TxtCorreo.Text?.Trim() ?? string.Empty;
         captura = new CancellationTokenSource();
         Tarjeta(false);
-        Icono(LucideIconKind.ScanFace, Primario, "#EBF3ED");
-        LblRecEstado.Text = "Completa la captura en la ventana de la cámara";
-        Detalle("Pon tu cara dentro del recuadro, mira de frente y presiona Comenzar.", false);
+        Icono(metodo switch { "postura" => LucideIconKind.PersonStanding, "voz" => LucideIconKind.Mic, _ => LucideIconKind.ScanFace }, Primario, "#EBF3ED");
+        LblRecEstado.Text = metodo == "voz" ? "Completa la grabación en la ventana del micrófono" : "Completa la captura en la ventana de la cámara";
+        Detalle(metodo switch
+        {
+            "voz" => "Presiona Comenzar y di tu frase de acceso.",
+            "postura" => "Aléjate hasta que se vea tu cuerpo, presiona Comenzar y haz tu pose.",
+            _ => "Mira de frente a la cámara y presiona Comenzar.",
+        }, false);
         BarraRec.IsVisible = true;
         BtnRecAccion.IsVisible = false;
         BtnRecCancelar.IsVisible = true;
 
         CamaraWindow? camara = null;
         var token = captura;
-        var resultado = await ServidorBiometria.CapturarAsync("rostro", "login", url =>
+        var resultado = await ServidorBiometria.CapturarAsync(metodo, "tm", url =>
         {
             camara = new CamaraWindow(url);
             camara.Closed += (_, _) => token.Cancel();
             camara.Show(this);
             return true;
-        }, captura.Token);
+        }, captura.Token, modelo);
         camara?.Close();
         captura = null;
         Activate();
@@ -249,17 +264,28 @@ public partial class LoginWindow : Window
             EstadoInicial();
             return;
         }
-        if (resultado.Tipo == TipoResultadoBiometria.Error || resultado.Fotos.Length == 0)
+        if (resultado.Tipo != TipoResultadoBiometria.Reconocido)
         {
-            Fallo(resultado.Mensaje.Length > 0 ? resultado.Mensaje : "No se capturaron fotos.");
+            Fallo(resultado.Mensaje.Length > 0 ? resultado.Mensaje : "No se pudo completar el reconocimiento.");
+            return;
+        }
+
+        // Las clases del modelo se llaman igual que el correo de cada integrante
+        var porcentaje = Math.Round(resultado.Confianza * 100);
+        if (!string.Equals(resultado.Clase.Trim(), correo, StringComparison.OrdinalIgnoreCase))
+        {
+            // No se dice a quién reconoció: solo si fue "Nadie" o alguien distinto al correo escrito
+            Fallo(resultado.Clase.Trim().Equals("Nadie", StringComparison.OrdinalIgnoreCase)
+                ? $"El modelo no reconoció a ningún integrante (Nadie, {porcentaje} %). {ConsejoMetodo()}"
+                : $"Lo que vio la cámara no coincide con este correo ({porcentaje} %). Intenta de nuevo o usa tu contraseña.");
             return;
         }
 
         LblRecEstado.Text = "Verificando…";
-        Detalle("Comparando tu rostro con el registrado en AgroSoft.", false);
+        Detalle($"Reconocido con {porcentaje} % de seguridad.", false);
         BtnRecCancelar.IsVisible = false;
 
-        var login = await ResolverDosPasosAsync(await AuthService.IniciarSesionRostroAsync(correo, resultado.Fotos));
+        var login = await ResolverDosPasosAsync(await AuthService.IniciarSesionBiometricoAsync(correo, metodo, resultado.Confianza));
         BarraRec.IsVisible = false;
         if (login.Tipo == TipoResultadoLogin.Exito && login.Sesion != null)
         {
@@ -271,8 +297,15 @@ public partial class LoginWindow : Window
             BtnRecAccion.IsVisible = true;
             return;
         }
-        Fallo(login.Mensaje);
+        Fallo($"{login.Mensaje} (reconocido con {porcentaje} %)");
     }
+
+    private string ConsejoMetodo() => metodo switch
+    {
+        "voz" => "Di tu frase clara y cerca del micrófono.",
+        "postura" => "Haz tu pose completa frente a la cámara.",
+        _ => "Revisa la luz y mira de frente.",
+    };
 
     private void Fallo(string mensaje)
     {

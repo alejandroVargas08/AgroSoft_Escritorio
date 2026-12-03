@@ -206,7 +206,222 @@ async function iniciarRostro() {
   ciclo();
 }
 
+// ---------- Teachable Machine (rostro, voz y postura) ----------
+// Solo se usan los scripts oficiales que da Teachable Machine al exportar.
+const TM_SCRIPTS = {
+  rostro: ["https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js",
+           "https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"],
+  postura: ["https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.3.1/dist/tf.min.js",
+            "https://cdn.jsdelivr.net/npm/@teachablemachine/pose@0.8/dist/teachablemachine-pose.min.js"],
+  voz: ["https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.3.1/dist/tf.min.js",
+        "https://cdn.jsdelivr.net/npm/@tensorflow-models/speech-commands@0.4.0/dist/speech-commands.min.js"]
+};
+const TM_SEGUNDOS = { rostro: 2.5, postura: 3, voz: 5 };
+// Teachable Machine llama a la clase del ruido "Background Noise" o, en español, "Ruido de fondo"
+const esFondo = clase => /background|fondo/i.test(clase);
+const VOZ_MIN_VENTANAS = 2;
+const VOZ_MAYORIA = 0.6;
+const VOZ_SEGURA = 0.95;
+const VOZ_SEGUIDAS = 3;
+
+function cargarScript(src) {
+  return new Promise((ok, mal) => {
+    const s = document.createElement("script");
+    s.src = src;
+    s.onload = ok;
+    s.onerror = () => mal(new Error("sin-internet"));
+    document.head.appendChild(s);
+  });
+}
+
+// Evita que el navegador use una versión vieja del modelo cuando se vuelve a subir con el mismo enlace
+const v = "?v=" + Date.now();
+
+function urlModelo() {
+  let url = (parametros.get("modelo") || "").trim();
+  if (!url) throw new Error("sin-modelo");
+  if (!url.endsWith("/")) url += "/";
+  return url;
+}
+
+// Promedia las predicciones de varios cuadros y devuelve la clase ganadora
+function ganador(sumas, cuadros) {
+  let mejor = null;
+  for (const [clase, total] of Object.entries(sumas)) {
+    const promedio = total / Math.max(1, cuadros);
+    if (!mejor || promedio > mejor.confianza) mejor = { clase, confianza: promedio };
+  }
+  return mejor;
+}
+
+async function iniciarTmCamara(url) {
+  const esPostura = modo === "postura";
+  const modelo = esPostura
+    ? await tmPose.load(url + "model.json" + v, url + "metadata.json" + v)
+    : await tmImage.load(url + "model.json" + v, url + "metadata.json" + v);
+
+  const video = document.createElement("video");
+  video.muted = true;
+  video.playsInline = true;
+  await prepararCamara(video);
+
+  const vista = document.createElement("canvas");
+  vista.width = 400;
+  vista.height = 300;
+  const vc = vista.getContext("2d");
+  visor.replaceChildren(vista);
+
+  // Teachable Machine entrena con la imagen cuadrada y en espejo: se le da igual
+  const lado = esPostura ? 257 : 224;
+  const lienzo = document.createElement("canvas");
+  lienzo.width = lado;
+  lienzo.height = lado;
+  const lc = lienzo.getContext("2d");
+
+  const sumas = {};
+  let cuadros = 0;
+  let inicio = 0;
+  let ocupado = false;
+
+  const cuadro = () => {
+    const corte = Math.min(video.videoWidth, video.videoHeight);
+    lc.save();
+    lc.translate(lado, 0);
+    lc.scale(-1, 1);
+    lc.drawImage(video, (video.videoWidth - corte) / 2, (video.videoHeight - corte) / 2, corte, corte, 0, 0, lado, lado);
+    lc.restore();
+    vc.save();
+    vc.translate(vista.width, 0);
+    vc.scale(-1, 1);
+    vc.drawImage(video, 0, 0, vista.width, vista.height);
+    vc.restore();
+  };
+
+  const ciclo = async () => {
+    if (terminado) return;
+    if (video.readyState >= 2 && video.videoWidth && !ocupado) {
+      cuadro();
+      if (capturando) {
+        ocupado = true;
+        if (!inicio) inicio = performance.now();
+        const predicciones = esPostura
+          ? await modelo.predict((await modelo.estimatePose(lienzo)).posenetOutput)
+          : await modelo.predict(lienzo);
+        predicciones.forEach(p => { sumas[p.className] = (sumas[p.className] || 0) + p.probability; });
+        cuadros++;
+        const avance = (performance.now() - inicio) / (TM_SEGUNDOS[modo] * 1000);
+        progreso.style.width = Math.min(100, avance * 100) + "%";
+        ocupado = false;
+        if (avance >= 1) {
+          const g = ganador(sumas, cuadros);
+          terminar({ tipo: "reconocido", clase: g.clase, confianza: g.confianza });
+          return;
+        }
+      }
+    }
+    requestAnimationFrame(ciclo);
+  };
+  ciclo();
+}
+
+async function iniciarTmVoz(url) {
+  const reconocedor = speechCommands.create("BROWSER_FFT", undefined, url + "model.json" + v, url + "metadata.json" + v);
+  await reconocedor.ensureModelLoaded();
+  const etiquetas = reconocedor.wordLabels();
+  visor.textContent = "Micrófono listo";
+
+  comenzar.onclick = async () => {
+    if (capturando) return;
+    capturando = true;
+    comenzar.disabled = true;
+    estado.textContent = "Escuchando... di tu frase ahora";
+    visor.textContent = "🎙️ Escuchando";
+    // Cada ~0,25 s el modelo escucha el último segundo y se guarda qué clase ganó.
+    // Al final se busca el momento en que se dijo la frase (el pico más fuerte que
+    // no sea ruido de fondo) y se vota solo con las ventanas de alrededor: así no
+    // cuentan los ruidos sueltos del resto de los 4 segundos.
+    const ventanas = [];
+    let decidido = false;
+    await reconocedor.listen(r => {
+      let mejor = 0;
+      r.scores.forEach((p, i) => { if (p > r.scores[mejor]) mejor = i; });
+      ventanas.push({ clase: etiquetas[mejor], p: r.scores[mejor] });
+      // Si la misma clase gana dos ventanas seguidas con seguridad alta, la
+      // frase ya se dijo: se termina sin esperar a que se acaben los segundos
+      const ultimas = ventanas.slice(-VOZ_SEGUIDAS);
+      if (!decidido && ultimas.length === VOZ_SEGUIDAS && !esFondo(ultimas[0].clase)
+          && ultimas.every(w => w.clase === ultimas[0].clase && w.p >= VOZ_SEGURA)) {
+        decidido = true;
+        reconocedor.stopListening();
+        terminar({ tipo: "reconocido", clase: ultimas[0].clase, confianza: ultimas.reduce((t, w) => t + w.p, 0) / VOZ_SEGUIDAS });
+      }
+    }, { includeSpectrogram: false, probabilityThreshold: 0, invokeCallbackOnNoiseAndUnknown: true, overlapFactor: 0.75 });
+
+    const inicio = performance.now();
+    const avanzar = () => {
+      if (terminado) return;
+      const avance = (performance.now() - inicio) / (TM_SEGUNDOS.voz * 1000);
+      progreso.style.width = Math.min(100, avance * 100) + "%";
+      if (decidido) return;
+      if (avance < 1) { requestAnimationFrame(avanzar); return; }
+      reconocedor.stopListening();
+      const esVoz = w => !esFondo(w.clase);
+      let pico = -1;
+      ventanas.forEach((w, i) => { if (esVoz(w) && (pico < 0 || w.p > ventanas[pico].p)) pico = i; });
+      const alrededor = pico < 0 ? [] : ventanas.slice(Math.max(0, pico - 2), pico + 3).filter(esVoz);
+      if (alrededor.length < VOZ_MIN_VENTANAS) {
+        terminar({ tipo: "error", mensaje: "No se escuchó bien la frase. Dila completa y más cerca del micrófono." });
+        return;
+      }
+      const votos = {};
+      alrededor.forEach(w => {
+        const v = votos[w.clase] || (votos[w.clase] = { veces: 0, suma: 0 });
+        v.veces++;
+        v.suma += w.p;
+      });
+      const [clase, v] = Object.entries(votos).sort((x, y) => y[1].veces - x[1].veces || y[1].suma - x[1].suma)[0];
+      // Debe ganar la mayoría de las ventanas de la frase; si no, el modelo dudó
+      if (v.veces / alrededor.length < VOZ_MAYORIA) {
+        terminar({ tipo: "reconocido", clase: "Nadie", confianza: 1 - v.veces / alrededor.length });
+        return;
+      }
+      terminar({ tipo: "reconocido", clase, confianza: v.suma / v.veces });
+    };
+    avanzar();
+  };
+}
+
+async function principalTm() {
+  const textos = {
+    rostro: ["Iniciar sesión con rostro", "Mira de frente a la cámara y presiona Comenzar."],
+    postura: ["Iniciar sesión con postura", "Aléjate hasta que se vea tu cuerpo, presiona Comenzar y haz tu pose."],
+    voz: ["Iniciar sesión con voz", "Presiona Comenzar y di tu frase de acceso."]
+  };
+  const [titulo, ayuda] = textos[modo] || textos.rostro;
+  document.getElementById("titulo").textContent = titulo;
+  document.getElementById("ayuda").textContent = ayuda;
+  visor.textContent = "Cargando el modelo de Teachable Machine...";
+  try {
+    const url = urlModelo();
+    for (const src of TM_SCRIPTS[modo]) await cargarScript(src);
+    if (modo === "voz") await iniciarTmVoz(url);
+    else await iniciarTmCamara(url);
+    if (!estado.textContent) estado.textContent = modo === "voz" ? "Cuando estés listo presiona Comenzar" : "Revisa que se te vea bien y presiona Comenzar";
+    comenzar.disabled = false;
+  } catch (e) {
+    const mensaje = e.message === "sin-modelo" ? "Falta configurar el modelo de Teachable Machine para este método."
+      : e.message === "sin-internet" ? "No se pudo descargar Teachable Machine. Revisa la conexión a internet."
+      : e.name === "NotAllowedError" ? (modo === "voz" ? "Windows bloqueó el micrófono. Actívalo en Configuración > Privacidad > Micrófono." : explicarError(e))
+      : (e.name && e.name !== "Error" ? explicarError(e) : "No se pudo cargar el modelo (" + e.message + ").");
+    terminar({ tipo: "error", mensaje });
+  }
+}
+
 async function principal() {
+  if (accion === "tm") {
+    await principalTm();
+    return;
+  }
   if (modo !== "rostro") {
     terminar({ tipo: "error", mensaje: "Este método estará disponible pronto." });
     return;
@@ -229,11 +444,12 @@ async function principal() {
 }
 
 comenzar.onclick = () => {
-  if (capturando) return;
+  if (capturando || accion === "tm" && modo === "voz") return;
   capturando = true;
   comenzar.disabled = true;
   selector.disabled = true;
-  estado.textContent = registro ? "Capturando fotos, mueve la cabeza despacio..." : "Capturando...";
+  estado.textContent = accion === "tm" ? (modo === "postura" ? "Haz tu pose y quédate quieto..." : "Reconociendo...")
+    : registro ? "Capturando fotos, mueve la cabeza despacio..." : "Capturando...";
 };
 
 document.getElementById("cancelar").onclick = () => terminar({ tipo: "cancelar" });

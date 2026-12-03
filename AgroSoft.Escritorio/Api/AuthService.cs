@@ -76,6 +76,10 @@ namespace AgroSoft.Escritorio.Api
         public static Task<ResultadoLogin> IniciarSesionRostroAsync(string correo, string[] fotos) =>
             ProcesarAsync("usuarios/login-rostro", new { correo = correo.Trim(), imagenes = fotos }, correo.Trim());
 
+        /// <summary>Ingreso con rostro, voz o postura reconocidos por Teachable Machine.</summary>
+        public static Task<ResultadoLogin> IniciarSesionBiometricoAsync(string correo, string metodo, double confianza) =>
+            ProcesarAsync("usuarios/login-biometrico", new { correo = correo.Trim(), metodo, confianza = Math.Round(confianza, 4) }, correo.Trim());
+
         private static async Task<ResultadoLogin> ProcesarAsync(string ruta, object cuerpo, string correo)
         {
             ApiCliente.FijarToken(null);
