@@ -234,6 +234,9 @@ function cargarScript(src) {
   });
 }
 
+// Evita que el navegador use una versión vieja del modelo cuando se vuelve a subir con el mismo enlace
+const v = "?v=" + Date.now();
+
 function urlModelo() {
   let url = (parametros.get("modelo") || "").trim();
   if (!url) throw new Error("sin-modelo");
@@ -254,8 +257,8 @@ function ganador(sumas, cuadros) {
 async function iniciarTmCamara(url) {
   const esPostura = modo === "postura";
   const modelo = esPostura
-    ? await tmPose.load(url + "model.json", url + "metadata.json")
-    : await tmImage.load(url + "model.json", url + "metadata.json");
+    ? await tmPose.load(url + "model.json" + v, url + "metadata.json" + v)
+    : await tmImage.load(url + "model.json" + v, url + "metadata.json" + v);
 
   const video = document.createElement("video");
   video.muted = true;
@@ -322,7 +325,7 @@ async function iniciarTmCamara(url) {
 }
 
 async function iniciarTmVoz(url) {
-  const reconocedor = speechCommands.create("BROWSER_FFT", undefined, url + "model.json", url + "metadata.json");
+  const reconocedor = speechCommands.create("BROWSER_FFT", undefined, url + "model.json" + v, url + "metadata.json" + v);
   await reconocedor.ensureModelLoaded();
   const etiquetas = reconocedor.wordLabels();
   visor.textContent = "Micrófono listo";
