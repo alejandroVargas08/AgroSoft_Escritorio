@@ -221,7 +221,8 @@ const TM_SEGUNDOS = { rostro: 2.5, postura: 3, voz: 5 };
 const esFondo = clase => /background|fondo/i.test(clase);
 const VOZ_MIN_VENTANAS = 2;
 const VOZ_MAYORIA = 0.6;
-const VOZ_SEGURA = 0.85;
+const VOZ_SEGURA = 0.95;
+const VOZ_SEGUIDAS = 3;
 
 function cargarScript(src) {
   return new Promise((ok, mal) => {
@@ -344,11 +345,12 @@ async function iniciarTmVoz(url) {
       ventanas.push({ clase: etiquetas[mejor], p: r.scores[mejor] });
       // Si la misma clase gana dos ventanas seguidas con seguridad alta, la
       // frase ya se dijo: se termina sin esperar a que se acaben los segundos
-      const [a, b] = ventanas.slice(-2);
-      if (!decidido && a && b && !esFondo(b.clase) && a.clase === b.clase && a.p >= VOZ_SEGURA && b.p >= VOZ_SEGURA) {
+      const ultimas = ventanas.slice(-VOZ_SEGUIDAS);
+      if (!decidido && ultimas.length === VOZ_SEGUIDAS && !esFondo(ultimas[0].clase)
+          && ultimas.every(w => w.clase === ultimas[0].clase && w.p >= VOZ_SEGURA)) {
         decidido = true;
         reconocedor.stopListening();
-        terminar({ tipo: "reconocido", clase: b.clase, confianza: (a.p + b.p) / 2 });
+        terminar({ tipo: "reconocido", clase: ultimas[0].clase, confianza: ultimas.reduce((t, w) => t + w.p, 0) / VOZ_SEGUIDAS });
       }
     }, { includeSpectrogram: false, probabilityThreshold: 0, invokeCallbackOnNoiseAndUnknown: true, overlapFactor: 0.75 });
 
