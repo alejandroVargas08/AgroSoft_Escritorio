@@ -41,7 +41,7 @@ public static class MenuPorRol
         ["actividades"] = new[] { "actividades.ver" },
         ["incidencias"] = new[] { "incidencias.ver" },
         ["tratamientos"] = new[] { "incidencias.ver" },
-        ["conexiones"] = new[] { "sensores.ver" },
+        ["conexiones"] = new[] { "sensores.ver", "sensores.gestionar", "usuarios.gestionar" },
         ["drones"] = new[] { "drones.ver", "vuelos.ver" },
         ["mis-fichas"] = new[] { "actividades.asignar" },
         ["por-revisar"] = new[] { "actividades.revisar", "actividades.asignar" },
@@ -60,7 +60,7 @@ public static class MenuPorRol
     private static readonly OpcionMenu OpIncidencias = new("incidencias", "Incidencias", Alerta, "Plagas y enfermedades reportadas en los cultivos.");
     private static readonly OpcionMenu OpInventario = new("inventario", "Inventario", Caja, "Insumos, herramientas y movimientos de bodega.");
     private static readonly OpcionMenu OpWiki = new("wiki-epa", "Wiki EPA", Libro, "Enfermedades, plagas y arvenses con síntomas y manejo.");
-    private static readonly OpcionMenu OpConexiones = new("conexiones", "Conexiones", Conexiones, "Estaciones IoT y sensores conectados por MQTT.");
+    private static readonly OpcionMenu OpConexiones = new("conexiones", "Conexiones", Conexiones, "Protocolos, sensores y alertas en tiempo real.");
     private static readonly OpcionMenu OpDrones = new("drones", "Drones", Dron, "Drones, vuelos y análisis NDVI.");
     private static readonly OpcionMenu OpReportes = new("reportes", "Reportes", Barras, "Reportes de producción, tareas y ventas.");
 
