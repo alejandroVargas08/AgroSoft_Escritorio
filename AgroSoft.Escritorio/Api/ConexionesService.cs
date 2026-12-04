@@ -46,7 +46,17 @@ namespace AgroSoft.Escritorio.Api
         public int? LoteId { get; set; }
         public int? SubLoteId { get; set; }
 
+        /// <summary>"activa", "normalizada" (la lectura volvió al rango) o "descartada".</summary>
+        public string? Estado { get; set; }
+        public string? ResueltaEn { get; set; }
+        public double? ValorNormalizado { get; set; }
+
         public DateTime? Fecha => ConexionesService.FechaLocal(FechaAlerta);
+
+        /// <summary>El backend ya la cerró (normalizada o descartada).</summary>
+        public bool CerradaEnBackend =>
+            !string.IsNullOrWhiteSpace(ResueltaEn) ||
+            (!string.IsNullOrWhiteSpace(Estado) && !string.Equals(Estado, "activa", StringComparison.OrdinalIgnoreCase));
     }
 
     public class SensorIot : SensorDto
@@ -169,8 +179,21 @@ namespace AgroSoft.Escritorio.Api
         public static Task<RespuestaApi<List<SensorIot>>> SensoresAsync() =>
             ApiCliente.GetAsync<List<SensorIot>>("sensores");
 
-        public static Task<RespuestaApi<List<LecturaSensor>>> LecturasAsync(int sensorId) =>
-            ApiCliente.GetAsync<List<LecturaSensor>>($"sensor-lecturas/sensor/{sensorId}");
+        /// <summary>Lecturas del sensor ordenadas por fecha. Con <paramref name="desde"/> solo las posteriores a esa fecha.</summary>
+        public static Task<RespuestaApi<List<LecturaSensor>>> LecturasAsync(int sensorId, DateTime? desde = null) =>
+            ApiCliente.GetAsync<List<LecturaSensor>>(desde is DateTime d
+                ? $"sensor-lecturas/sensor/{sensorId}?desde={Uri.EscapeDataString(Mqtt.RegistroLecturas.Iso(d))}"
+                : $"sensor-lecturas/sensor/{sensorId}");
+
+        /// <summary>Guarda una lectura. El backend actualiza el último valor del sensor y abre o cierra su alerta.</summary>
+        public static Task<RespuestaApi<LecturaSensor>> RegistrarLecturaAsync(int sensorId, double valor, DateTime fecha, string? unidad) =>
+            ApiCliente.PostAsync<LecturaSensor>("sensor-lecturas", new
+            {
+                sensorId,
+                valor = valor.ToString(CultureInfo.InvariantCulture),
+                fechaLectura = Mqtt.RegistroLecturas.Iso(fecha),
+                unidad = unidad ?? string.Empty,
+            });
 
         public static Task<RespuestaApi<List<AlertaSensor>>> AlertasAsync(int sensorId) =>
             ApiCliente.GetAsync<List<AlertaSensor>>($"sensor-alertas/sensor/{sensorId}");

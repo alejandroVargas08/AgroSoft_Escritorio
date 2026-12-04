@@ -91,7 +91,7 @@ namespace AgroSoft.Escritorio.Api
         public static string? Valor(string clave) =>
             Environment.GetEnvironmentVariable(clave) is { Length: > 0 } entorno ? entorno.Trim() : LeerDeEnv(clave);
 
-        private static string? LeerDeEnv(string clave)
+        internal static string? LeerDeEnv(string clave)
         {
             foreach (var ruta in RutasEnv())
             {

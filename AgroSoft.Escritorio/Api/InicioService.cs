@@ -109,6 +109,7 @@ namespace AgroSoft.Escritorio.Api
                 if (texto.Length == 0) texto = Nombre;
                 var v = texto.ToLowerInvariant();
                 if (v.Contains("temp")) return "temperatura";
+                if (v.Contains("hum") && (v.Contains("suelo") || v.Contains("soil"))) return "humedad_suelo";
                 if (v.Contains("hum")) return "humedad";
                 if (v.Contains("ph")) return "ph";
                 if (v.Contains("uv") || v.Contains("ultraviolet")) return "uv";

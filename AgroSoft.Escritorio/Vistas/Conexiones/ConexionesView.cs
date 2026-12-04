@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using AgroSoft.Escritorio.Api;
+using AgroSoft.Escritorio.Mqtt;
 using AgroSoft.Escritorio.Vistas.Cultivos;
 using AgroSoft.Escritorio.Vistas.Drones;
 using Avalonia;
@@ -16,7 +17,11 @@ namespace AgroSoft.Escritorio.Vistas.Conexiones;
 
 public class ConexionesView : UserControl
 {
-    private static readonly string[] Medidas = { "temperatura", "humedad", "luminosidad" };
+    private static readonly string[] Medidas = { "temperatura", "humedad", "humedad_suelo", "uv", "luminosidad" };
+    /// <summary>Lecturas en vivo que se conservan en memoria por sensor (por si el backend aún no las guardó).</summary>
+    private static readonly TimeSpan VentanaVivo = TimeSpan.FromHours(3);
+    /// <summary>Historial que se pide al backend: el rango más largo de la gráfica es 7 días.</summary>
+    private static readonly TimeSpan Historial = TimeSpan.FromDays(7);
     private static readonly string[] DiasCortos = { "Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb" };
 
     private readonly StackPanel raiz = new();
@@ -58,6 +63,13 @@ public class ConexionesView : UserControl
     private (string Texto, bool Ok)? avisoProtocolos;
     private readonly HashSet<int> probando = new();
 
+    private readonly PanelEnVivo enVivo = new();
+    private readonly DispatcherTimer repintadoVivo = new() { Interval = TimeSpan.FromSeconds(5) };
+    private readonly Dictionary<int, (double Valor, DateTime Fecha)> ultimoVivo = new();
+    private readonly Dictionary<int, List<LecturaSensor>> lecturasVivo = new();
+    private bool repintarPendiente;
+    private ComboBox? comboGrafica;
+
     public ConexionesView()
     {
         Content = raiz;
@@ -75,7 +87,7 @@ public class ConexionesView : UserControl
 
         cmbTipoAlerta = VentanaModal.Opciones(new (string, object?)[]
         {
-            ("Todos", null), ("Temperatura", "temperatura"), ("Humedad", "humedad"), ("Luminosidad", "luminosidad"), ("pH", "ph"), ("Otros", "otro"),
+            ("Todos", null), ("Temperatura", "temperatura"), ("Humedad", "humedad"), ("Humedad del suelo", "humedad_suelo"), ("Radiación UV", "uv"), ("Luminosidad", "luminosidad"), ("pH", "ph"), ("Otros", "otro"),
         });
         cmbNivel = VentanaModal.Opciones(new (string, object?)[] { ("Todos", null), ("Muy alto", "Muy alto"), ("Muy bajo", "Muy bajo"), ("Nula", "Nula") });
         dpDesde = VentanaModal.Fecha();
@@ -91,14 +103,127 @@ public class ConexionesView : UserControl
 
         reloj.Tick += (_, _) => _ = RefrescarAsync();
         reloj.Start();
+
+        var mqtt = MqttService.Instancia;
+        mqtt.MensajeRecibido += AlRecibirMqtt;
+        mqtt.EstadoCambiado += AlCambiarEstadoMqtt;
+        repintadoVivo.Tick += (_, _) => RepintarVivo();
+        repintadoVivo.Start();
+
         DetachedFromVisualTree += (_, _) =>
         {
             visible = false;
             reloj.Stop();
+            repintadoVivo.Stop();
+            mqtt.MensajeRecibido -= AlRecibirMqtt;
+            mqtt.EstadoCambiado -= AlCambiarEstadoMqtt;
         };
 
         Pintar();
         _ = CargarAsync();
+        _ = IniciarMqttAsync();
+    }
+
+    // ---------- MQTT en vivo ----------
+
+    private async Task IniciarMqttAsync()
+    {
+        var mqtt = MqttService.Instancia;
+        await mqtt.SuscribirAsync(ConfigMqtt.Actual.TopicoTelemetria);
+        if (mqtt.EstaConectado)
+        {
+            enVivo.EstadoBroker("Conectado");
+            return;
+        }
+        enVivo.EstadoBroker("Conectando...");
+        var error = await mqtt.ConectarAsync();
+        if (visible) enVivo.EstadoBroker(error == null ? "Conectado" : $"Error: {error}");
+    }
+
+    /// <summary>Suscribe los tópicos de los sensores MQTT registrados en el backend.</summary>
+    private async Task SuscribirSensoresAsync()
+    {
+        var topicoEstacion = ConfigMqtt.Actual.TopicoTelemetria;
+        RegistroLecturas.Instancia.ActualizarSensores(sensores);
+        enVivo.SinSensoresRegistrados = !sensores.Any(s => EsMqtt(s) && TelemetriaArduino.CoincideTopico(s.MqttTopic, topicoEstacion));
+        foreach (var topico in sensores.Where(EsMqtt).Select(s => s.MqttTopic!.Trim()).Distinct())
+        {
+            try { await MqttService.Instancia.SuscribirAsync(topico); }
+            catch (Exception) { }
+        }
+    }
+
+    private static bool EsMqtt(SensorDto s) =>
+        !string.IsNullOrWhiteSpace(s.MqttTopic) && !(s.Protocolo ?? "MQTT").StartsWith("HTTP", StringComparison.OrdinalIgnoreCase);
+
+    // Los eventos de MQTTnet llegan en un hilo de fondo: se pasan al hilo de la interfaz.
+    private void AlRecibirMqtt(string topico, string payload)
+    {
+        var lectura = TelemetriaArduino.Interpretar(topico, payload);
+        if (lectura != null) Dispatcher.UIThread.Post(() => AplicarLectura(lectura));
+    }
+
+    private void AlCambiarEstadoMqtt(string estado) => Dispatcher.UIThread.Post(() =>
+    {
+        if (visible) enVivo.EstadoBroker(estado);
+    });
+
+    private void AplicarLectura(LecturaTelemetria lectura)
+    {
+        if (!visible) return;
+        if (TelemetriaArduino.CoincideTopico(ConfigMqtt.Actual.TopicoTelemetria, lectura.Topico)) enVivo.Aplicar(lectura);
+
+        var fechaUtc = lectura.Fecha.ToUniversalTime().ToString("o", System.Globalization.CultureInfo.InvariantCulture);
+        foreach (var s in sensores)
+        {
+            // Si el DHT22 falla no llegan temperatura ni humedad: esos sensores simplemente no se actualizan.
+            if (!EsMqtt(s) || !TelemetriaArduino.CoincideTopico(s.MqttTopic, lectura.Topico)) continue;
+            if (!lectura.Valores.TryGetValue(s.Medida, out var valor)) continue;
+
+            ultimoVivo[s.Id] = (valor, lectura.Fecha);
+            AplicarVivo(s);
+
+            var nueva = new LecturaSensor
+            {
+                SensorId = s.Id,
+                Valor = valor.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                FechaLectura = fechaUtc,
+                Unidad = s.Unidad ?? string.Empty,
+            };
+            if (!lecturasVivo.TryGetValue(s.Id, out var buffer)) lecturasVivo[s.Id] = buffer = new List<LecturaSensor>();
+            buffer.Add(nueva);
+            var limite = DateTime.Now - VentanaVivo;
+            buffer.RemoveAll(l => l.Fecha < limite);
+            if (!lecturas.TryGetValue(s.Id, out var lista)) lecturas[s.Id] = lista = new List<LecturaSensor>();
+            lista.Add(nueva);
+            repintarPendiente = true;
+        }
+    }
+
+    /// <summary>Superpone la última lectura MQTT sobre los datos del backend si es más reciente.</summary>
+    private void AplicarVivo(SensorIot s)
+    {
+        if (!ultimoVivo.TryGetValue(s.Id, out var vivo)) return;
+        // Pasado un minuto sin datos manda otra vez el estado del backend (p. ej. "desconectado").
+        if (DateTime.Now - vivo.Fecha > TimeSpan.FromMinutes(1)) return;
+        if (ConexionesService.FechaLocal(s.UltimaMedicion) is DateTime backend && backend >= vivo.Fecha) return;
+        s.UltimoValor = vivo.Valor;
+        s.UltimaMedicion = vivo.Fecha.ToUniversalTime().ToString("o", System.Globalization.CultureInfo.InvariantCulture);
+        s.EstadoConexion = "conectado";
+    }
+
+    private void AplicarVivoATodos()
+    {
+        foreach (var s in sensores) AplicarVivo(s);
+    }
+
+    /// <summary>Repinta el panel como mucho cada 5 s con los datos en vivo, sin cerrar un desplegable abierto.</summary>
+    private void RepintarVivo()
+    {
+        if (!repintarPendiente || !visible || cargando || pestana != "Panel") return;
+        if (comboGrafica?.IsDropDownOpen == true) return;
+        repintarPendiente = false;
+        Pintar();
     }
 
     private async Task CargarAsync()
@@ -123,6 +248,8 @@ public class ConexionesView : UserControl
         tipos = rTipos.Dato ?? new List<TipoSensor>();
         conexiones = rConexiones.Dato ?? new List<ConexionIot>();
         alertas = rAlertas.Dato ?? new List<AlertaSensor>();
+        AplicarVivoATodos();
+        _ = SuscribirSensoresAsync();
 
         var falla = !rSensores.Ok ? rSensores.Mensaje : !rAlertas.Ok ? rAlertas.Mensaje : !rConexiones.Ok ? rConexiones.Mensaje : errorTerritorio;
         MostrarError(falla == null ? null : string.IsNullOrWhiteSpace(falla) ? "No se pudieron cargar los datos de conexiones." : falla);
@@ -134,9 +261,17 @@ public class ConexionesView : UserControl
 
     private async Task CargarLecturasAsync()
     {
-        var tareas = sensores.Select(async s => (s.Id, R: await ConexionesService.LecturasAsync(s.Id))).ToList();
+        var desde = DateTime.Now - Historial;
+        var tareas = sensores.Select(async s => (s.Id, R: await ConexionesService.LecturasAsync(s.Id, desde))).ToList();
         var resultados = await Task.WhenAll(tareas);
         lecturas = resultados.Where(r => r.R.Ok).ToDictionary(r => r.Id, r => r.R.Dato ?? new List<LecturaSensor>());
+        // Conserva las lecturas MQTT que el backend todavía no devuelve.
+        foreach (var (id, vivas) in lecturasVivo)
+        {
+            if (!lecturas.TryGetValue(id, out var lista)) lecturas[id] = lista = new List<LecturaSensor>();
+            var ultima = lista.Select(l => l.Fecha).Where(f => f != null).DefaultIfEmpty(null).Max();
+            lista.AddRange(vivas.Where(l => ultima == null || l.Fecha > ultima));
+        }
         ultimasLecturas = DateTime.Now;
     }
 
@@ -150,7 +285,12 @@ public class ConexionesView : UserControl
         var rAlertas = await tAlertas;
         var rConexiones = await tConexiones;
         if (!visible) return;
-        if (rSensores.Ok) sensores = rSensores.Dato ?? new List<SensorIot>();
+        if (rSensores.Ok)
+        {
+            sensores = rSensores.Dato ?? new List<SensorIot>();
+            AplicarVivoATodos();
+            _ = SuscribirSensoresAsync();
+        }
         if (rAlertas.Ok) alertas = rAlertas.Dato ?? new List<AlertaSensor>();
         if (rConexiones.Ok) conexiones = rConexiones.Dato ?? new List<ConexionIot>();
         if ((DateTime.Now - ultimasLecturas).TotalSeconds >= 55) await CargarLecturasAsync();
@@ -188,7 +328,8 @@ public class ConexionesView : UserControl
                 Sensor = s,
                 Ubicacion = Ubicacion(s),
                 Fecha = a.Fecha ?? DateTime.MinValue,
-                Resuelta = ConexionesLocal.Resuelta(a.Id),
+                // Resuelta si el backend la cerró (volvió al rango) o si se marcó a mano en esta app.
+                Resuelta = a.CerradaEnBackend || ConexionesLocal.Resuelta(a.Id),
             };
         })
         .OrderByDescending(a => a.Fecha)
@@ -213,6 +354,11 @@ public class ConexionesView : UserControl
         }
 
         contenido.Children.Clear();
+        if (pestana == "Panel")
+        {
+            UiConexion.Quitar(enVivo);
+            contenido.Children.Add(enVivo);
+        }
         if (cargando)
         {
             contenido.Children.Add(UiDron.Rejilla(4, 16, Enumerable.Range(0, 4).Select(_ => (Control)UiDron.Esqueleto(86))));
@@ -306,7 +452,9 @@ public class ConexionesView : UserControl
             UiConexion.Indicador(IcoConexion.Wifi, "#E8F5EA", UiDron.Primario, "Sensores conectados", $"{enLinea} / {sensores.Count}", extra),
             UiConexion.Indicador(IcoConexion.Termometro, "#FFF1E6", "#EA580C", "Temperatura actual", Actual("temperatura")),
             UiConexion.Indicador(Ico.Gotas, "#EFF6FF", "#2563EB", "Humedad actual", Actual("humedad")),
-            UiConexion.Indicador(IcoConexion.Sol, "#FEF9C3", "#CA8A04", "Luminosidad actual", Actual("luminosidad")),
+            sensores.Any(s => s.Medida == "luminosidad") || !sensores.Any(s => s.Medida == "uv")
+                ? UiConexion.Indicador(IcoConexion.Sol, "#FEF9C3", "#CA8A04", "Luminosidad actual", Actual("luminosidad"))
+                : UiConexion.Indicador(IcoConexion.Sol, "#FEF9C3", "#CA8A04", "Índice UV actual", Actual("uv")),
         }));
 
         var fila = new Grid { ColumnDefinitions = new ColumnDefinitions("2*,16,*") };
@@ -334,6 +482,7 @@ public class ConexionesView : UserControl
         }
         if (sensorGrafica is int elegido && opciones.All(o => !Equals(o.Item2, elegido))) sensorGrafica = null;
         var combo = VentanaModal.Opciones(opciones, sensorGrafica);
+        comboGrafica = combo;
         combo.MinWidth = 170;
         combo.SelectionChanged += (_, _) =>
         {

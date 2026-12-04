@@ -51,7 +51,7 @@ public class Anomalia
         get
         {
             var nombre = UiConexion.NombreMedida(Medida, Sensor);
-            var femenino = Medida is "temperatura" or "humedad" or "luminosidad";
+            var femenino = Medida is "temperatura" or "humedad" or "humedad_suelo" or "luminosidad" or "uv";
             return Nivel switch
             {
                 "Nula" => $"{nombre} nula",
@@ -78,6 +78,7 @@ public static class UiConexion
     {
         "temperatura" => "Temperatura",
         "humedad" => "Humedad",
+        "humedad_suelo" => "Humedad del suelo",
         "luminosidad" => "Luminosidad",
         "ph" => "pH",
         "uv" => "Radiación UV",
@@ -102,6 +103,7 @@ public static class UiConexion
     {
         "temperatura" => IcoConexion.Termometro,
         "humedad" => Ico.Gotas,
+        "humedad_suelo" => Ico.Brote,
         "luminosidad" or "uv" => IcoConexion.Sol,
         _ => Ico.Barras,
     };
@@ -110,6 +112,7 @@ public static class UiConexion
     {
         "temperatura" => ("#FFF1E6", "#EA580C"),
         "humedad" => ("#EFF6FF", "#2563EB"),
+        "humedad_suelo" => ("#ECFDF5", "#047857"),
         "luminosidad" or "uv" => ("#FEF9C3", "#CA8A04"),
         _ => (UiDron.MutedFondo, UiDron.Muted),
     };
@@ -118,6 +121,7 @@ public static class UiConexion
     {
         "temperatura" => "#EA580C",
         "humedad" => "#3B82F6",
+        "humedad_suelo" => "#0D9488",
         "luminosidad" or "uv" => "#F59E0B",
         _ => UiDron.Primario,
     };

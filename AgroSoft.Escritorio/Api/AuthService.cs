@@ -33,10 +33,12 @@ namespace AgroSoft.Escritorio.Api
         {
             Usuario = sesion;
             ApiCliente.FijarToken(token);
+            Mqtt.RegistroLecturas.Instancia.Iniciar();
         }
 
         public static void Cerrar()
         {
+            Mqtt.RegistroLecturas.Instancia.Detener();
             Usuario = null;
             ApiCliente.FijarToken(null);
         }
