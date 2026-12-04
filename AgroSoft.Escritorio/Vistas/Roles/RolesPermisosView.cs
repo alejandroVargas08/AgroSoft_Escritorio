@@ -26,6 +26,16 @@ public class RolesPermisosView : UserControl
     private bool cargando = true;
     private string? error;
     private bool visible = true;
+    private bool creandoPermisos;
+
+    private static readonly (string Nombre, string Descripcion)[] PermisosConexiones =
+    {
+        ("sensores.ver", "Ver la pantalla de Conexiones: sensores, lecturas, protocolos y alertas."),
+        ("sensores.gestionar", "Crear, editar y eliminar sensores y conexiones MQTT/HTTP."),
+    };
+
+    private List<(string Nombre, string Descripcion)> FaltantesConexiones() =>
+        PermisosConexiones.Where(p => permisos.All(x => !string.Equals(x.Nombre, p.Nombre, StringComparison.OrdinalIgnoreCase))).ToList();
 
     public RolesPermisosView()
     {
@@ -81,10 +91,70 @@ public class RolesPermisosView : UserControl
         if (guardado) await CargarAsync();
     }
 
+    private async Task CrearPermisosConexionesAsync()
+    {
+        if (creandoPermisos) return;
+        creandoPermisos = true;
+        lblError.IsVisible = false;
+        Pintar();
+
+        string? falla = null;
+        foreach (var (nombre, descripcion) in FaltantesConexiones())
+        {
+            var r = await RolesService.CrearPermisoAsync(nombre, descripcion);
+            if (!r.Ok)
+            {
+                falla = string.IsNullOrWhiteSpace(r.Mensaje) ? $"No se pudo crear el permiso {nombre}." : r.Mensaje;
+                break;
+            }
+        }
+
+        creandoPermisos = false;
+        await CargarAsync();
+        if (falla != null)
+        {
+            lblError.Text = falla;
+            lblError.IsVisible = true;
+        }
+    }
+
+    private Control AvisoConexiones(int faltantes)
+    {
+        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
+        grid.Children.Add(new Border
+        {
+            Background = UiDron.C("#EEF4EC"),
+            CornerRadius = new CornerRadius(10),
+            Width = 40,
+            Height = 40,
+            Margin = new Thickness(0, 0, 14, 0),
+            VerticalAlignment = VerticalAlignment.Center,
+            Child = UiDron.I(Ico.Satelite, UiDron.Primario, 18),
+        });
+        var textos = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
+        textos.Children.Add(UiDron.T("Permisos de Conexiones", 14, UiDron.Texto, FontWeight.Bold));
+        textos.Children.Add(UiDron.T(faltantes == PermisosConexiones.Length
+            ? "Aún no existen los permisos sensores.ver y sensores.gestionar. Agrégalos para asignar la pantalla de Conexiones a cada rol."
+            : "Falta uno de los permisos de Conexiones. Agrégalo para poder asignarlo a los roles.", 12, UiDron.Muted));
+        Grid.SetColumn(textos, 1);
+        grid.Children.Add(textos);
+        var boton = UiDron.Btn(creandoPermisos ? "Agregando..." : "Agregar permisos", "primary", Ico.Mas, clic: () => _ = CrearPermisosConexionesAsync());
+        boton.IsEnabled = !creandoPermisos;
+        boton.VerticalAlignment = VerticalAlignment.Center;
+        boton.Margin = new Thickness(12, 0, 0, 0);
+        Grid.SetColumn(boton, 2);
+        grid.Children.Add(boton);
+
+        var tarjeta = UiDron.Card(grid, new Thickness(16));
+        tarjeta.Margin = new Thickness(0, 0, 0, 16);
+        return tarjeta;
+    }
+
     private static string Modulo(string nombre)
     {
         var punto = nombre.IndexOf('.');
         var modulo = punto > 0 ? nombre[..punto] : "general";
+        if (modulo == "sensores") return "Conexiones (sensores)";
         modulo = modulo.Replace('-', ' ').Replace('_', ' ');
         return char.ToUpperInvariant(modulo[0]) + modulo[1..];
     }
@@ -121,6 +191,9 @@ public class RolesPermisosView : UserControl
         }
 
         raiz.Children.Add(lblError);
+
+        if (!cargando && error == null && FaltantesConexiones().Count is var faltantes && faltantes > 0)
+            raiz.Children.Add(AvisoConexiones(faltantes));
 
         if (!cargando && roles.Count > 0 && permisos.Count > 0)
         {

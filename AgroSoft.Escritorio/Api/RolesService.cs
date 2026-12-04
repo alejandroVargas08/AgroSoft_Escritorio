@@ -23,6 +23,9 @@ namespace AgroSoft.Escritorio.Api
         public static Task<RespuestaApi<List<PermisoSistema>>> PermisosAsync() =>
             ApiCliente.GetAsync<List<PermisoSistema>>("permisos");
 
+        public static Task<RespuestaApi<PermisoSistema>> CrearPermisoAsync(string nombre, string descripcion) =>
+            ApiCliente.PostAsync<PermisoSistema>("permisos", new { nombre, descripcion });
+
         public static Task<RespuestaApi<List<RolPermisoDto>>> PermisosDeRolAsync(int rolId) =>
             ApiCliente.GetAsync<List<RolPermisoDto>>($"rol-permisos/{rolId}");
 
