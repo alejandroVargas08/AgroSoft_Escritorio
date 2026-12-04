@@ -55,7 +55,6 @@ namespace AgroSoft.Escritorio.Mqtt
                 activo = true;
             }
             MqttService.Instancia.MensajeRecibido += AlRecibir;
-            LogDiag("Iniciar(): RegistroLecturas activo"); // TEMP-DIAG
             recarga = new Timer(_ => _ = RecargarSensoresAsync(), null, TimeSpan.Zero, RecargaSensores);
         }
 
@@ -98,13 +97,9 @@ namespace AgroSoft.Escritorio.Mqtt
             try
             {
                 var r = await ConexionesService.SensoresAsync();
-                // TEMP-DIAG
-                LogDiag($"GET sensores -> Ok={r.Ok} HTTP={(int)r.Estado} total={r.Dato?.Count.ToString() ?? "null"} " +
-                        $"mqtt={r.Dato?.Count(EsSensorMqtt).ToString() ?? "null"} msg='{r.Mensaje}' " +
-                        $"topics=[{string.Join(", ", r.Dato?.Select(s => $"{s.Id}:{s.MqttTopic}:{s.Medida}:activo={s.Activo}") ?? Array.Empty<string>())}]");
                 if (r.Ok && r.Dato != null) ActualizarSensores(r.Dato);
             }
-            catch (Exception ex) { LogDiag("GET sensores excepción: " + ex.Message); } // TEMP-DIAG
+            catch (Exception) { }
         }
 
         private static async Task SuscribirAsync(List<SensorDto> lista)
@@ -189,18 +184,6 @@ namespace AgroSoft.Escritorio.Mqtt
                     e.FalloEn = fecha;
                 }
             }
-        }
-
-        // TEMP-DIAG: borrar al terminar el diagnóstico. Escribe en %APPDATA%\AgroSoft\diag-registro-lecturas.log
-        private static void LogDiag(string texto)
-        {
-            try
-            {
-                System.IO.Directory.CreateDirectory(Preferencias.Carpeta);
-                System.IO.File.AppendAllText(System.IO.Path.Combine(Preferencias.Carpeta, "diag-registro-lecturas.log"),
-                    $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {texto}{Environment.NewLine}");
-            }
-            catch (Exception) { }
         }
 
         internal static string Iso(DateTime fecha) =>
