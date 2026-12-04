@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -47,6 +48,13 @@ public class ConversacionChat : UserControl
         "Revisa los niveles del sensor Lote A",
     };
 
+    private static readonly FilePickerFileType TiposImagen = new("Imágenes")
+    {
+        Patterns = new[] { "*.png", "*.jpg", "*.jpeg", "*.gif", "*.bmp", "*.webp", "*.heic", "*.heif" },
+        AppleUniformTypeIdentifiers = new[] { "public.image" },
+        MimeTypes = new[] { "image/*" },
+    };
+
     private static readonly Regex Titulo = new(@"^\s*#{1,6}\s+(.*)$");
     private static readonly Regex Vineta = new(@"^(\s*)[*-]\s+(.*)$");
     private static readonly Regex Negrita = new(@"(\*\*[^*]+\*\*)");
@@ -61,7 +69,7 @@ public class ConversacionChat : UserControl
     private readonly Border btnEnviar;
     private readonly Border btnImagen;
     private readonly TextBlock lblMaximo = UiDron.T($"Máximo {MaxImagenes} imágenes por consulta.", 10, "#F16C07");
-    private readonly TextBlock lblTamano = UiDron.T("Máximo 5 MB", 10, Destructivo);
+    private readonly TextBlock lblTamano = UiDron.T(string.Empty, 10, Destructivo);
     private readonly List<(string Nombre, byte[] Datos)> archivos = new();
     private readonly Dictionary<long, List<byte[]>> imagenesLocales = new();
     private List<MensajeIA> mensajes = new();
@@ -233,28 +241,83 @@ public class ConversacionChat : UserControl
         {
             Title = "Imágenes del cultivo",
             AllowMultiple = true,
-            FileTypeFilter = new[] { FilePickerFileTypes.ImageAll },
+            FileTypeFilter = new[] { TiposImagen },
         });
-        var muyGrandes = false;
+        string? aviso = null;
         foreach (var archivo in elegidos)
         {
             if (archivos.Count >= MaxImagenes) break;
-            await using var flujo = await archivo.OpenReadAsync();
-            using var memoria = new MemoryStream();
-            await flujo.CopyToAsync(memoria);
-            if (memoria.Length > MaxBytes)
+            byte[] datos;
+            await using (var flujo = await archivo.OpenReadAsync())
+            using (var memoria = new MemoryStream())
             {
-                muyGrandes = true;
+                await flujo.CopyToAsync(memoria);
+                datos = memoria.ToArray();
+            }
+            var nombre = archivo.Name;
+            if (EsHeic(nombre, datos))
+            {
+                var jpeg = await ConvertirAJpegAsync(datos);
+                if (jpeg == null)
+                {
+                    aviso = "No se pudo convertir la foto HEIC. Expórtala como JPG.";
+                    continue;
+                }
+                datos = jpeg;
+                nombre = Path.ChangeExtension(nombre, ".jpg");
+            }
+            if (datos.Length > MaxBytes)
+            {
+                aviso ??= "Máximo 5 MB";
                 continue;
             }
-            archivos.Add((archivo.Name, memoria.ToArray()));
+            archivos.Add((nombre, datos));
         }
-        if (muyGrandes) AvisarTamano();
+        if (aviso != null) Avisar(aviso);
         PintarAdjuntos();
     }
 
-    private void AvisarTamano()
+    private static bool EsHeic(string nombre, byte[] datos)
     {
+        var extension = Path.GetExtension(nombre).ToLowerInvariant();
+        if (extension is ".heic" or ".heif") return true;
+        if (datos.Length < 12) return false;
+        var marca = System.Text.Encoding.ASCII.GetString(datos, 4, 8);
+        return marca is "ftypheic" or "ftypheix" or "ftyphevc" or "ftypmif1" or "ftypmsf1";
+    }
+
+    private static async Task<byte[]?> ConvertirAJpegAsync(byte[] datos)
+    {
+        if (!OperatingSystem.IsMacOS()) return null;
+        var entrada = Path.Combine(Path.GetTempPath(), $"agrobot-{Guid.NewGuid():N}.heic");
+        var salida = Path.ChangeExtension(entrada, ".jpg");
+        try
+        {
+            await File.WriteAllBytesAsync(entrada, datos);
+            var info = new ProcessStartInfo("/usr/bin/sips") { UseShellExecute = false, CreateNoWindow = true };
+            foreach (var argumento in new[] { "-s", "format", "jpeg", "-s", "formatOptions", "85", "-Z", "2048", entrada, "--out", salida })
+            {
+                info.ArgumentList.Add(argumento);
+            }
+            using var proceso = Process.Start(info);
+            if (proceso == null) return null;
+            await proceso.WaitForExitAsync();
+            return proceso.ExitCode == 0 && File.Exists(salida) ? await File.ReadAllBytesAsync(salida) : null;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+        finally
+        {
+            try { File.Delete(entrada); } catch (Exception) { }
+            try { File.Delete(salida); } catch (Exception) { }
+        }
+    }
+
+    private void Avisar(string texto)
+    {
+        lblTamano.Text = texto;
         lblTamano.IsVisible = true;
         ocultarTamano?.Stop();
         ocultarTamano = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
