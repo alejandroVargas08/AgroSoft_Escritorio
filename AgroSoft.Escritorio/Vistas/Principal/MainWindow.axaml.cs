@@ -43,6 +43,7 @@ public partial class MainWindow : Window
     private readonly Sesion? sesion;
     private readonly IReadOnlyList<OpcionMenu> opciones;
     private readonly ChatBotFlotante flotante = new();
+    private VigilanteAnomalias? vigilante;
 
     public MainWindow() : this(null)
     {
@@ -75,6 +76,15 @@ public partial class MainWindow : Window
         if (Content is Grid raiz) raiz.Children.Insert(1, flotante);
 
         Abrir(opciones[0].Clave);
+
+        // RF30: avisos emergentes de anomalías nuevas; el registro está en Conexiones > Alertas
+        if (opciones.Any(o => o.Clave == "conexiones"))
+        {
+            var v = new VigilanteAnomalias(this, () => Abrir("conexiones"));
+            vigilante = v;
+            Opened += (_, _) => v.Iniciar();
+            Closed += (_, _) => v.Detener();
+        }
 
         AvisosEnVivo.Cambio += ActualizarInsignia;
         AvisosEnVivo.Nuevas += MostrarAvisos;

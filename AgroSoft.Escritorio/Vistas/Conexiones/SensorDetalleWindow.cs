@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Diagnostics;
 using System.Linq;
+using System.Net.Http;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
@@ -21,6 +23,9 @@ public class SensorDetalleWindow : VentanaModal
     private readonly SensorDto sensor;
     private readonly StackPanel zonaLecturas = new() { Spacing = 12 };
     private readonly StackPanel zonaAlertas = new() { Spacing = 12 };
+    private readonly StackPanel zonaPrueba = new() { Spacing = 8 };
+    private readonly Button btnProbar;
+    private bool probando;
     private readonly Button? btnEliminar;
     private bool confirmando;
     private bool eliminando;
@@ -31,6 +36,12 @@ public class SensorDetalleWindow : VentanaModal
         Width = 640;
 
         Cuerpo.Children.Add(Info());
+
+        // RF28: probar la conexión del sensor en vivo
+        btnProbar = UiDron.Btn("Probar conexión", "outline", Ico.Satelite, true, () => _ = ProbarAsync());
+        btnProbar.HorizontalAlignment = HorizontalAlignment.Left;
+        Cuerpo.Children.Add(btnProbar);
+        Cuerpo.Children.Add(zonaPrueba);
         Cuerpo.Children.Add(UiDron.T("Lecturas recientes", 14, UiDron.Texto, FontWeight.SemiBold));
         zonaLecturas.Children.Add(UiDron.T("Cargando lecturas...", 12, UiDron.Muted));
         Cuerpo.Children.Add(zonaLecturas);
@@ -169,6 +180,107 @@ public class SensorDetalleWindow : VentanaModal
         panel.Children.Add(UiDron.T($"Mín {UiCultivo.Numero(min, 2)} · Máx {UiCultivo.Numero(max, 2)} {unidad} · {valores.Count} lecturas", 11, UiDron.Muted));
         return panel;
     }
+
+    /// <summary>
+    /// Prueba la conexión: un sensor HTTP se llama directamente; uno MQTT (o
+    /// HTTP que no responde) se juzga por la última lectura que llegó al
+    /// servidor, comparada con el tiempo de vida (TTL) de su tipo.
+    /// </summary>
+    private async Task ProbarAsync()
+    {
+        if (probando) return;
+        probando = true;
+        btnProbar.IsEnabled = false;
+        TextoBoton(btnProbar, "Probando...");
+        zonaPrueba.Children.Clear();
+
+        try
+        {
+            var tSensor = ApiCliente.GetAsync<SensorDto>($"sensores/{sensor.Id}");
+            var tLecturas = ConexionesService.LecturasAsync(sensor.Id);
+            var tTipos = ConexionesService.TiposAsync();
+            var actual = (await tSensor).Dato ?? sensor;
+            var lecturas = (await tLecturas).Dato ?? new List<LecturaSensor>();
+            var ttl = (await tTipos).Dato?.FirstOrDefault(t => t.Id == actual.TipoSensorId)?.TtlMinutos ?? 15;
+            if (ttl <= 0) ttl = 15;
+
+            bool? endpointOk = null;
+            if (actual.Protocolo == "HTTP" && !string.IsNullOrWhiteSpace(actual.EndpointUrl))
+            {
+                var (ok, detalle) = await ProbarEndpointAsync(actual.EndpointUrl!);
+                endpointOk = ok;
+                zonaPrueba.Children.Add(UiDron.Aviso(detalle, ok ? "exito" : "error", icono: ok ? Ico.CheckCirculo : Ico.XCirculo));
+            }
+
+            var ultima = lecturas
+                .Select(l => UiCultivo.FechaLocal(l.FechaLectura))
+                .Where(f => f.HasValue)
+                .Select(f => f!.Value)
+                .DefaultIfEmpty(UiCultivo.FechaLocal(actual.UltimaMedicion) ?? DateTime.MinValue)
+                .Max();
+
+            if (ultima == DateTime.MinValue)
+            {
+                zonaPrueba.Children.Add(UiDron.Aviso(
+                    $"Sin respuesta: el servidor nunca ha recibido una lectura de este sensor. {QueRevisar(actual)}",
+                    endpointOk == true ? "aviso" : "error", icono: Ico.Alerta));
+            }
+            else
+            {
+                var hace = DateTime.Now - ultima;
+                var recibiendo = hace.TotalMinutes <= ttl;
+                var texto = recibiendo
+                    ? $"Conectado: la última lectura llegó hace {Hace(hace)} (se espera una cada {ttl} min como máximo)."
+                    : $"Sin datos recientes: la última lectura llegó hace {Hace(hace)} y se espera una cada {ttl} min. {QueRevisar(actual)}";
+                zonaPrueba.Children.Add(UiDron.Aviso(texto, recibiendo ? "exito" : "aviso", icono: recibiendo ? Ico.CheckCirculo : Ico.Alerta));
+            }
+        }
+        catch (Exception ex)
+        {
+            zonaPrueba.Children.Add(UiDron.Aviso($"No se pudo hacer la prueba: {ex.Message}", "error", icono: Ico.XCirculo));
+        }
+        finally
+        {
+            probando = false;
+            btnProbar.IsEnabled = true;
+            TextoBoton(btnProbar, "Probar conexión");
+        }
+    }
+
+    private static async Task<(bool Ok, string Detalle)> ProbarEndpointAsync(string url)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
+            return (false, $"El endpoint \"{url}\" no es una dirección válida.");
+        using var cliente = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
+        var reloj = Stopwatch.StartNew();
+        try
+        {
+            using var r = await cliente.GetAsync(uri);
+            reloj.Stop();
+            var codigo = (int)r.StatusCode;
+            return r.IsSuccessStatusCode
+                ? (true, $"El endpoint respondió (HTTP {codigo}) en {reloj.ElapsedMilliseconds} ms.")
+                : (false, $"El endpoint respondió con error HTTP {codigo}.");
+        }
+        catch (TaskCanceledException)
+        {
+            return (false, "El endpoint no respondió en 5 segundos.");
+        }
+        catch (HttpRequestException ex)
+        {
+            return (false, $"No se pudo llegar al endpoint: {ex.Message}");
+        }
+    }
+
+    private static string QueRevisar(SensorDto s) => s.Protocolo == "HTTP"
+        ? "Revisa que el dispositivo esté encendido y enviando al servidor."
+        : $"Revisa que el dispositivo esté encendido, conectado al broker MQTT y publicando en \"{(string.IsNullOrWhiteSpace(s.MqttTopic) ? "su tópico" : s.MqttTopic)}\".";
+
+    private static string Hace(TimeSpan t) =>
+        t.TotalMinutes < 1 ? "menos de un minuto"
+        : t.TotalHours < 1 ? $"{(int)t.TotalMinutes} min"
+        : t.TotalDays < 1 ? $"{(int)t.TotalHours} h {t.Minutes} min"
+        : $"{(int)t.TotalDays} día(s)";
 
     private async Task EliminarAsync()
     {
