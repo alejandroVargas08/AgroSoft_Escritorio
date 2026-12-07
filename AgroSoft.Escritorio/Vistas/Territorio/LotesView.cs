@@ -26,6 +26,7 @@ public class LotesView : UserControl
     private readonly StackPanel raiz = new() { Spacing = 16 };
     private readonly MapaSatelital mapa = new() { MinHeight = 340 };
     private readonly Control mapaConControles;
+    private readonly PanelDetalleLote panelDetalle = new();
     private readonly bool puedeGestionar;
     private readonly bool puedeEvaluar;
     private readonly bool puedeVerEvaluaciones;
@@ -91,6 +92,13 @@ public class LotesView : UserControl
         errorEvaluacion = null;
         Pintar();
         _ = CargarEvaluacionesAsync();
+    }
+
+    private void QuitarSublote()
+    {
+        if (subloteResaltado == null) return;
+        subloteResaltado = null;
+        Pintar();
     }
 
     private void AlternarSublote(int id)
@@ -161,6 +169,9 @@ public class LotesView : UserControl
         raiz.Children.Add(fila);
 
         raiz.Children.Add(TarjetaInfo(lote, hijos, subloteActivo));
+
+        panelDetalle.Mostrar(lote.Id, lote.Nombre, subloteActivo?.Id, subloteActivo?.Nombre);
+        raiz.Children.Add(panelDetalle);
     }
 
     private Control TarjetaMapa(Lote lote, List<SubLote> hijos)
@@ -174,7 +185,7 @@ public class LotesView : UserControl
         }
         if (lote.Vertices.Count >= 3)
         {
-            mapa.Poligonos.Add(new CapaPoligono { Vertices = lote.Vertices, Color = color, Opacidad = 0.2, Grosor = 3, ZIndex = 2 });
+            mapa.Poligonos.Add(new CapaPoligono { Vertices = lote.Vertices, Color = color, Opacidad = 0.2, Grosor = 3, ZIndex = 2, AlClic = _ => Dispatcher.UIThread.Post(QuitarSublote) });
         }
         for (var i = 0; i < hijos.Count; i++)
         {
