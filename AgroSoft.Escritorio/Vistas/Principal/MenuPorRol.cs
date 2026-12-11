@@ -18,7 +18,7 @@ public static class MenuPorRol
     private const string Caja = "Package";
     private const string Libro = "BookOpen";
     private const string Conexiones = "Cable";
-    private const string Dron = "Plane";
+    private const string Dron = "Drone";
     private const string Bot = "Bot";
     private const string Birrete = "GraduationCap";
     private const string Check = "CircleCheck";
@@ -63,6 +63,7 @@ public static class MenuPorRol
     private static readonly OpcionMenu OpWiki = new("wiki-epa", "Wiki EPA", Libro, "Enfermedades, plagas y arvenses con síntomas y manejo.");
     private static readonly OpcionMenu OpConexiones = new("conexiones", "Conexiones", Conexiones, "Protocolos, sensores y alertas en tiempo real.");
     private static readonly OpcionMenu OpDrones = new("drones", "Drones", Dron, "Drones, vuelos y análisis NDVI.");
+    private static readonly OpcionMenu OpAlertas = new("alertas", "Alertas", "TriangleExclamationPoint", "Sensores fuera de rango, stock bajo y tareas por vencer.");
     private static readonly OpcionMenu OpReportes = new("reportes", "Reportes", Barras, "Reportes de producción, tareas y ventas.");
 
     // Agrupados por sección, como en la web
@@ -74,7 +75,7 @@ public static class MenuPorRol
         new OpcionMenu("mis-tareas", "Mis Tareas", Tareas, "Actividades que te asignó tu instructor y su estado de entrega."),
         new OpcionMenu("mis-novedades", "Mis Novedades", "CircleExclamationPoint", "Novedades que reportaste y la respuesta del instructor."),
         Con(OpCultivos, "Producción"), OpLotes, OpActividades, OpIncidencias, OpInventario,
-        Con(OpConexiones, "Monitoreo"), OpDrones,
+        Con(OpConexiones, "Monitoreo"), OpDrones, OpAlertas,
         Con(OpWiki, "Consulta"),
         new OpcionMenu("agrobot", "Consultas / AgroBot", Bot, "Asistente agrícola con IA: preguntas y análisis de fotos."),
     };
@@ -88,7 +89,7 @@ public static class MenuPorRol
         Con(OpActividades, "Producción"), OpCultivos, OpLotes, OpIncidencias,
         new OpcionMenu("tratamientos", "Tratamientos", Matraz, "Tratamientos aplicados a las incidencias."),
         OpInventario,
-        Con(OpConexiones, "Monitoreo"), OpDrones,
+        Con(OpConexiones, "Monitoreo"), OpDrones, OpAlertas,
         Con(OpReportes, "Consulta"), OpWiki,
         new OpcionMenu("agrobot", "Consultas", Bot, "Asistente agrícola con IA: preguntas y análisis de fotos."),
     };

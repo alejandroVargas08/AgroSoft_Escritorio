@@ -402,6 +402,8 @@ public partial class MainWindow : Window
                 return new IncidenciasView();
             case "notificaciones":
                 return new NotificacionesView();
+            case "alertas":
+                return new AgroSoft.Escritorio.Vistas.Notificaciones.AlertasView();
             case "configuracion":
                 return new ConfiguracionView(() => ModalCierre.IsVisible = true);
             case "inicio":

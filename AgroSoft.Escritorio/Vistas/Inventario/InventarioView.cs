@@ -170,7 +170,7 @@ public class InventarioView : UserControl
                 CornerRadius = new CornerRadius(12),
                 Padding = new Thickness(12),
                 Margin = new Thickness(0, 0, 0, 16),
-                Child = UiDron.Fila(8, UiDron.I("CircleAlert", "#EF4444", 16),
+                Child = UiDron.Fila(8, UiDron.I("CircleExclamationPoint", "#EF4444", 16),
                     UiDron.T($"{bajos.Count} item(s) bajo el stock mínimo: {string.Join(", ", bajos.Select(i => i.Nombre))}", 14, "#B91C1C", FontWeight.Medium)),
             });
         }

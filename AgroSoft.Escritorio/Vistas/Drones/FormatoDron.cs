@@ -15,7 +15,7 @@ public static class FormatoDron
         if (string.IsNullOrWhiteSpace(valor)) return "—";
         var texto = valor.Length == 10 ? $"{valor}T12:00:00" : valor;
         return DateTime.TryParse(texto, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out var fecha)
-            ? fecha.ToString("dd MMM yyyy", Colombia)
+            ? fecha.ToString("dd 'de' MMM 'de' yyyy", Colombia).Replace(".", string.Empty)
             : valor;
     }
 
