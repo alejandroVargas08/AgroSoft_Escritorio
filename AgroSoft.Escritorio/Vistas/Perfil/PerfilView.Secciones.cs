@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using AgroSoft.Escritorio.Api;
@@ -46,7 +48,8 @@ public partial class PerfilView
 
         perfil = r.Dato;
         AplicarEncabezado(perfil);
-        ZonaDatos.Children.Add(TarjetaDatos(perfil));
+        PintarDatos();
+        _ = CargarResumenAsync();
 
         var seguridad = TarjetaSeguridad(perfil);
         seguridad.Margin = new Thickness(0, 24, 0, 0);
@@ -84,6 +87,128 @@ public partial class PerfilView
         etiqueta.Text = texto;
         etiqueta.Foreground = UiDron.Tc(exito switch { true => "#047857", false => "#DC2626", null => UiDron.Muted });
         etiqueta.IsVisible = texto.Length > 0;
+    }
+
+    private bool editando;
+    private (int Aprobadas, double Horas, int Novedades)? resumen;
+
+    private void PintarDatos()
+    {
+        if (perfil == null) return;
+        ZonaDatos.Children.Clear();
+        if (editando)
+        {
+            ZonaDatos.Children.Add(TarjetaDatos(perfil));
+            return;
+        }
+        var vista = new StackPanel { Spacing = 16 };
+        if (resumen is { } r) vista.Children.Add(TarjetaResumen(r));
+        vista.Children.Add(TarjetaInformacion(perfil));
+        if (perfil.ProgramaFormacion is { } programa) vista.Children.Add(TarjetaPrograma(programa, string.IsNullOrWhiteSpace(programa.Estado) ? perfil.Estado : programa.Estado));
+        ZonaDatos.Children.Add(vista);
+    }
+
+    /// <summary>"Mi resumen" del aprendiz: tareas aprobadas, horas y novedades, como la web.</summary>
+    private async Task CargarResumenAsync()
+    {
+        if (SesionActual.Usuario?.Rol != RolUsuario.Aprendiz) return;
+        var tTareas = TareasService.MisTareasAsync();
+        var tNovedades = NovedadesService.MiasAsync();
+        var tareas = (await tTareas).Dato ?? new List<TareaAsignada>();
+        var novedades = (await tNovedades).Dato ?? new List<Novedad>();
+        resumen = (tareas.Count(t => t.Estado == "APROBADA"), tareas.Sum(t => t.HorasTrabajadas ?? 0), novedades.Count);
+        PintarDatos();
+    }
+
+    // Fila con icono redondeado de color, etiqueta pequeña y valor
+    private static Control FilaIcono(string icono, string fondo, string tinta, string etiqueta, Control valor, bool linea = true)
+    {
+        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), ColumnSpacing = 14 };
+        grid.Children.Add(new Border
+        {
+            Width = 34,
+            Height = 34,
+            CornerRadius = new CornerRadius(999),
+            Background = UiDron.C(fondo),
+            VerticalAlignment = VerticalAlignment.Center,
+            Child = UiDron.I(icono, tinta, 16),
+        });
+        var textos = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
+        textos.Children.Add(UiDron.T(etiqueta, 12, UiDron.Muted));
+        textos.Children.Add(valor);
+        Grid.SetColumn(textos, 1);
+        grid.Children.Add(textos);
+        return new Border
+        {
+            BorderBrush = UiDron.C(UiDron.Borde),
+            BorderThickness = new Thickness(0, 0, 0, linea ? 1 : 0),
+            Padding = new Thickness(0, 10),
+            Child = grid,
+        };
+    }
+
+    private static TextBlock Valor(string texto) => UiDron.T(string.IsNullOrWhiteSpace(texto) ? "No registrada" : texto, 15, UiDron.Texto, FontWeight.SemiBold);
+
+    private static Control TarjetaResumen((int Aprobadas, double Horas, int Novedades) r)
+    {
+        var panel = new StackPanel();
+        var t = UiDron.T("Mi resumen", 18, UiDron.Texto, FontWeight.SemiBold);
+        t.Margin = new Thickness(0, 0, 0, 8);
+        panel.Children.Add(t);
+        Control Fila(string icono, string fondo, string tinta, string etiqueta, string valor, bool linea)
+        {
+            var g = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), ColumnSpacing = 14 };
+            g.Children.Add(new Border { Width = 38, Height = 38, CornerRadius = new CornerRadius(10), Background = UiDron.C(fondo), Child = UiDron.I(icono, tinta, 18) });
+            var e = UiDron.T(etiqueta, 15, UiDron.Muted);
+            e.VerticalAlignment = VerticalAlignment.Center;
+            Grid.SetColumn(e, 1);
+            g.Children.Add(e);
+            var v = UiDron.T(valor, 20, UiDron.Texto, FontWeight.Bold, false);
+            v.VerticalAlignment = VerticalAlignment.Center;
+            Grid.SetColumn(v, 2);
+            g.Children.Add(v);
+            return new Border { BorderBrush = UiDron.C(UiDron.Borde), BorderThickness = new Thickness(0, 0, 0, linea ? 1 : 0), Padding = new Thickness(0, 12), Child = g };
+        }
+        panel.Children.Add(Fila("CircleCheck", "#D1FAE5", "#047857", "Tareas aprobadas", r.Aprobadas.ToString(), true));
+        panel.Children.Add(Fila("Clock", "#EDE9FE", "#6D28D9", "Horas acumuladas", $"{r.Horas:0.#}h", true));
+        panel.Children.Add(Fila("CircleExclamationPoint", "#FEF3C7", "#B45309", "Novedades reportadas", r.Novedades.ToString(), false));
+        return UiDron.Card(panel, new Thickness(20));
+    }
+
+    private Control TarjetaInformacion(PerfilUsuario p)
+    {
+        var panel = new StackPanel();
+        var cabeza = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(0, 0, 0, 8) };
+        cabeza.Children.Add(UiDron.T("Información personal", 18, UiDron.Texto, FontWeight.SemiBold));
+        var editar = UiDron.Btn("Editar", "outline", Ico.Lapiz, true, () =>
+        {
+            editando = true;
+            PintarDatos();
+        });
+        Grid.SetColumn(editar, 1);
+        cabeza.Children.Add(editar);
+        panel.Children.Add(cabeza);
+        panel.Children.Add(FilaIcono("Mail", "#E0F2FE", "#0369A1", "Correo", Valor(p.Correo)));
+        panel.Children.Add(FilaIcono("Phone", "#D1FAE5", "#047857", "Teléfono", Valor(p.Telefono)));
+        panel.Children.Add(FilaIcono("MapPin", "#FFF3E0", "#F16C07", "Ubicación", Valor(p.Ubicacion ?? string.Empty), false));
+        return UiDron.Card(panel, new Thickness(20));
+    }
+
+    private static Control TarjetaPrograma(ProgramaPerfil programa, string estado)
+    {
+        var panel = new StackPanel();
+        var titulo = UiDron.Fila(8, UiDron.I("GraduationCap", UiDron.Primario, 20), UiDron.T("Programa de Formación SENA", 18, UiDron.Texto, FontWeight.SemiBold, false));
+        titulo.Margin = new Thickness(0, 0, 0, 8);
+        panel.Children.Add(titulo);
+        const string fondo = "#EBF3ED";
+        panel.Children.Add(FilaIcono("BookOpen", fondo, UiDron.Primario, "Programa", Valor(programa.Nombre)));
+        panel.Children.Add(FilaIcono("Award", fondo, UiDron.Primario, "Tipo", Valor(programa.Tipo)));
+        panel.Children.Add(FilaIcono("Hash", fondo, UiDron.Primario, "Ficha", Valor(programa.Ficha)));
+        panel.Children.Add(FilaIcono("Calendar", fondo, UiDron.Primario, "Vigencia",
+            Valor($"{Vistas.Cultivos.UiCultivo.Fecha(programa.FechaInicio)} — {Vistas.Cultivos.UiCultivo.Fecha(programa.FechaFin)}")));
+        var etiqueta = string.IsNullOrWhiteSpace(estado) ? "Activo" : char.ToUpper(estado[0]) + estado[1..];
+        panel.Children.Add(FilaIcono("Activity", fondo, UiDron.Primario, "Estado", UiDron.Badge(etiqueta, "#D1FAE5", "#047857"), false));
+        return UiDron.Card(panel, new Thickness(20));
     }
 
     private Control TarjetaDatos(PerfilUsuario p)
@@ -137,8 +262,12 @@ public partial class PerfilView
         panel.Children.Add(lblMensajeDatos);
 
         btnGuardarDatos = UiDron.Btn("Guardar cambios", "primary", Ico.Check, true, () => _ = GuardarDatosAsync());
-        btnGuardarDatos.HorizontalAlignment = HorizontalAlignment.Left;
-        panel.Children.Add(btnGuardarDatos);
+        var cancelar = UiDron.Btn("Cancelar", "outline", null, true, () =>
+        {
+            editando = false;
+            PintarDatos();
+        });
+        panel.Children.Add(UiDron.Fila(8, btnGuardarDatos, cancelar));
 
         return UiDron.Card(panel, new Thickness(20));
     }
@@ -178,6 +307,8 @@ public partial class PerfilView
             AplicarEncabezado(perfil);
         }
         Aviso(lblMensajeDatos, "Tus datos se guardaron correctamente.", true);
+        editando = false;
+        PintarDatos();
     }
 
     private Control TarjetaSeguridad(PerfilUsuario p)

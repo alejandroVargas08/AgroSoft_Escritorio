@@ -4,7 +4,7 @@
 
     <StackPanel Spacing="24" MaxWidth="720" HorizontalAlignment="Left">
         <StackPanel>
-            <TextBlock Classes="titulo" Text="Perfil"/>
+            <TextBlock Classes="titulo" Text="Mi Perfil"/>
             <TextBlock Classes="subtitulo" Text="Tus datos, tu seguridad y tu inicio de sesión con rostro" Margin="0,4,0,0"/>
         </StackPanel>
 
