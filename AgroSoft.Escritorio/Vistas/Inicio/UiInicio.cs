@@ -84,10 +84,11 @@ public static class UiInicio
 
     public static Border EstadoTarea(string estado) => estado switch
     {
-        "ASIGNADA" => UiDron.Badge("Asignada", "#DBEAFE", "#1D4ED8"),
+        // Los colores de la web: asignada amarillo pollo, en curso naranja, aprobada verde, devuelta rojo
+        "ASIGNADA" => UiDron.Badge("Asignada", "#FFFAD1", "#E6B800"),
         "EN_PROGRESO" => UiDron.Badge("En progreso", "#FFF3E0", "#F16C07"),
         "ENTREGADA" => UiDron.Badge("Entregada", "#FFF3E0", "#F16C07"),
-        "APROBADA" => UiDron.Badge("Aprobada", "#569058", "#FFFFFF"),
+        "APROBADA" => UiDron.Badge("Aprobada", "#D1FAE5", "#047857"),
         "DEVUELTA" => UiDron.Badge("Devuelta", "#FEE2E2", "#B91C1C"),
         "ANALIZADO" => UiDron.Badge("Analizado", "#569058", "#FFFFFF"),
         _ => UiDron.Badge(estado, UiDron.MutedFondo, UiDron.Muted),
@@ -101,10 +102,10 @@ public static class UiInicio
         return panel;
     }
 
-    public static StackPanel TituloTarjeta(string texto, string? icono = null, double tamano = 16)
+    public static StackPanel TituloTarjeta(string texto, string? icono = null, double tamano = 16, string? colorIcono = null)
     {
         var fila = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 0, 0, 12) };
-        if (icono != null) fila.Children.Add(UiDron.I(icono, UiDron.Primario, 16));
+        if (icono != null) fila.Children.Add(UiDron.I(icono, colorIcono ?? UiDron.Primario, 16));
         fila.Children.Add(UiDron.T(texto, tamano, UiDron.Texto, FontWeight.SemiBold));
         return fila;
     }

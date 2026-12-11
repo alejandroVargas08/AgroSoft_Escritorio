@@ -99,10 +99,11 @@ public class InicioAprendizView : UserControl
 
         raiz.Children.Add(UiDron.Rejilla(4, 12, new[]
         {
-            UiInicio.Stat(IcoInicio.Tareas, "Tareas pendientes", pendientes.Count.ToString(), pendientes.Count > 0 ? "amber" : "emerald"),
-            UiInicio.Stat(Ico.Calendario, "Por vencer esta semana", porVencer.ToString(), porVencer > 0 ? "amber" : "emerald"),
-            UiInicio.Stat(IcoInicio.Devolver, "Devueltas", devueltas.ToString(), devueltas > 0 ? "red" : "emerald"),
-            UiInicio.Stat(IcoInicio.Reloj, "Horas acumuladas", $"{UiInicio.Numero(horas)}h", "primary"),
+            // Cada tarjeta con el color de lo que cuenta, como en la web
+            UiInicio.Stat(IcoInicio.Tareas, "Tareas pendientes", pendientes.Count.ToString(), "yellow"),
+            UiInicio.Stat(Ico.Calendario, "Por vencer esta semana", porVencer.ToString(), "orange"),
+            UiInicio.Stat(IcoInicio.Devolver, "Devueltas", devueltas.ToString(), "red"),
+            UiInicio.Stat(IcoInicio.Reloj, "Horas acumuladas", $"{UiInicio.Numero(horas)}h", "violet"),
         }));
 
         var proxima = pendientes.FirstOrDefault();
@@ -123,7 +124,7 @@ public class InicioAprendizView : UserControl
 
         var panel = new StackPanel();
         var cabecera = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(0, 0, 0, 8) };
-        var tituloTarjeta = UiInicio.TituloTarjeta("Tu próxima tarea", IcoInicio.Estrella);
+        var tituloTarjeta = UiInicio.TituloTarjeta("Tu próxima tarea", IcoInicio.Estrella, colorIcono: "#F59E0B");
         tituloTarjeta.Margin = new Thickness(0);
         cabecera.Children.Add(tituloTarjeta);
         var estado = UiInicio.EstadoTarea(tarea.Estado);
@@ -175,17 +176,19 @@ public class InicioAprendizView : UserControl
         if (medidas.Count == 0) return null;
 
         var panel = new StackPanel();
-        panel.Children.Add(UiInicio.TituloTarjeta("Clima ahora en tu lote", IcoInicio.Termometro));
+        panel.Children.Add(UiInicio.TituloTarjeta("Clima ahora en tu lote", IcoInicio.Termometro, colorIcono: "#EF4444"));
         var fila = new WrapPanel { ItemSpacing = 12, LineSpacing = 12 };
         foreach (var s in medidas)
         {
             var valor = s.UltimoValor!.Value;
             var (icono, color, etiqueta, texto) = s.Medida switch
             {
-                "temperatura" => (IcoInicio.Termometro, UiDron.Primario, "Temperatura", $"{UiInicio.Numero(valor)}°C"),
-                "humedad" => (IcoInicio.Gota, UiDron.Primario, "Humedad", $"{UiInicio.Numero(valor)}%"),
-                "uv" => (IcoInicio.Sol, UiDron.Texto, "Índice UV", $"UV {UiInicio.Numero(valor, 0)} · {UiInicio.NivelUv(valor)}"),
-                _ => (Ico.Bombillo, "#F59E0B", "Luminosidad", $"{UiInicio.Lux(valor)} · {UiInicio.NivelLuz(valor)}"),
+                // Cada variable con el color de lo que mide: calor rojo, agua azul, luz amarilla;
+                // el sol del UV toma el color de la escala de la OMS
+                "temperatura" => (IcoInicio.Termometro, "#EF4444", "Temperatura", $"{UiInicio.Numero(valor)}°C"),
+                "humedad" => (IcoInicio.Gota, "#0EA5E9", "Humedad", $"{UiInicio.Numero(valor)}%"),
+                "uv" => (IcoInicio.Sol, ColorUv(valor), "Índice UV", $"UV {UiInicio.Numero(valor, 0)} · {UiInicio.NivelUv(valor)}"),
+                _ => (Ico.Bombillo, "#EAB308", "Luminosidad", $"{UiInicio.Lux(valor)} · {UiInicio.NivelLuz(valor)}"),
             };
             var textos = new StackPanel();
             textos.Children.Add(UiDron.T(etiqueta, 12, UiDron.Muted));
@@ -211,6 +214,9 @@ public class InicioAprendizView : UserControl
         }
         return UiDron.Card(panel);
     }
+
+    private static string ColorUv(double uv) =>
+        uv <= 2 ? "#16A34A" : uv <= 5 ? "#EAB308" : uv <= 7 ? "#F97316" : uv <= 10 ? "#DC2626" : "#7C3AED";
 
     private Control TarjetaNotificaciones()
     {

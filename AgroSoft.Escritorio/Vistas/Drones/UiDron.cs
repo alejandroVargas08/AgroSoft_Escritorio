@@ -277,6 +277,11 @@ public static class UiDron
             "emerald" => ("#D1FAE5", "#047857"),
             "red" => ("#FEE2E2", "#B91C1C"),
             "blue" => ("#DBEAFE", "#1D4ED8"),
+            // Los mismos de la web
+            "yellow" => ("#FFF0A0", "#E6B800"),
+            "orange" => ("#FFF3E0", "#F16C07"),
+            "violet" => ("#EDE9FE", "#6D28D9"),
+            "sky" => ("#E0F2FE", "#0369A1"),
             _ => ("#1A2D7A3E", Primario),
         };
         var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*") };
