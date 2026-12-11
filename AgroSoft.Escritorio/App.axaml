@@ -106,7 +106,7 @@
         <StyleInclude Source="avares://AgroSoft/Estilos/Web.axaml"/>
 
         <Style Selector="Window">
-            <Setter Property="Icon" Value="/Assets/agrosoft-icono.png"/>
+            <Setter Property="Icon" Value="/Assets/agrosoft.ico"/>
         </Style>
 
         <Style Selector="TextBlock.etiqueta">
