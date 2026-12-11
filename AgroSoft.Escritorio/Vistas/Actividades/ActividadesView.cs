@@ -46,6 +46,33 @@ public static class UiActividad
             : ("ClipboardList", "#EBF3ED", "#2D7A3E");
     }
 
+    /// <summary>
+    /// Filtros en píldora como la web: el elegido va difuminado con su color (fondo, borde, texto),
+    /// los demás en gris.
+    /// </summary>
+    public static Control Pildoras(IEnumerable<string> opciones, string activo,
+        IReadOnlyDictionary<string, (string Fondo, string Borde, string Texto)> colores, Action<string> elegir)
+    {
+        var fila = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 0, 0, 16) };
+        foreach (var f in opciones)
+        {
+            var esActivo = f == activo;
+            var (fondo, borde, texto) = colores.TryGetValue(f, out var c) ? c : ("#F0F9FF", "#7DD3FC", "#0369A1");
+            var pildora = new Border
+            {
+                CornerRadius = new CornerRadius(999),
+                Padding = new Thickness(12, 6),
+                BorderThickness = new Thickness(1),
+                Background = esActivo ? UiDron.C(fondo) : UiDron.C(UiDron.MutedFondo),
+                BorderBrush = esActivo ? UiDron.C(borde) : Brushes.Transparent,
+                Child = UiDron.T(f, 12, esActivo ? texto : UiDron.Muted, FontWeight.SemiBold, false),
+            };
+            var elegido = f;
+            fila.Children.Add(UiCultivo.Clic(pildora, () => elegir(elegido)));
+        }
+        return fila;
+    }
+
     public static string Normalizar(string? texto)
     {
         var d = (texto ?? string.Empty).Trim().ToLowerInvariant().Normalize(NormalizationForm.FormD);
@@ -251,31 +278,11 @@ public class ActividadesView : UserControl
         };
     }
 
-    private Control BarraFiltros()
+    private Control BarraFiltros() => UiActividad.Pildoras(Filtros, filtro, ColorFiltro, f =>
     {
-        var fila = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 0, 0, 16) };
-        foreach (var f in Filtros)
-        {
-            var activo = f == filtro;
-            var (fondo, borde, texto) = ColorFiltro[f];
-            var pildora = new Border
-            {
-                CornerRadius = new CornerRadius(999),
-                Padding = new Thickness(12, 6),
-                BorderThickness = new Thickness(1),
-                Background = activo ? UiDron.C(fondo) : UiDron.C(UiDron.MutedFondo),
-                BorderBrush = activo ? UiDron.C(borde) : Brushes.Transparent,
-                Child = UiDron.T(f, 12, activo ? texto : UiDron.Muted, FontWeight.SemiBold, false),
-            };
-            var elegido = f;
-            fila.Children.Add(UiCultivo.Clic(pildora, () =>
-            {
-                filtro = elegido;
-                Pintar();
-            }));
-        }
-        return fila;
-    }
+        filtro = f;
+        Pintar();
+    });
 
     private IEnumerable<Actividad> Filtradas() => actividades
         .Where(a => filtro == "Todas" || UiActividad.Etiqueta(a.Estado) == filtro)
