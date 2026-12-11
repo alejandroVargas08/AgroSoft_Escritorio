@@ -397,7 +397,7 @@ public partial class MainWindow : Window
             case "perfil":
                 return new PerfilView(sesion);
             case "actividades":
-                return new ActividadesView();
+                return new ActividadesView(Abrir);
             case "incidencias":
                 return new IncidenciasView();
             case "notificaciones":
