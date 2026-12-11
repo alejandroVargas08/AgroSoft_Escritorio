@@ -34,9 +34,10 @@ public static class UiIncidencia
 
     public static (string Fondo, string Tinta) ColorSeveridad(string severidad) => severidad switch
     {
+        // Como la web: baja amarillo pollo, media naranja, alta rojo
         "high" => ("#FEE2E2", "#B91C1C"),
-        "medium" => ("#FEF3C7", "#B45309"),
-        _ => ("#D1FAE5", "#047857"),
+        "medium" => ("#FFF3E0", "#F16C07"),
+        _ => ("#FFFAD1", "#E6B800"),
     };
 
     public static Border Severidad(string severidad)
@@ -47,9 +48,9 @@ public static class UiIncidencia
 
     public static Border Estado(string estado) => estado switch
     {
-        "in_treatment" => UiDron.Badge("En tratamiento", "#DBEAFE", "#1D4ED8"),
-        "resolved" => UiDron.Badge("Resuelta", "#569058", "#FFFFFF"),
-        _ => UiDron.Badge("Abierta", "#FEE2E2", "#B91C1C"),
+        "in_treatment" => UiDron.Badge("En tratamiento", "#FFF3E0", "#F16C07"),
+        "resolved" => UiDron.Badge("Resuelta", "#D1FAE5", "#047857"),
+        _ => UiDron.Badge("Abierta", "#FFFAD1", "#E6B800"),
     };
 
     public static int OrdenEstado(string estado) => estado switch

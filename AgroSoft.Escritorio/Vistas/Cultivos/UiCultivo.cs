@@ -129,7 +129,7 @@ public static class UiCultivo
             {
                 Padding = new Thickness(0, 10),
                 CornerRadius = new CornerRadius(8),
-                Background = esActiva ? Brushes.White : Brushes.Transparent,
+                Background = esActiva ? UiDron.C("#FFFFFF") : Brushes.Transparent,
                 BorderBrush = esActiva ? UiDron.C("#1A2D7A3E") : null,
                 BorderThickness = new Thickness(esActiva ? 1 : 0),
                 BoxShadow = esActiva ? BoxShadows.Parse("0 1 2 0 #0D000000") : default,
