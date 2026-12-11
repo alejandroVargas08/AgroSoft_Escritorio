@@ -149,7 +149,7 @@
                     <Border x:Name="CajaLogo" DockPanel.Dock="Top" Height="64" BorderBrush="{DynamicResource Borde}" BorderThickness="0,0,0,1" Padding="16,0">
                         <StackPanel x:Name="FilaLogo" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
                             <Border Width="36" Height="36" CornerRadius="12" ClipToBounds="True">
-                                <Image x:Name="ImgLogo" Stretch="Uniform"/>
+                                <Image x:Name="ImgLogo" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality"/>
                             </Border>
                             <StackPanel x:Name="TextosLogo" VerticalAlignment="Center">
                                 <TextBlock Text="AgroSoft" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource Texto}"/>

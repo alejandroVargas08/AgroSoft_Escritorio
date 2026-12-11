@@ -156,7 +156,7 @@
                 <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="48,64">
                     <Border Width="112" Height="112" CornerRadius="24" ClipToBounds="True" HorizontalAlignment="Center"
                             BoxShadow="0 25 50 -12 #40000000">
-                        <Image x:Name="ImgLogo" Stretch="Uniform"/>
+                        <Image x:Name="ImgLogo" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality"/>
                     </Border>
 
                     <TextBlock Text="AgroSoft" FontSize="36" FontWeight="Bold" Foreground="White"

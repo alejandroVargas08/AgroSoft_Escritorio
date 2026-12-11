@@ -37,7 +37,7 @@ public partial class LoginWindow : Window
 
     private void CargarLogos()
     {
-        var agrosoft = Cargar("logo-agrosoft.png");
+        var agrosoft = Cargar("logo-agrosoft-menu.png");
         if (agrosoft != null) ImgLogo.Source = agrosoft;
 
         var sena = Cargar("logo-sena.png");

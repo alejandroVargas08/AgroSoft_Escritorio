@@ -69,7 +69,7 @@ public partial class MainWindow : Window
 
         try
         {
-            ImgLogo.Source = new Bitmap(AssetLoader.Open(new Uri(App.Recurso("Assets/logo-agrosoft.png"))));
+            ImgLogo.Source = new Bitmap(AssetLoader.Open(new Uri(App.Recurso("Assets/logo-agrosoft-menu.png"))));
         }
         catch (Exception)
         {
