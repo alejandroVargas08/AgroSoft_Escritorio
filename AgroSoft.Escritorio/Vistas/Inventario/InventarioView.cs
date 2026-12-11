@@ -19,6 +19,23 @@ public static class IcoInventario
     public const string Caja = "Package";
     public const string Entrada = "ArrowDownToLine";
     public const string Salida = "ArrowUpFromLine";
+
+    /// <summary>Icono y color del insumo según su nombre y categoría, como en la web.</summary>
+    public static (string Icono, string Fondo, string Tinta) DeInsumo(string nombre, string categoria, bool herramienta)
+    {
+        var t = AgroSoft.Escritorio.Vistas.Actividades.UiActividad.Normalizar($"{nombre} {categoria}");
+        bool Tiene(params string[] claves) => claves.Any(t.Contains);
+        return Tiene("tijera") ? ("Scissors", "#FFF3E0", "#F16C07")
+            : Tiene("guadana", "desbrozadora") ? ("Axe", "#FFF3E0", "#F16C07")
+            : Tiene("abono", "compost", "organic") ? ("Shovel", "#FEF3C7", "#92400E")
+            : Tiene("fertiliz", "nutri", "foliar") ? ("Package", "#D1FAE5", "#047857")
+            : Tiene("fungic", "insectic", "herbic", "plaguic", "pestic", "agroquim") ? ("SprayCan", "#EDE9FE", "#6D28D9")
+            : Tiene("semilla", "colino", "plantula") ? ("Bean", "#FEF3C7", "#B45309")
+            : Tiene("riego", "manguera", "gotero", "agua") ? ("Droplets", "#E0F2FE", "#0369A1")
+            : Tiene("combustible", "gasolina", "aceite") ? ("Fuel", "#F1F5F9", "#334155")
+            : herramienta ? ("Wrench", "#FFF3E0", "#F16C07")
+            : ("FlaskConical", "#EBF3ED", "#2D7A3E");
+    }
 }
 
 public class InventarioView : UserControl

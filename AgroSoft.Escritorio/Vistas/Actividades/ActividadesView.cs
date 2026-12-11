@@ -165,13 +165,21 @@ public class ActividadesView : UserControl
         await CargarAsync();
     }
 
+    /// <summary>Apartar insumos: desde una tarjeta para esa actividad, desde el encabezado se elige.</summary>
+    private async Task InsumosAsync(Actividad? actividad)
+    {
+        if (Ventana() is not Window ventana) return;
+        var lista = actividades.Where(x => UiActividad.Etiqueta(x.Estado) != "Finalizada" && x.Estado != "Cancelada").ToList();
+        await new InsumosActividadWindow(actividad, lista).ShowDialog<bool>(ventana);
+    }
+
     private void Pintar()
     {
         raiz.Children.Clear();
 
         var acciones = new List<Control>
         {
-            UiDron.Btn("Insumos", "outline", "PackagePlus", clic: () => abrir?.Invoke("inventario")),
+            UiDron.Btn("Insumos", "outline", "PackagePlus", clic: () => _ = InsumosAsync(null)),
         };
         if (puedeGestionar) acciones.Add(UiDron.Btn("Nueva Actividad", "primary", Ico.Mas, clic: () => _ = NuevaAsync()));
         var cabecera = UiDron.Cabecera("Actividades Agrícolas", "Labores y Tareas de Campo", null, acciones.ToArray());
@@ -336,7 +344,7 @@ public class ActividadesView : UserControl
             ? UiDron.Fila(4, UiDron.I("UserCheck", UiDron.Primario, 12), UiDron.T("Asignar", 12, UiDron.Primario, FontWeight.SemiBold, false))
             : UiDron.Fila(4, UiDron.I("PackagePlus", "#0369A1", 12), UiDron.T("Insumos", 12, "#0369A1", FontWeight.SemiBold, false));
         Grid.SetColumn(enlace, 1);
-        pie.Children.Add(UiCultivo.Clic(enlace, () => _ = AbrirAsync(a)));
+        pie.Children.Add(UiCultivo.Clic(enlace, () => _ = puedeAsignar ? AbrirAsync(a) : InsumosAsync(a)));
 
         var contenedor = new DockPanel();
         var bordePie = new Border

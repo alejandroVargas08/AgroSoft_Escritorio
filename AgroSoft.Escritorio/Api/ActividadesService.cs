@@ -49,6 +49,14 @@ namespace AgroSoft.Escritorio.Api
         public List<OmisionAsignacion> Omitidas { get; set; } = new();
     }
 
+    public class ReservaInsumo
+    {
+        public int Id { get; set; }
+        public int ActividadId { get; set; }
+        public int InsumoId { get; set; }
+        public double CantidadReservada { get; set; }
+    }
+
     public static class PermisosActividades
     {
         public const string Gestionar = "actividades.gestionar";
@@ -81,6 +89,16 @@ namespace AgroSoft.Escritorio.Api
 
         public static Task<RespuestaApi<object>> QuitarAsignacionAsync(int actividadId, int asignacionId) =>
             ApiCliente.DeleteAsync<object>($"actividades/{actividadId}/asignaciones/{asignacionId}");
+
+        public static Task<RespuestaApi<List<ReservaInsumo>>> ReservasAsync(int actividadId) =>
+            ApiCliente.GetAsync<List<ReservaInsumo>>($"actividad/{actividadId}/insumoReserva");
+
+        public static Task<RespuestaApi<ReservaInsumo>> ReservarAsync(int actividadId, int insumoId, double cantidad) =>
+            ApiCliente.PostAsync<ReservaInsumo>($"actividad/{actividadId}/insumoReserva", new
+            {
+                insumoId,
+                cantidadReservada = cantidad,
+            });
 
         public static Task<RespuestaApi<List<AprendizFicha>>> AprendicesAsync() =>
             ApiCliente.GetAsync<List<AprendizFicha>>("aprendices/resumen");
