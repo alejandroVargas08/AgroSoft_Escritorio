@@ -144,7 +144,7 @@ public class PanelDetalleLote : UserControl
         }
         var filas = lista.Select(c => new Control[]
         {
-            UiCultivo.Celda(c.NombreCultivo, UiDron.Texto, FontWeight.Bold),
+            UiCultivo.NombreConIcono(c.NombreCultivo),
             UiCultivo.Celda(c.TipoCultivo),
             UiCultivo.Celda(UiCultivo.Fecha(c.FechaSiembra), UiDron.Texto),
             UiCultivo.Celda(UiCultivo.Fecha(c.FechaFinalizacion), UiDron.Texto),
@@ -169,19 +169,19 @@ public class PanelDetalleLote : UserControl
         var panel = new StackPanel { Spacing = 12 };
         panel.Children.Add(UiDron.Rejilla(3, 12, new[]
         {
-            UiDron.StatCard(IcoCultivo.Escala, "Total cosechado", Valor($"{UiCultivo.Numero(totalKg, 2)} kg"), $"{lista.Count} registro{plural}"),
-            UiDron.StatCard(Ico.Hoja, "Stock disponible", Valor($"{UiCultivo.Numero(stockKg, 2)} kg"), null, "emerald"),
-            UiDron.StatCard(IcoCultivo.Recorte, "Cultivos con cosecha", Valor(lista.Select(h => h.CultivoId).Distinct().Count().ToString()), null, "blue"),
+            UiDron.StatCard("Wheat", "Total cosechado", Valor($"{UiCultivo.Numero(totalKg, 2)} kg"), $"{lista.Count} registro{plural}", "orange"),
+            UiDron.StatCard("Warehouse", "Stock disponible", Valor($"{UiCultivo.Numero(stockKg, 2)} kg"), null, "sky"),
+            UiDron.StatCard(Ico.Brote, "Cultivos con cosecha", Valor(lista.Select(h => h.CultivoId).Distinct().Count().ToString()), null, "emerald"),
         }));
 
         var filas = lista.Select(h => new Control[]
         {
             UiCultivo.Celda(UiCultivo.Fecha(h.FechaCosecha), UiDron.Texto),
-            UiCultivo.Celda(nombres.TryGetValue(h.CultivoId, out var n) ? n : $"Cultivo #{h.CultivoId}", UiDron.Texto, FontWeight.Bold),
+            UiCultivo.NombreConIcono(nombres.TryGetValue(h.CultivoId, out var n) ? n : $"Cultivo #{h.CultivoId}"),
             UiCultivo.Celda(UiCultivo.Numero(h.CantidadKg, 2), UiDron.Texto, FontWeight.Bold),
             UiCultivo.Calidad(h.Calidad),
             UiCultivo.Celda(string.IsNullOrWhiteSpace(h.Responsable) ? "—" : h.Responsable),
-            UiCultivo.Celda(string.IsNullOrWhiteSpace(h.Destino) ? "—" : h.Destino),
+            UiCultivo.Destino(h.Destino),
         }).ToList();
         panel.Children.Add(UiCultivo.Tabla(
             new[] { "Fecha", "Cultivo", "Cantidad (kg)", "Calidad", "Responsable", "Destino" },

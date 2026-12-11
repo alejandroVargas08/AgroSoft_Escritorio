@@ -280,7 +280,7 @@ public class CultivosView : UserControl
                 UiCultivo.Celda(UiCultivo.Unidad(h.Unidad)),
                 UiCultivo.Calidad(h.Calidad),
                 UiCultivo.Celda(string.IsNullOrWhiteSpace(h.Responsable) ? "—" : h.Responsable),
-                UiCultivo.Celda(string.IsNullOrWhiteSpace(h.Destino) ? "—" : h.Destino),
+                UiCultivo.Destino(h.Destino),
                 UiCultivo.Celda(string.IsNullOrWhiteSpace(h.Observaciones) ? "—" : h.Observaciones, max: 200),
             };
         }).ToList();

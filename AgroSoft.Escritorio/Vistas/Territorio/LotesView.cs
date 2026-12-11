@@ -363,10 +363,11 @@ public class LotesView : UserControl
                 var chips = new WrapPanel { ItemSpacing = 8, LineSpacing = 8 };
                 foreach (var e in evaluaciones.Take(5))
                 {
-                    var fecha = DateTime.TryParse(e.CreadoEn, out var f) ? f.ToLocalTime().ToString("d/M/yyyy") : e.CreadoEn;
+                    var fecha = DateTime.TryParse(e.CreadoEn, out var f) ? f.ToLocalTime().ToString("dd/MM/yyyy") : e.CreadoEn;
                     var resumen = e.MejorCultivo != null ? $"{e.MejorCultivo.Nombre} ({e.MejorCultivo.Puntaje:0})" : e.Estado.ToLowerInvariant();
                     var chip = new Button { Content = $"{fecha} · {resumen}" };
                     chip.Classes.Add("chip");
+                    chip.CornerRadius = new CornerRadius(999);
                     var ev = e;
                     chip.Click += (_, _) => AbrirEvaluacion(ev.Id, ev.Nombre);
                     chips.Children.Add(chip);

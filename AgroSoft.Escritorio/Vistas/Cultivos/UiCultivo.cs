@@ -56,7 +56,7 @@ public static class UiCultivo
         if (string.IsNullOrWhiteSpace(valor)) return "—";
         var texto = valor.Length >= 10 ? valor[..10] : valor;
         return DateTime.TryParseExact(texto, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var f)
-            ? f.ToString("dd MMM yyyy", Colombia)
+            ? f.ToString("dd 'de' MMM 'de' yyyy", Colombia).Replace(".", string.Empty)
             : valor;
     }
 
@@ -97,7 +97,7 @@ public static class UiCultivo
     {
         var (texto, fondo, color) = calidad switch
         {
-            "A" => ("Primera", "#569058", "#FFFFFF"),
+            "A" => ("Primera", "#DCFCE7", "#15803D"),
             "B" => ("Segunda", "#FFF3E0", "#F16C07"),
             "C" => ("Tercera", "#FEE2E2", "#B91C1C"),
             _ => (calidad, UiDron.MutedFondo, UiDron.Muted),
@@ -111,6 +111,45 @@ public static class UiCultivo
             VerticalAlignment = VerticalAlignment.Center,
             Child = UiDron.T(texto, 10, color, FontWeight.Bold, false),
         };
+    }
+
+    /// <summary>Destino de la cosecha como etiqueta, con los colores de la web.</summary>
+    public static Control Destino(string? destino)
+    {
+        if (string.IsNullOrWhiteSpace(destino)) return Celda("—");
+        var (fondo, tinta) = destino switch
+        {
+            "Venta" => ("#D1FAE5", "#047857"),
+            "Almacenamiento" => ("#E0F2FE", "#0369A1"),
+            "Autoconsumo" => ("#FEF3C7", "#92400E"),
+            "Transformación" => ("#EDE9FE", "#6D28D9"),
+            _ => (UiDron.MutedFondo, UiDron.Muted),
+        };
+        return new Border
+        {
+            Background = UiDron.C(fondo),
+            CornerRadius = new CornerRadius(999),
+            Padding = new Thickness(8, 2),
+            HorizontalAlignment = HorizontalAlignment.Left,
+            VerticalAlignment = VerticalAlignment.Center,
+            Child = UiDron.T(destino, 10, tinta, FontWeight.Bold, false),
+        };
+    }
+
+    /// <summary>Nombre del cultivo con su icono redondo de color, como en las tablas de la web.</summary>
+    public static Control NombreConIcono(string? nombre)
+    {
+        var (icono, fondo, tinta) = IconoDeCultivo(nombre);
+        return UiDron.Fila(8,
+            new Border
+            {
+                Width = 24,
+                Height = 24,
+                CornerRadius = new CornerRadius(999),
+                Background = UiDron.C(fondo),
+                Child = UiDron.I(icono, tinta, 12),
+            },
+            Celda(string.IsNullOrWhiteSpace(nombre) ? "—" : nombre, UiDron.Texto, FontWeight.Bold));
     }
 
     public static (string Fondo, string Icono) ColorTipo(string tipo) => tipo switch
