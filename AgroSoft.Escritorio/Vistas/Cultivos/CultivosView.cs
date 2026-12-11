@@ -140,7 +140,7 @@ public class CultivosView : UserControl
                 filtroLote = null;
                 Pintar();
             }));
-            limpiar.Foreground = UiDron.C(UiDron.Muted);
+            limpiar.Foreground = UiDron.Tc(UiDron.Muted);
             filtro.Children.Add(limpiar);
         }
         raiz.Children.Add(filtro);
@@ -219,7 +219,7 @@ public class CultivosView : UserControl
 
         var tarjeta = new Border
         {
-            Background = Brushes.White,
+            Background = UiDron.C("#FFFFFF"),
             BorderBrush = UiDron.C(UiDron.Borde),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(12),

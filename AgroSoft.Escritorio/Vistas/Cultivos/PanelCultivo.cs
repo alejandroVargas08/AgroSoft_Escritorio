@@ -147,7 +147,7 @@ public class PanelCultivo : Border
 
         var encabezado = new Border
         {
-            Background = Brushes.White,
+            Background = UiDron.C("#FFFFFF"),
             BorderBrush = UiDron.C(UiDron.Borde),
             BorderThickness = new Thickness(0, 0, 0, 1),
             Padding = new Thickness(20),
@@ -158,7 +158,7 @@ public class PanelCultivo : Border
 
         var pestanas = new Border
         {
-            Background = Brushes.White,
+            Background = UiDron.C("#FFFFFF"),
             BorderBrush = UiDron.C(UiDron.Borde),
             BorderThickness = new Thickness(0, 0, 0, 1),
             Padding = new Thickness(20, 0),
@@ -224,7 +224,7 @@ public class PanelCultivo : Border
             Text = "INFORMACIÓN DEL CULTIVO",
             FontSize = 12,
             FontWeight = FontWeight.SemiBold,
-            Foreground = UiDron.C(UiDron.Muted),
+            Foreground = UiDron.Tc(UiDron.Muted),
         });
         var datos = new (string, string)[]
         {

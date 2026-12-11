@@ -29,7 +29,7 @@ public class ConfirmarWindow : Window
         SizeToContent = SizeToContent.Height;
         CanResize = false;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        Background = Brushes.White;
+        Background = UiDron.C("#FFFFFF");
 
         lblError = UiDron.T(string.Empty, 13, "#B91C1C");
         error = new Border

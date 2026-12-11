@@ -58,7 +58,7 @@ public partial class PerfilView
         LblNombre.Text = p.NombreCompleto;
         LblCorreo.Text = p.Correo;
         if (!string.IsNullOrWhiteSpace(p.Rol)) LblRol.Text = p.Rol;
-        LblInicial.Text = p.Nombre.Length > 0 ? p.Nombre[..1].ToUpperInvariant() : "U";
+        LblInicial.Text = Iniciales(p.NombreCompleto);
     }
 
     private static Control Dato(string etiqueta, string valor)
@@ -82,7 +82,7 @@ public partial class PerfilView
     private static void Aviso(TextBlock etiqueta, string texto, bool? exito)
     {
         etiqueta.Text = texto;
-        etiqueta.Foreground = UiDron.C(exito switch { true => "#047857", false => "#DC2626", null => UiDron.Muted });
+        etiqueta.Foreground = UiDron.Tc(exito switch { true => "#047857", false => "#DC2626", null => UiDron.Muted });
         etiqueta.IsVisible = texto.Length > 0;
     }
 

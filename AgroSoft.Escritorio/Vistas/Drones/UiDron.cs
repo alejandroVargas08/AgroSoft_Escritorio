@@ -11,6 +11,7 @@ using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
+using AgroSoft.Escritorio.Plataforma;
 using Lucide.Avalonia;
 using Path = Avalonia.Controls.Shapes.Path;
 
@@ -70,7 +71,11 @@ public static class UiDron
 
     private static readonly Dictionary<string, Bitmap> Cache = new();
 
-    public static IBrush C(string hex) => FormatoDron.Color(hex);
+    /// <summary>Color de fondo; en modo nocturno pasa por <see cref="Tema.Fondo"/>.</summary>
+    public static IBrush C(string hex) => FormatoDron.Color(Tema.Fondo(hex));
+
+    /// <summary>Color de texto o icono; en modo nocturno pasa por <see cref="Tema.Tinta"/>.</summary>
+    public static IBrush Tc(string hex) => FormatoDron.Color(Tema.Tinta(hex));
 
     public static TextBlock T(string texto, double tamano = 14, string color = Texto, FontWeight? peso = null, bool envolver = true)
     {
@@ -78,7 +83,7 @@ public static class UiDron
         {
             Text = texto,
             FontSize = tamano,
-            Foreground = C(color),
+            Foreground = Tc(color),
             FontWeight = peso ?? FontWeight.Normal,
             TextWrapping = envolver ? TextWrapping.Wrap : TextWrapping.NoWrap,
             TextTrimming = envolver ? TextTrimming.None : TextTrimming.CharacterEllipsis,
@@ -91,7 +96,7 @@ public static class UiDron
 
     public static Viewbox I(string icono, string color, double tamano = 16)
     {
-        var lucide = new LucideIcon { Kind = Kind(icono), Size = 24, StrokeWidth = 2, Foreground = C(color) };
+        var lucide = new LucideIcon { Kind = Kind(icono), Size = 24, StrokeWidth = 2, Foreground = Tc(color) };
         return new Viewbox { Width = tamano, Height = tamano, Child = lucide, VerticalAlignment = VerticalAlignment.Center };
     }
 
@@ -129,7 +134,16 @@ public static class UiDron
 
     public static Button Btn(string texto, string variante = "primary", string? icono = null, bool chico = false, Action? clic = null)
     {
-        var colorIcono = variante is "primary" or "danger" ? "#FFFFFF" : variante == "rojo" ? "#DC2626" : Texto;
+        // Difuminados como en la web: Cancelar y Descartar van en rojo suave
+        if (variante != "danger" && texto is "Cancelar" or "Descartar") variante = "cancelar";
+        var colorIcono = variante switch
+        {
+            "primary" => "#047857",
+            "outline" => "#0369A1",
+            "cancelar" or "rojo" => "#DC2626",
+            "danger" => "#FFFFFF",
+            _ => Texto,
+        };
         var contenido = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         if (icono != null) contenido.Children.Add(I(icono, colorIcono, chico ? 14 : 16));
         if (texto.Length > 0) contenido.Children.Add(new TextBlock { Text = texto, VerticalAlignment = VerticalAlignment.Center });
@@ -251,7 +265,8 @@ public static class UiDron
             Grid.SetColumn(boton, i);
             grid.Children.Add(boton);
         }
-        return new Border { Background = C(MutedFondo), CornerRadius = new CornerRadius(8), Padding = new Thickness(4), Child = grid };
+        // Barra segmentada en verde difuminado, como la de la web
+        return new Border { Background = C("#1A2D7A3E"), CornerRadius = new CornerRadius(12), Padding = new Thickness(4), Child = grid };
     }
 
     public static Control StatCard(string icono, string etiqueta, Control valor, string? sub = null, string color = "primary")

@@ -137,8 +137,8 @@ public static class UiCultivo
             };
             if (!esActiva)
             {
-                boton.PointerEntered += (_, _) => texto.Foreground = UiDron.C("#CC2D7A3E");
-                boton.PointerExited += (_, _) => texto.Foreground = UiDron.C("#992D7A3E");
+                boton.PointerEntered += (_, _) => texto.Foreground = UiDron.Tc("#CC2D7A3E");
+                boton.PointerExited += (_, _) => texto.Foreground = UiDron.Tc("#992D7A3E");
             }
             Grid.SetColumn(boton, i);
             grid.Children.Add(Clic(boton, () => cambiar(titulo)));
@@ -170,8 +170,8 @@ public static class UiCultivo
             };
             if (!esActiva)
             {
-                boton.PointerEntered += (_, _) => texto.Foreground = UiDron.C(UiDron.Texto);
-                boton.PointerExited += (_, _) => texto.Foreground = UiDron.C(UiDron.Muted);
+                boton.PointerEntered += (_, _) => texto.Foreground = UiDron.Tc(UiDron.Texto);
+                boton.PointerExited += (_, _) => texto.Foreground = UiDron.Tc(UiDron.Muted);
             }
             fila.Children.Add(Clic(boton, () => cambiar(clave)));
         }
@@ -247,7 +247,7 @@ public static class UiCultivo
 
         return new Border
         {
-            Background = Brushes.White,
+            Background = UiDron.C("#FFFFFF"),
             BorderBrush = UiDron.C(UiDron.Borde),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(12),

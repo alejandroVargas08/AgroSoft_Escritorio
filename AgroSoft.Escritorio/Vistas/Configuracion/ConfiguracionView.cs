@@ -208,7 +208,7 @@ public class ConfiguracionView : UserControl
         if (etiqueta == null) return;
         etiqueta.Text = texto ?? string.Empty;
         etiqueta.IsVisible = !string.IsNullOrEmpty(texto);
-        etiqueta.Foreground = UiDron.C(exito ? "#15803D" : "#DC2626");
+        etiqueta.Foreground = UiDron.Tc(exito ? "#15803D" : "#DC2626");
     }
 
     private Control PanelSeguridad()
@@ -484,7 +484,7 @@ public class ConfiguracionView : UserControl
         probando = true;
         if (btnProbar != null) btnProbar.IsEnabled = false;
         Estado("Probando conexión...", true);
-        if (lblEstado != null) lblEstado.Foreground = UiDron.C(UiDron.Muted);
+        if (lblEstado != null) lblEstado.Foreground = UiDron.Tc(UiDron.Muted);
 
         try
         {

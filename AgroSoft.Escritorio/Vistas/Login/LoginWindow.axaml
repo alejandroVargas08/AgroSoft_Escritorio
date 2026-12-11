@@ -20,7 +20,7 @@
         <Style Selector="TextBlock.etiqueta">
             <Setter Property="FontSize" Value="14"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Foreground" Value="{StaticResource Texto}"/>
+            <Setter Property="Foreground" Value="{DynamicResource Texto}"/>
             <Setter Property="Margin" Value="0,0,0,6"/>
         </Style>
 
@@ -30,23 +30,23 @@
             <Setter Property="FontSize" Value="14"/>
             <Setter Property="CornerRadius" Value="12"/>
             <Setter Property="Background" Value="White"/>
-            <Setter Property="BorderBrush" Value="{StaticResource Borde}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Borde}"/>
             <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="Foreground" Value="{StaticResource Texto}"/>
+            <Setter Property="Foreground" Value="{DynamicResource Texto}"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
         </Style>
         <Style Selector="TextBox.entrada:pointerover /template/ Border#PART_BorderElement">
             <Setter Property="Background" Value="White"/>
-            <Setter Property="BorderBrush" Value="{StaticResource Borde}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Borde}"/>
         </Style>
         <Style Selector="TextBox.entrada:focus /template/ Border#PART_BorderElement">
             <Setter Property="Background" Value="White"/>
-            <Setter Property="BorderBrush" Value="{StaticResource Primario}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Primario}"/>
             <Setter Property="BorderThickness" Value="2"/>
         </Style>
 
         <Style Selector="Button.principal">
-            <Setter Property="Background" Value="{StaticResource Primario}"/>
+            <Setter Property="Background" Value="{DynamicResource Primario}"/>
             <Setter Property="Foreground" Value="White"/>
             <Setter Property="FontSize" Value="16"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
@@ -57,23 +57,23 @@
             <Setter Property="VerticalContentAlignment" Value="Center"/>
         </Style>
         <Style Selector="Button.principal:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{StaticResource PrimarioHover}"/>
+            <Setter Property="Background" Value="{DynamicResource PrimarioHover}"/>
             <Setter Property="Foreground" Value="White"/>
         </Style>
         <Style Selector="Button.principal:pressed /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{StaticResource Primario}"/>
+            <Setter Property="Background" Value="{DynamicResource Primario}"/>
             <Setter Property="Foreground" Value="White"/>
         </Style>
         <Style Selector="Button.principal:disabled /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{StaticResource Primario}"/>
+            <Setter Property="Background" Value="{DynamicResource Primario}"/>
             <Setter Property="Foreground" Value="White"/>
             <Setter Property="Opacity" Value="0.6"/>
         </Style>
 
         <Style Selector="Button.metodo">
             <Setter Property="Background" Value="White"/>
-            <Setter Property="Foreground" Value="{StaticResource VerdeBoton}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource Borde}"/>
+            <Setter Property="Foreground" Value="{DynamicResource VerdeBoton}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Borde}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="FontSize" Value="14"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
@@ -85,19 +85,19 @@
         </Style>
         <Style Selector="Button.metodo:pointerover /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="White"/>
-            <Setter Property="BorderBrush" Value="{StaticResource Primario}"/>
-            <Setter Property="Foreground" Value="{StaticResource VerdeBoton}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Primario}"/>
+            <Setter Property="Foreground" Value="{DynamicResource VerdeBoton}"/>
         </Style>
         <Style Selector="Button.metodo:pressed /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="White"/>
-            <Setter Property="BorderBrush" Value="{StaticResource Primario}"/>
-            <Setter Property="Foreground" Value="{StaticResource VerdeBoton}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Primario}"/>
+            <Setter Property="Foreground" Value="{DynamicResource VerdeBoton}"/>
         </Style>
         <Style Selector="Button.metodo LucideIcon">
-            <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+            <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
         </Style>
         <Style Selector="Button.metodo:pointerover LucideIcon">
-            <Setter Property="Foreground" Value="{StaticResource Primario}"/>
+            <Setter Property="Foreground" Value="{DynamicResource Primario}"/>
         </Style>
 
         <Style Selector="Button.enlace, Button.cambio">
@@ -107,26 +107,26 @@
             <Setter Property="Cursor" Value="Hand"/>
         </Style>
         <Style Selector="Button.enlace">
-            <Setter Property="Foreground" Value="{StaticResource Primario}"/>
+            <Setter Property="Foreground" Value="{DynamicResource Primario}"/>
             <Setter Property="FontSize" Value="14"/>
             <Setter Property="FontWeight" Value="Medium"/>
         </Style>
         <Style Selector="Button.enlace:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.enlace:pressed /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="Foreground" Value="{StaticResource VerdeBoton}"/>
+            <Setter Property="Foreground" Value="{DynamicResource VerdeBoton}"/>
         </Style>
         <Style Selector="Button.cambio">
-            <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+            <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
             <Setter Property="FontSize" Value="12"/>
             <Setter Property="FontWeight" Value="Normal"/>
         </Style>
         <Style Selector="Button.cambio.actual">
-            <Setter Property="Foreground" Value="{StaticResource Primario}"/>
+            <Setter Property="Foreground" Value="{DynamicResource Primario}"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
         </Style>
         <Style Selector="Button.cambio:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.cambio:pressed /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="Foreground" Value="{StaticResource Primario}"/>
+            <Setter Property="Foreground" Value="{DynamicResource Primario}"/>
         </Style>
         <Style Selector="Button.ojo">
             <Setter Property="Background" Value="Transparent"/>
@@ -202,21 +202,21 @@
                 <Grid Margin="24,40">
 
                     <StackPanel x:Name="PanelFormulario" Width="384" HorizontalAlignment="Center" VerticalAlignment="Center">
-                        <TextBlock Text="Bienvenido" FontSize="24" FontWeight="Bold" Foreground="{StaticResource Texto}"/>
-                        <TextBlock Text="Inicia sesión en tu cuenta" FontSize="14" Foreground="{StaticResource Muted}" Margin="0,4,0,32"/>
+                        <TextBlock Text="Bienvenido" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource Texto}"/>
+                        <TextBlock Text="Inicia sesión en tu cuenta" FontSize="14" Foreground="{DynamicResource Muted}" Margin="0,4,0,32"/>
 
                         <TextBlock Classes="etiqueta" Text="Correo electrónico"/>
                         <Grid>
                             <TextBox x:Name="TxtCorreo" Classes="entrada" PlaceholderText="usuario@sena.edu.co"/>
-                            <LucideIcon Kind="Mail" Size="16" StrokeWidth="2" Foreground="{StaticResource Muted}" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="14,0,0,0" IsHitTestVisible="False"/>
+                            <LucideIcon Kind="Mail" Size="16" StrokeWidth="2" Foreground="{DynamicResource Muted}" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="14,0,0,0" IsHitTestVisible="False"/>
                         </Grid>
 
                         <TextBlock Classes="etiqueta" Text="Contraseña" Margin="0,20,0,6"/>
                         <Grid>
                             <TextBox x:Name="TxtPassword" Classes="entrada" PasswordChar="•" PlaceholderText="••••••••" Padding="40,0,48,0"/>
-                            <LucideIcon Kind="Lock" Size="16" StrokeWidth="2" Foreground="{StaticResource Muted}" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="14,0,0,0" IsHitTestVisible="False"/>
+                            <LucideIcon Kind="Lock" Size="16" StrokeWidth="2" Foreground="{DynamicResource Muted}" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="14,0,0,0" IsHitTestVisible="False"/>
                             <Button Classes="ojo" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,6,0" Click="VerPassword_Click">
-                                <LucideIcon x:Name="IcoOjo" Kind="Eye" Size="16" StrokeWidth="2" Foreground="{StaticResource Muted}" Opacity="0.5"/>
+                                <LucideIcon x:Name="IcoOjo" Kind="Eye" Size="16" StrokeWidth="2" Foreground="{DynamicResource Muted}" Opacity="0.5"/>
                             </Button>
                         </Grid>
 
@@ -234,9 +234,9 @@
                                 Margin="0,20,0,0" Click="BtnIngresar_Click"/>
 
                         <Grid ColumnDefinitions="*,Auto,*" Margin="0,24,0,0">
-                            <Rectangle Grid.Column="0" Height="1" Fill="{StaticResource Borde}" VerticalAlignment="Center"/>
-                            <TextBlock Grid.Column="1" Text="o inicia sesión con" FontSize="12" Foreground="{StaticResource Muted}" Margin="12,0"/>
-                            <Rectangle Grid.Column="2" Height="1" Fill="{StaticResource Borde}" VerticalAlignment="Center"/>
+                            <Rectangle Grid.Column="0" Height="1" Fill="{DynamicResource Borde}" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="1" Text="o inicia sesión con" FontSize="12" Foreground="{DynamicResource Muted}" Margin="12,0"/>
+                            <Rectangle Grid.Column="2" Height="1" Fill="{DynamicResource Borde}" VerticalAlignment="Center"/>
                         </Grid>
 
                         <Grid ColumnDefinitions="*,10,*,10,*" Margin="0,16,0,0">
@@ -261,7 +261,7 @@
                         </Grid>
 
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="4" Margin="0,24,0,0">
-                            <TextBlock Text="¿No tienes cuenta?" FontSize="14" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
+                            <TextBlock Text="¿No tienes cuenta?" FontSize="14" Foreground="{DynamicResource Muted}" VerticalAlignment="Center"/>
                             <Button Classes="enlace" Content="Regístrate aquí" FontWeight="SemiBold" Click="Registro_Click"/>
                         </StackPanel>
                     </StackPanel>
@@ -269,26 +269,26 @@
                     <StackPanel x:Name="PanelReconocimiento" Width="384" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="False">
                         <Button Classes="cambio" HorizontalAlignment="Left" Margin="0,0,0,20" FontSize="14" Click="Volver_Click">
                             <StackPanel Orientation="Horizontal" Spacing="4">
-                                <LucideIcon Kind="ArrowLeft" Size="16" StrokeWidth="2" Foreground="{StaticResource Muted}"/>
+                                <LucideIcon Kind="ArrowLeft" Size="16" StrokeWidth="2" Foreground="{DynamicResource Muted}"/>
                                 <TextBlock Text="Volver" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
 
-                        <TextBlock x:Name="LblRecTitulo" FontSize="24" FontWeight="Bold" Foreground="{StaticResource Texto}" TextWrapping="Wrap"/>
-                        <TextBlock x:Name="LblRecSubtitulo" FontSize="14" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0"/>
-                        <TextBlock Text="Reconocimiento con Teachable Machine" FontSize="12" Foreground="{StaticResource Muted}" Margin="0,8,0,20"/>
+                        <TextBlock x:Name="LblRecTitulo" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource Texto}" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="LblRecSubtitulo" FontSize="14" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                        <TextBlock Text="Reconocimiento con Teachable Machine" FontSize="12" Foreground="{DynamicResource Muted}" Margin="0,8,0,20"/>
 
-                        <Border x:Name="TarjetaRec" Background="White" BorderBrush="{StaticResource Borde}" BorderThickness="1" CornerRadius="12" Padding="24">
+                        <Border x:Name="TarjetaRec" Background="White" BorderBrush="{DynamicResource Borde}" BorderThickness="1" CornerRadius="12" Padding="24">
                             <StackPanel>
                                 <Border x:Name="CajaIcono" Width="56" Height="56" CornerRadius="16" Background="#EBF3ED" HorizontalAlignment="Center" Margin="0,0,0,16">
-                                    <LucideIcon x:Name="IcoRec" Kind="ScanFace" Size="26" StrokeWidth="2" Foreground="{StaticResource Primario}"/>
+                                    <LucideIcon x:Name="IcoRec" Kind="ScanFace" Size="26" StrokeWidth="2" Foreground="{DynamicResource Primario}"/>
                                 </Border>
-                                <TextBlock x:Name="LblRecEstado" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource Texto}"
+                                <TextBlock x:Name="LblRecEstado" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource Texto}"
                                            TextAlignment="Center" TextWrapping="Wrap"/>
-                                <TextBlock x:Name="LblRecDetalle" FontSize="12" Foreground="{StaticResource Muted}"
+                                <TextBlock x:Name="LblRecDetalle" FontSize="12" Foreground="{DynamicResource Muted}"
                                            TextAlignment="Center" TextWrapping="Wrap" Margin="0,8,0,0"/>
                                 <ProgressBar x:Name="BarraRec" IsIndeterminate="True" Height="6" CornerRadius="3" Margin="0,16,0,0"
-                                             Foreground="{StaticResource Primario}" Background="#E8F0E6" IsVisible="False"/>
+                                             Foreground="{DynamicResource Primario}" Background="#E8F0E6" IsVisible="False"/>
                                 <Button x:Name="BtnRecAccion" Classes="principal" Margin="0,20,0,0" Click="RecAccion_Click"/>
                                 <Button x:Name="BtnRecCancelar" Classes="metodo" Content="Cancelar" Margin="0,12,0,0" IsVisible="False" Click="RecCancelar_Click"/>
                             </StackPanel>
@@ -296,20 +296,20 @@
 
                         <WrapPanel x:Name="PanelCambio" HorizontalAlignment="Center" Margin="0,24,0,0">
                             <Button Classes="cambio" Tag="rostro" Content="Usar rostro" Click="Cambio_Click"/>
-                            <TextBlock Text="·" FontSize="12" Foreground="{StaticResource Muted}" Margin="6,0"/>
+                            <TextBlock Text="·" FontSize="12" Foreground="{DynamicResource Muted}" Margin="6,0"/>
                             <Button Classes="cambio" Tag="postura" Content="Usar postura" Click="Cambio_Click"/>
-                            <TextBlock Text="·" FontSize="12" Foreground="{StaticResource Muted}" Margin="6,0"/>
+                            <TextBlock Text="·" FontSize="12" Foreground="{DynamicResource Muted}" Margin="6,0"/>
                             <Button Classes="cambio" Tag="voz" Content="Usar voz" Click="Cambio_Click"/>
-                            <TextBlock Text="·" FontSize="12" Foreground="{StaticResource Muted}" Margin="6,0"/>
+                            <TextBlock Text="·" FontSize="12" Foreground="{DynamicResource Muted}" Margin="6,0"/>
                             <Button Classes="cambio" Tag="password" Content="Usar contraseña" Click="Cambio_Click"/>
                         </WrapPanel>
                     </StackPanel>
                 </Grid>
             </ScrollViewer>
 
-            <Border Grid.Row="1" BorderBrush="{StaticResource Borde}" BorderThickness="0,1,0,0" Padding="24,16">
+            <Border Grid.Row="1" BorderBrush="{DynamicResource Borde}" BorderThickness="0,1,0,0" Padding="24,16">
                 <TextBlock Text="© 2024 AgroSoft — SENA Colombia. Todos los derechos reservados."
-                           FontSize="12" Foreground="{StaticResource Muted}" HorizontalAlignment="Center"/>
+                           FontSize="12" Foreground="{DynamicResource Muted}" HorizontalAlignment="Center"/>
             </Border>
         </Grid>
     </Grid>

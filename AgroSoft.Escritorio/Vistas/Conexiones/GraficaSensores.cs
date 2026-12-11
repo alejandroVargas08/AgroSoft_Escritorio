@@ -47,7 +47,7 @@ public class GraficaSensores : Control
     private Rect Area => new(Izquierda, Arriba,
         Math.Max(Bounds.Width - Izquierda - Derecha, 1), Math.Max(Bounds.Height - Arriba - Abajo, 1));
 
-    private static IBrush Pincel(string hex) => new SolidColorBrush(Color.Parse(hex));
+    private static IBrush Pincel(string hex) => new SolidColorBrush(Color.Parse(AgroSoft.Escritorio.Plataforma.Tema.Tinta(hex)));
 
     private static FormattedText Texto(string texto, double tamano, string color, FontWeight? peso = null) =>
         new(texto, CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
@@ -172,7 +172,7 @@ public class GraficaSensores : Control
                 if (serie.Valores[i] is not double v) continue;
                 var aislado = (i == 0 || serie.Valores[i - 1] == null) && (i == serie.Valores.Length - 1 || serie.Valores[i + 1] == null);
                 if (puntos <= 24 || aislado || sobre == i || marcador == i)
-                    context.DrawEllipse(Brushes.White, new Pen(Pincel(serie.Color), 2), new Point(X(i, area), Y(v, serie.EjeDerecho)), 3.5, 3.5);
+                    context.DrawEllipse(AgroSoft.Escritorio.Vistas.Drones.UiDron.C("#FFFFFF"), new Pen(Pincel(serie.Color), 2), new Point(X(i, area), Y(v, serie.EjeDerecho)), 3.5, 3.5);
             }
         }
 
@@ -191,7 +191,7 @@ public class GraficaSensores : Control
             var alto = lineas.Sum(l => l.Height + 4) + 12;
             var izquierda = x + 12 + ancho > Bounds.Width ? x - 12 - ancho : x + 12;
             var caja = new Rect(izquierda, area.Top + 8, ancho, alto);
-            context.DrawRectangle(Brushes.White, new Pen(Pincel("#E5E7EB"), 1), caja, 6, 6);
+            context.DrawRectangle(AgroSoft.Escritorio.Vistas.Drones.UiDron.C("#FFFFFF"), new Pen(Pincel("#E5E7EB"), 1), caja, 6, 6);
             var y = caja.Top + 8;
             foreach (var l in lineas)
             {
@@ -235,7 +235,7 @@ public class DonaSensores : Control
         Height = tamano;
     }
 
-    private static IBrush Pincel(string hex) => new SolidColorBrush(Color.Parse(hex));
+    private static IBrush Pincel(string hex) => new SolidColorBrush(Color.Parse(AgroSoft.Escritorio.Plataforma.Tema.Tinta(hex)));
 
     public override void Render(DrawingContext context)
     {

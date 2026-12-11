@@ -4,7 +4,8 @@ using AgroSoft.Escritorio.Api;
 
 namespace AgroSoft.Escritorio.Vistas.Principal;
 
-public record OpcionMenu(string Clave, string Titulo, string Icono, string Descripcion);
+/// <param name="Seccion">Si empieza un grupo, el título pequeño que va encima (Mi trabajo, Producción...).</param>
+public record OpcionMenu(string Clave, string Titulo, string Icono, string Descripcion, string? Seccion = null);
 
 public static class MenuPorRol
 {
@@ -64,39 +65,47 @@ public static class MenuPorRol
     private static readonly OpcionMenu OpDrones = new("drones", "Drones", Dron, "Drones, vuelos y análisis NDVI.");
     private static readonly OpcionMenu OpReportes = new("reportes", "Reportes", Barras, "Reportes de producción, tareas y ventas.");
 
+    // Agrupados por sección, como en la web
+    private static OpcionMenu Con(OpcionMenu op, string seccion) => op with { Seccion = seccion };
+
     public static IReadOnlyList<OpcionMenu> Aprendiz { get; } = new[]
     {
-        new OpcionMenu("inicio", "Inicio", Inicio, "Tus tareas del día, alertas y novedades."),
+        new OpcionMenu("inicio", "Inicio", Inicio, "Tus tareas del día, alertas y novedades.", "Mi trabajo"),
         new OpcionMenu("mis-tareas", "Mis Tareas", Tareas, "Actividades que te asignó tu instructor y su estado de entrega."),
         new OpcionMenu("mis-novedades", "Mis Novedades", Mensaje, "Novedades que reportaste y la respuesta del instructor."),
-        OpCultivos, OpLotes, OpActividades, OpIncidencias, OpInventario, OpWiki, OpConexiones, OpDrones,
+        Con(OpCultivos, "Producción"), OpLotes, OpActividades, OpIncidencias, OpInventario,
+        Con(OpConexiones, "Monitoreo"), OpDrones,
+        Con(OpWiki, "Consulta"),
         new OpcionMenu("agrobot", "Consultas / AgroBot", Bot, "Asistente agrícola con IA: preguntas y análisis de fotos."),
     };
 
     public static IReadOnlyList<OpcionMenu> Instructor { get; } = new[]
     {
-        new OpcionMenu("inicio", "Inicio", Inicio, "Panel del instructor: fichas, entregas por revisar y novedades."),
+        new OpcionMenu("inicio", "Inicio", Inicio, "Panel del instructor: fichas, entregas por revisar y novedades.", "Mi trabajo"),
         new OpcionMenu("mis-fichas", "Mis fichas", Birrete, "Fichas a cargo, aprendices y su avance."),
         new OpcionMenu("por-revisar", "Por revisar", Check, "Tareas entregadas por los aprendices pendientes de aprobar o devolver."),
         new OpcionMenu("novedades", "Novedades", Bandeja, "Novedades reportadas por los aprendices."),
-        OpActividades, OpCultivos, OpLotes, OpIncidencias,
+        Con(OpActividades, "Producción"), OpCultivos, OpLotes, OpIncidencias,
         new OpcionMenu("tratamientos", "Tratamientos", Matraz, "Tratamientos aplicados a las incidencias."),
-        OpInventario, OpDrones, OpConexiones, OpWiki, OpReportes,
+        OpInventario,
+        Con(OpConexiones, "Monitoreo"), OpDrones,
+        Con(OpReportes, "Consulta"), OpWiki,
         new OpcionMenu("agrobot", "Consultas", Bot, "Asistente agrícola con IA: preguntas y análisis de fotos."),
     };
 
     public static IReadOnlyList<OpcionMenu> Administrador { get; } = new[]
     {
-        new OpcionMenu("inicio", "Dashboard Admin", Barras, "Resumen general del sistema: usuarios, cultivos, sensores y vuelos."),
+        new OpcionMenu("inicio", "Dashboard Admin", "LayoutDashboard", "Resumen general del sistema: usuarios, cultivos, sensores y vuelos.", "Gestión"),
         new OpcionMenu("solicitudes", "Solicitudes de acceso", UsuarioCheck, "Instructores y administradores pendientes de aprobación."),
-        new OpcionMenu("unidades", "Unidades Productivas", Brote, "Unidades productivas, áreas y estado."),
-        OpCultivos,
         new OpcionMenu("usuarios", "Gestión de Usuarios", Usuarios, "Usuarios del sistema, roles y estado de las cuentas."),
         new OpcionMenu("roles", "Roles y Permisos", Escudo, "Permisos de cada rol por módulo."),
         new OpcionMenu("programas", "Programas SENA", Birrete, "Programas de formación y fichas."),
-        OpConexiones, OpDrones, OpInventario, OpWiki, OpReportes,
+        new OpcionMenu("unidades", "Unidades Productivas", Brote, "Unidades productivas, áreas y estado.", "Producción"),
+        OpCultivos, OpInventario,
+        Con(OpConexiones, "Monitoreo"), OpDrones,
+        Con(OpReportes, "Consulta"), OpWiki,
         new OpcionMenu("agrobot", "Consultas", Bot, "Asistente agrícola con IA: preguntas y análisis de fotos."),
-        new OpcionMenu("config-sistema", "Config. Sistema", Ajustes, "Configuración global del sistema."),
+        new OpcionMenu("config-sistema", "Config. Sistema", Ajustes, "Configuración global del sistema.", "Sistema"),
     };
 
     public static IReadOnlyList<OpcionMenu> Para(RolUsuario rol)
@@ -114,8 +123,23 @@ public static class MenuPorRol
     public static bool PuedeAbrir(string clave, Sesion? sesion) =>
         sesion == null || !Requisitos.TryGetValue(clave, out var permisos) || permisos.Any(sesion.Puede);
 
-    private static IReadOnlyList<OpcionMenu> Permitidas(IReadOnlyList<OpcionMenu> lista, Sesion? sesion) =>
-        lista.Where(op => PuedeAbrir(op.Clave, sesion)).ToList();
+    // Si se oculta la primera opción de una sección, su título pasa a la siguiente visible
+    private static IReadOnlyList<OpcionMenu> Permitidas(IReadOnlyList<OpcionMenu> lista, Sesion? sesion)
+    {
+        var resultado = new List<OpcionMenu>();
+        string? pendiente = null;
+        foreach (var op in lista)
+        {
+            if (!PuedeAbrir(op.Clave, sesion))
+            {
+                pendiente = op.Seccion ?? pendiente;
+                continue;
+            }
+            resultado.Add(op.Seccion == null && pendiente != null ? op with { Seccion = pendiente } : op);
+            pendiente = null;
+        }
+        return resultado;
+    }
 
     private static IReadOnlyList<OpcionMenu> SinTareas()
     {

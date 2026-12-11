@@ -255,7 +255,7 @@ public class InicioAprendizView : UserControl
                 Text = "Ver todas",
                 FontSize = 14,
                 FontWeight = FontWeight.SemiBold,
-                Foreground = UiDron.C(UiDron.Primario),
+                Foreground = UiDron.Tc(UiDron.Primario),
                 HorizontalAlignment = HorizontalAlignment.Center,
             },
         };

@@ -63,7 +63,7 @@ public static class UiUsuario
     {
         var borde = new Border
         {
-            Background = Brushes.White,
+            Background = UiDron.C("#FFFFFF"),
             BorderBrush = UiDron.C(UiDron.Borde),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(10),
@@ -72,7 +72,7 @@ public static class UiUsuario
         };
         if (clic == null) return borde;
         borde.PointerEntered += (_, _) => borde.Background = UiDron.C("#F9FAFB");
-        borde.PointerExited += (_, _) => borde.Background = Brushes.White;
+        borde.PointerExited += (_, _) => borde.Background = UiDron.C("#FFFFFF");
         return (Border)UiCultivo.Clic(borde, clic);
     }
 }

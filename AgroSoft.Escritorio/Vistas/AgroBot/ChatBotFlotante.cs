@@ -124,7 +124,7 @@ public class ChatBotFlotante : Panel
         {
             CornerRadius = new CornerRadius(16),
             ClipToBounds = true,
-            Background = Brushes.White,
+            Background = UiDron.C("#FFFFFF"),
             Child = dock,
         };
 
@@ -133,7 +133,7 @@ public class ChatBotFlotante : Panel
             Width = 384,
             Height = 540,
             CornerRadius = new CornerRadius(16),
-            Background = Brushes.White,
+            Background = UiDron.C("#FFFFFF"),
             BoxShadow = BoxShadows.Parse("0 25 50 -12 #40000000"),
             HorizontalAlignment = HorizontalAlignment.Right,
             VerticalAlignment = VerticalAlignment.Bottom,

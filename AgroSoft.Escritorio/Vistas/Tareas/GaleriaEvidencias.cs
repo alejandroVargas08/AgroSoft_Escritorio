@@ -137,7 +137,7 @@ public class GaleriaEvidencias : UserControl
             Width = 760,
             SizeToContent = SizeToContent.Height,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            Background = Brushes.White,
+            Background = UiDron.C("#FFFFFF"),
             Content = contenido,
         };
         ModalSuperpuesto.Preparar(visor, true);

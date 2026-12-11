@@ -248,8 +248,8 @@ public class LotesView : UserControl
         var altoCelda = Alto / filas;
 
         var lienzo = new Canvas { Width = Ancho, Height = Alto, Background = UiDron.C("#E8F5E9") };
-        for (var x = 0.0; x <= Ancho; x += 20) lienzo.Children.Add(new Line { StartPoint = new Point(x, 0), EndPoint = new Point(x, Alto), Stroke = UiDron.C("#C8E6C9"), StrokeThickness = 0.5 });
-        for (var y = 0.0; y <= Alto; y += 20) lienzo.Children.Add(new Line { StartPoint = new Point(0, y), EndPoint = new Point(Ancho, y), Stroke = UiDron.C("#C8E6C9"), StrokeThickness = 0.5 });
+        for (var x = 0.0; x <= Ancho; x += 20) lienzo.Children.Add(new Line { StartPoint = new Point(x, 0), EndPoint = new Point(x, Alto), Stroke = UiDron.Tc("#C8E6C9"), StrokeThickness = 0.5 });
+        for (var y = 0.0; y <= Alto; y += 20) lienzo.Children.Add(new Line { StartPoint = new Point(0, y), EndPoint = new Point(Ancho, y), Stroke = UiDron.Tc("#C8E6C9"), StrokeThickness = 0.5 });
 
         for (var i = 0; i < hijos.Count; i++)
         {
@@ -265,7 +265,7 @@ public class LotesView : UserControl
                 RadiusX = 6,
                 RadiusY = 6,
                 Fill = UiTerreno.Tinte(color, resaltado ? "CC" : "55"),
-                Stroke = UiDron.C(color),
+                Stroke = UiDron.Tc(color),
                 StrokeThickness = resaltado ? 3 : 1.5,
                 StrokeDashArray = resaltado ? null : new Avalonia.Collections.AvaloniaList<double> { 5 / 1.5, 3 / 1.5 },
                 Cursor = new Cursor(StandardCursorType.Hand),
@@ -468,7 +468,7 @@ public class LotesView : UserControl
                     grid.Children.Add(insignia);
                     celdas.Add(new Border
                     {
-                        Background = Brushes.White,
+                        Background = UiDron.C("#FFFFFF"),
                         BorderBrush = UiDron.C(UiDron.Borde),
                         BorderThickness = new Thickness(1),
                         CornerRadius = new CornerRadius(8),

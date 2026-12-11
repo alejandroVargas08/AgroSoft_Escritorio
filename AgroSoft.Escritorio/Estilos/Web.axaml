@@ -20,34 +20,53 @@
         <Setter Property="Opacity" Value="0.5"/>
     </Style>
 
+    <!-- Botones difuminados, como en la web: principal verde, secundario azul cielo,
+         Cancelar/Descartar rojo. La accion peligrosa (danger) sigue en rojo solido. -->
     <Style Selector="Button.btn.primary">
-        <Setter Property="Background" Value="#2D7A3E"/>
-        <Setter Property="Foreground" Value="White"/>
+        <Setter Property="Background" Value="{DynamicResource BtnVerdeFondo}"/>
+        <Setter Property="Foreground" Value="{DynamicResource BtnVerdeTinta}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource BtnVerdeBorde}"/>
     </Style>
     <Style Selector="Button.btn.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.btn.primary:pressed /template/ ContentPresenter#PART_ContentPresenter, Button.btn.primary:disabled /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="#428751"/>
-        <Setter Property="Foreground" Value="White"/>
+        <Setter Property="Background" Value="{DynamicResource BtnVerdeHover}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource BtnVerdeBorde}"/>
+        <Setter Property="Foreground" Value="{DynamicResource BtnVerdeTinta}"/>
     </Style>
 
     <Style Selector="Button.btn.outline">
-        <Setter Property="Background" Value="White"/>
-        <Setter Property="Foreground" Value="#1A2E1A"/>
-        <Setter Property="BorderBrush" Value="#262D7A3E"/>
+        <Setter Property="Background" Value="{DynamicResource BtnCieloFondo}"/>
+        <Setter Property="Foreground" Value="{DynamicResource BtnCieloTinta}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource BtnCieloBorde}"/>
     </Style>
     <Style Selector="Button.btn.outline:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.btn.outline:pressed /template/ ContentPresenter#PART_ContentPresenter, Button.btn.outline:disabled /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="#E8F0E6"/>
-        <Setter Property="BorderBrush" Value="#262D7A3E"/>
-        <Setter Property="Foreground" Value="#1A2E1A"/>
+        <Setter Property="Background" Value="{DynamicResource BtnCieloHover}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource BtnCieloBorde}"/>
+        <Setter Property="Foreground" Value="{DynamicResource BtnCieloTinta}"/>
+    </Style>
+
+    <Style Selector="Button.btn.cancelar">
+        <Setter Property="Background" Value="{DynamicResource BtnRojoFondo}"/>
+        <Setter Property="Foreground" Value="{DynamicResource BtnRojoTinta}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource BtnRojoBorde}"/>
+    </Style>
+    <Style Selector="Button.btn.cancelar:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.btn.cancelar:pressed /template/ ContentPresenter#PART_ContentPresenter, Button.btn.cancelar:disabled /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource BtnRojoHover}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource BtnRojoBorde}"/>
+        <Setter Property="Foreground" Value="{DynamicResource BtnRojoTinta}"/>
+    </Style>
+
+    <Style Selector="Button.btn:pressed">
+        <Setter Property="RenderTransform" Value="scale(0.98)"/>
     </Style>
 
     <Style Selector="Button.btn.ghost">
         <Setter Property="Background" Value="Transparent"/>
-        <Setter Property="Foreground" Value="#1A2E1A"/>
+        <Setter Property="Foreground" Value="{DynamicResource Texto}"/>
     </Style>
     <Style Selector="Button.btn.ghost:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.btn.ghost:pressed /template/ ContentPresenter#PART_ContentPresenter, Button.btn.ghost:disabled /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="#E8F0E6"/>
+        <Setter Property="Background" Value="{DynamicResource MutedFondo}"/>
         <Setter Property="BorderBrush" Value="Transparent"/>
-        <Setter Property="Foreground" Value="#1A2E1A"/>
+        <Setter Property="Foreground" Value="{DynamicResource Texto}"/>
     </Style>
     <Style Selector="Button.btn.ghost.rojo">
         <Setter Property="Foreground" Value="#DC2626"/>
@@ -70,26 +89,26 @@
         <Setter Property="FontSize" Value="12"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Padding" Value="12,6"/>
-        <Setter Property="Background" Value="White"/>
-        <Setter Property="Foreground" Value="#1A2E1A"/>
-        <Setter Property="BorderBrush" Value="#262D7A3E"/>
+        <Setter Property="Background" Value="{DynamicResource Tarjeta}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Texto}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Borde}"/>
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="Cursor" Value="Hand"/>
     </Style>
     <Style Selector="Button.chip:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.chip:pressed /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="#E8F0E6"/>
-        <Setter Property="Foreground" Value="#1A2E1A"/>
-        <Setter Property="BorderBrush" Value="#262D7A3E"/>
+        <Setter Property="Background" Value="{DynamicResource MutedFondo}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Texto}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Borde}"/>
     </Style>
     <Style Selector="Button.chip.activo">
-        <Setter Property="Background" Value="#2D7A3E"/>
+        <Setter Property="Background" Value="{DynamicResource Primario}"/>
         <Setter Property="Foreground" Value="White"/>
-        <Setter Property="BorderBrush" Value="#2D7A3E"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Primario}"/>
     </Style>
     <Style Selector="Button.chip.activo:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="#2D7A3E"/>
+        <Setter Property="Background" Value="{DynamicResource Primario}"/>
         <Setter Property="Foreground" Value="White"/>
-        <Setter Property="BorderBrush" Value="#2D7A3E"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Primario}"/>
     </Style>
     <Style Selector="Button.chip:disabled /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Opacity" Value="0.4"/>
@@ -101,20 +120,20 @@
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Padding" Value="12,4"/>
         <Setter Property="Background" Value="Transparent"/>
-        <Setter Property="Foreground" Value="#5A6C5A"/>
+        <Setter Property="Foreground" Value="{DynamicResource SegmentoInactivo}"/>
         <Setter Property="Cursor" Value="Hand"/>
     </Style>
     <Style Selector="Button.segmento:pointerover /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="Transparent"/>
-        <Setter Property="Foreground" Value="#1A2E1A"/>
+        <Setter Property="Foreground" Value="{DynamicResource Texto}"/>
     </Style>
     <Style Selector="Button.segmento.activo">
-        <Setter Property="Background" Value="White"/>
-        <Setter Property="Foreground" Value="#2D7A3E"/>
+        <Setter Property="Background" Value="{DynamicResource Tarjeta}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Primario}"/>
     </Style>
     <Style Selector="Button.segmento.activo:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="White"/>
-        <Setter Property="Foreground" Value="#2D7A3E"/>
+        <Setter Property="Background" Value="{DynamicResource Tarjeta}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Primario}"/>
     </Style>
     <Style Selector="Button.segmento.grande">
         <Setter Property="FontSize" Value="14"/>
@@ -125,7 +144,7 @@
 
     <Style Selector="Button.pestana">
         <Setter Property="Background" Value="Transparent"/>
-        <Setter Property="Foreground" Value="#5A6C5A"/>
+        <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
         <Setter Property="FontSize" Value="14"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Padding" Value="16,10"/>
@@ -136,15 +155,15 @@
     </Style>
     <Style Selector="Button.pestana:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.pestana:pressed /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="Transparent"/>
-        <Setter Property="Foreground" Value="#1A2E1A"/>
+        <Setter Property="Foreground" Value="{DynamicResource Texto}"/>
     </Style>
     <Style Selector="Button.pestana.activa">
-        <Setter Property="Foreground" Value="#2D7A3E"/>
-        <Setter Property="BorderBrush" Value="#2D7A3E"/>
+        <Setter Property="Foreground" Value="{DynamicResource Primario}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Primario}"/>
     </Style>
     <Style Selector="Button.pestana.activa:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Foreground" Value="#2D7A3E"/>
-        <Setter Property="BorderBrush" Value="#2D7A3E"/>
+        <Setter Property="Foreground" Value="{DynamicResource Primario}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Primario}"/>
     </Style>
 
     <Style Selector="Button.plano">
@@ -160,8 +179,8 @@
     </Style>
 
     <Style Selector="Border.card">
-        <Setter Property="Background" Value="White"/>
-        <Setter Property="BorderBrush" Value="#262D7A3E"/>
+        <Setter Property="Background" Value="{DynamicResource Tarjeta}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Borde}"/>
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="CornerRadius" Value="12"/>
         <Setter Property="Padding" Value="16"/>

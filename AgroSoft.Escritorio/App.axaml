@@ -4,32 +4,100 @@
              Name="AgroSoft"
              RequestedThemeVariant="Light">
 
+    <!-- Colores en dos versiones: claro y nocturno (Plataforma/Tema.cs cambia entre ellas) -->
     <Application.Resources>
-        <SolidColorBrush x:Key="VerdeOscuro" Color="#0F4D2A"/>
-        <SolidColorBrush x:Key="VerdeHover" Color="#166534"/>
-        <SolidColorBrush x:Key="VerdeSuave" Color="#EBF5EE"/>
-        <SolidColorBrush x:Key="VerdeBienvenida" Color="#0F3822"/>
-        <SolidColorBrush x:Key="FondoGeneral" Color="#F8FAF9"/>
-        <SolidColorBrush x:Key="FondoCampo" Color="#F1F5F3"/>
-        <SolidColorBrush x:Key="BordeCampo" Color="#D1D5DB"/>
-        <SolidColorBrush x:Key="BordeSuave" Color="#E2E8F0"/>
-        <SolidColorBrush x:Key="TextoOscuro" Color="#1C2826"/>
-        <SolidColorBrush x:Key="TextoMuted" Color="#6B7280"/>
-        <SolidColorBrush x:Key="Rojo" Color="#B91C1C"/>
-
-        <SolidColorBrush x:Key="Fondo" Color="#F8FAF7"/>
-        <SolidColorBrush x:Key="Tarjeta" Color="#FFFFFF"/>
-        <SolidColorBrush x:Key="Primario" Color="#2D7A3E"/>
-        <SolidColorBrush x:Key="PrimarioHover" Color="#428751"/>
-        <SolidColorBrush x:Key="PrimarioSuave" Color="#1A2D7A3E"/>
-        <SolidColorBrush x:Key="Texto" Color="#1A2E1A"/>
-        <SolidColorBrush x:Key="Muted" Color="#5A6C5A"/>
-        <SolidColorBrush x:Key="MutedFondo" Color="#E8F0E6"/>
-        <SolidColorBrush x:Key="Borde" Color="#262D7A3E"/>
-        <SolidColorBrush x:Key="IconoFondo" Color="#EBF3ED"/>
-        <SolidColorBrush x:Key="VerdeBoton" Color="#1A4D2E"/>
-        <SolidColorBrush x:Key="Peligro" Color="#DC2626"/>
-        <SolidColorBrush x:Key="PeligroSuave" Color="#FEF2F2"/>
+        <ResourceDictionary>
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="VerdeOscuro" Color="#0F4D2A"/>
+                    <SolidColorBrush x:Key="VerdeHover" Color="#166534"/>
+                    <SolidColorBrush x:Key="VerdeSuave" Color="#EBF5EE"/>
+                    <SolidColorBrush x:Key="VerdeBienvenida" Color="#0F3822"/>
+                    <SolidColorBrush x:Key="FondoGeneral" Color="#F8FAF9"/>
+                    <SolidColorBrush x:Key="FondoCampo" Color="#F1F5F3"/>
+                    <SolidColorBrush x:Key="BordeCampo" Color="#D1D5DB"/>
+                    <SolidColorBrush x:Key="BordeSuave" Color="#E2E8F0"/>
+                    <SolidColorBrush x:Key="TextoOscuro" Color="#1C2826"/>
+                    <SolidColorBrush x:Key="TextoMuted" Color="#6B7280"/>
+                    <SolidColorBrush x:Key="Rojo" Color="#B91C1C"/>
+                    <SolidColorBrush x:Key="Fondo" Color="#F8FAF7"/>
+                    <SolidColorBrush x:Key="Tarjeta" Color="#FFFFFF"/>
+                    <SolidColorBrush x:Key="Primario" Color="#2D7A3E"/>
+                    <SolidColorBrush x:Key="PrimarioHover" Color="#428751"/>
+                    <SolidColorBrush x:Key="PrimarioSuave" Color="#1A2D7A3E"/>
+                    <SolidColorBrush x:Key="Texto" Color="#1A2E1A"/>
+                    <SolidColorBrush x:Key="Muted" Color="#5A6C5A"/>
+                    <SolidColorBrush x:Key="MutedFondo" Color="#E8F0E6"/>
+                    <SolidColorBrush x:Key="Borde" Color="#262D7A3E"/>
+                    <SolidColorBrush x:Key="IconoFondo" Color="#EBF3ED"/>
+                    <SolidColorBrush x:Key="VerdeBoton" Color="#1A4D2E"/>
+                    <SolidColorBrush x:Key="Peligro" Color="#DC2626"/>
+                    <SolidColorBrush x:Key="PeligroSuave" Color="#FEF2F2"/>
+                    <SolidColorBrush x:Key="HoverMenu" Color="#80E8F0E6"/>
+                    <SolidColorBrush x:Key="NovedadFondo" Color="#FFF3E0"/>
+                    <SolidColorBrush x:Key="NovedadHover" Color="#FFE0B2"/>
+                    <SolidColorBrush x:Key="NovedadTinta" Color="#F16C07"/>
+                    <SolidColorBrush x:Key="BtnVerdeFondo" Color="#ECFDF5"/>
+                    <SolidColorBrush x:Key="BtnVerdeTinta" Color="#047857"/>
+                    <SolidColorBrush x:Key="BtnVerdeBorde" Color="#A7F3D0"/>
+                    <SolidColorBrush x:Key="BtnVerdeHover" Color="#D1FAE5"/>
+                    <SolidColorBrush x:Key="BtnCieloFondo" Color="#F0F9FF"/>
+                    <SolidColorBrush x:Key="BtnCieloTinta" Color="#0369A1"/>
+                    <SolidColorBrush x:Key="BtnCieloBorde" Color="#BAE6FD"/>
+                    <SolidColorBrush x:Key="BtnCieloHover" Color="#E0F2FE"/>
+                    <SolidColorBrush x:Key="BtnRojoFondo" Color="#FEF2F2"/>
+                    <SolidColorBrush x:Key="BtnRojoTinta" Color="#DC2626"/>
+                    <SolidColorBrush x:Key="BtnRojoBorde" Color="#FECACA"/>
+                    <SolidColorBrush x:Key="BtnRojoHover" Color="#FEE2E2"/>
+                    <SolidColorBrush x:Key="SegmentoFondo" Color="#1A2D7A3E"/>
+                    <SolidColorBrush x:Key="SegmentoInactivo" Color="#992D7A3E"/>
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="VerdeOscuro" Color="#6FCF86"/>
+                    <SolidColorBrush x:Key="VerdeHover" Color="#8BDB9F"/>
+                    <SolidColorBrush x:Key="VerdeSuave" Color="#1F2C22"/>
+                    <SolidColorBrush x:Key="VerdeBienvenida" Color="#0B2A18"/>
+                    <SolidColorBrush x:Key="FondoGeneral" Color="#0F1511"/>
+                    <SolidColorBrush x:Key="FondoCampo" Color="#131A15"/>
+                    <SolidColorBrush x:Key="BordeCampo" Color="#2C372E"/>
+                    <SolidColorBrush x:Key="BordeSuave" Color="#2C372E"/>
+                    <SolidColorBrush x:Key="TextoOscuro" Color="#E3ECE4"/>
+                    <SolidColorBrush x:Key="TextoMuted" Color="#9DB09E"/>
+                    <SolidColorBrush x:Key="Rojo" Color="#F87171"/>
+                    <SolidColorBrush x:Key="Fondo" Color="#0F1511"/>
+                    <SolidColorBrush x:Key="Tarjeta" Color="#172019"/>
+                    <SolidColorBrush x:Key="Primario" Color="#3F9D55"/>
+                    <SolidColorBrush x:Key="PrimarioHover" Color="#4CAF65"/>
+                    <SolidColorBrush x:Key="PrimarioSuave" Color="#263F9D55"/>
+                    <SolidColorBrush x:Key="Texto" Color="#E3ECE4"/>
+                    <SolidColorBrush x:Key="Muted" Color="#9DB09E"/>
+                    <SolidColorBrush x:Key="MutedFondo" Color="#212C23"/>
+                    <SolidColorBrush x:Key="Borde" Color="#2982C891"/>
+                    <SolidColorBrush x:Key="IconoFondo" Color="#1F2C22"/>
+                    <SolidColorBrush x:Key="VerdeBoton" Color="#8BDB9F"/>
+                    <SolidColorBrush x:Key="Peligro" Color="#F87171"/>
+                    <SolidColorBrush x:Key="PeligroSuave" Color="#2A1414"/>
+                    <SolidColorBrush x:Key="HoverMenu" Color="#80212C23"/>
+                    <SolidColorBrush x:Key="NovedadFondo" Color="#2B1C0D"/>
+                    <SolidColorBrush x:Key="NovedadHover" Color="#3D270F"/>
+                    <SolidColorBrush x:Key="NovedadTinta" Color="#FF8A3D"/>
+                    <SolidColorBrush x:Key="BtnVerdeFondo" Color="#12261B"/>
+                    <SolidColorBrush x:Key="BtnVerdeTinta" Color="#6EE7B7"/>
+                    <SolidColorBrush x:Key="BtnVerdeBorde" Color="#1F4D33"/>
+                    <SolidColorBrush x:Key="BtnVerdeHover" Color="#183424"/>
+                    <SolidColorBrush x:Key="BtnCieloFondo" Color="#0F2230"/>
+                    <SolidColorBrush x:Key="BtnCieloTinta" Color="#7DD3FC"/>
+                    <SolidColorBrush x:Key="BtnCieloBorde" Color="#1D4560"/>
+                    <SolidColorBrush x:Key="BtnCieloHover" Color="#143047"/>
+                    <SolidColorBrush x:Key="BtnRojoFondo" Color="#2A1414"/>
+                    <SolidColorBrush x:Key="BtnRojoTinta" Color="#F87171"/>
+                    <SolidColorBrush x:Key="BtnRojoBorde" Color="#5C2323"/>
+                    <SolidColorBrush x:Key="BtnRojoHover" Color="#3A1A1A"/>
+                    <SolidColorBrush x:Key="SegmentoFondo" Color="#263F9D55"/>
+                    <SolidColorBrush x:Key="SegmentoInactivo" Color="#9982C891"/>
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+        </ResourceDictionary>
     </Application.Resources>
 
     <Application.Styles>
@@ -52,53 +120,83 @@
             <Setter Property="Height" Value="44"/>
             <Setter Property="Padding" Value="12,0"/>
             <Setter Property="CornerRadius" Value="10"/>
-            <Setter Property="Background" Value="{StaticResource FondoCampo}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource BordeCampo}"/>
+            <Setter Property="Background" Value="{DynamicResource FondoCampo}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BordeCampo}"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
         </Style>
 
+        <!-- Botones difuminados como en la web: principal verde, secundario azul cielo, cancelar rojo -->
         <Style Selector="Button.primario">
-            <Setter Property="Background" Value="{StaticResource Primario}"/>
-            <Setter Property="Foreground" Value="White"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Height" Value="44"/>
-            <Setter Property="CornerRadius" Value="12"/>
-            <Setter Property="HorizontalContentAlignment" Value="Center"/>
-            <Setter Property="VerticalContentAlignment" Value="Center"/>
-        </Style>
-        <Style Selector="Button.primario:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{StaticResource PrimarioHover}"/>
-            <Setter Property="Foreground" Value="White"/>
-        </Style>
-        <Style Selector="Button.primario:pressed /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{StaticResource Primario}"/>
-            <Setter Property="Foreground" Value="White"/>
-        </Style>
-        <Style Selector="Button.primario:disabled /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{StaticResource Primario}"/>
-            <Setter Property="Foreground" Value="White"/>
-            <Setter Property="Opacity" Value="0.6"/>
-        </Style>
-
-        <Style Selector="Button.secundario">
-            <Setter Property="Background" Value="White"/>
-            <Setter Property="Foreground" Value="{StaticResource VerdeBoton}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource Borde}"/>
+            <Setter Property="Background" Value="{DynamicResource BtnVerdeFondo}"/>
+            <Setter Property="Foreground" Value="{DynamicResource BtnVerdeTinta}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BtnVerdeBorde}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Height" Value="44"/>
             <Setter Property="CornerRadius" Value="12"/>
             <Setter Property="HorizontalContentAlignment" Value="Center"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button.primario:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.primario:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource BtnVerdeHover}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BtnVerdeBorde}"/>
+            <Setter Property="Foreground" Value="{DynamicResource BtnVerdeTinta}"/>
+        </Style>
+        <Style Selector="Button.primario:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource BtnVerdeFondo}"/>
+            <Setter Property="Foreground" Value="{DynamicResource BtnVerdeTinta}"/>
+            <Setter Property="Opacity" Value="0.6"/>
+        </Style>
+
+        <Style Selector="Button.secundario">
+            <Setter Property="Background" Value="{DynamicResource BtnCieloFondo}"/>
+            <Setter Property="Foreground" Value="{DynamicResource BtnCieloTinta}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BtnCieloBorde}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Height" Value="44"/>
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Cursor" Value="Hand"/>
         </Style>
         <Style Selector="Button.secundario:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.secundario:pressed /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="White"/>
-            <Setter Property="BorderBrush" Value="{StaticResource Primario}"/>
-            <Setter Property="Foreground" Value="{StaticResource VerdeBoton}"/>
+            <Setter Property="Background" Value="{DynamicResource BtnCieloHover}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BtnCieloBorde}"/>
+            <Setter Property="Foreground" Value="{DynamicResource BtnCieloTinta}"/>
+        </Style>
+        <Style Selector="Button.secundario:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource BtnCieloFondo}"/>
+            <Setter Property="Foreground" Value="{DynamicResource BtnCieloTinta}"/>
+            <Setter Property="Opacity" Value="0.6"/>
+        </Style>
+
+        <Style Selector="Button.cancelar">
+            <Setter Property="Background" Value="{DynamicResource BtnRojoFondo}"/>
+            <Setter Property="Foreground" Value="{DynamicResource BtnRojoTinta}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BtnRojoBorde}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Height" Value="44"/>
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button.cancelar:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.cancelar:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource BtnRojoHover}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BtnRojoBorde}"/>
+            <Setter Property="Foreground" Value="{DynamicResource BtnRojoTinta}"/>
+        </Style>
+        <Style Selector="Button.cancelar:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource BtnRojoFondo}"/>
+            <Setter Property="Foreground" Value="{DynamicResource BtnRojoTinta}"/>
+            <Setter Property="Opacity" Value="0.6"/>
         </Style>
 
         <Style Selector="Button.peligro">
-            <Setter Property="Background" Value="{StaticResource Peligro}"/>
+            <Setter Property="Background" Value="{DynamicResource Peligro}"/>
             <Setter Property="Foreground" Value="White"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Height" Value="44"/>

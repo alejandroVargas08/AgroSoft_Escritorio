@@ -31,7 +31,7 @@ public class TelegramWindow : VentanaModal
         {
             FontSize = 32,
             FontWeight = FontWeight.Bold,
-            Foreground = UiDron.C(UiDron.Primario),
+            Foreground = UiDron.Tc(UiDron.Primario),
             HorizontalAlignment = HorizontalAlignment.Center,
             Margin = new Thickness(0, 8, 0, 0),
         };

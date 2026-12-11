@@ -22,6 +22,7 @@ public partial class App : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime escritorio)
         {
             escritorio.ShutdownMode = ShutdownMode.OnLastWindowClose;
+            Tema.Cargar(); // modo claro o nocturno guardado
             IconoMac.Aplicar(Recurso("Assets/agrosoft-icono.png"));
             var login = new LoginWindow();
             login.Opened += (_, _) => IconoMac.Aplicar(Recurso("Assets/agrosoft-icono.png"));
