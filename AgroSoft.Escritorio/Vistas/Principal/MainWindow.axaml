@@ -125,7 +125,6 @@
             <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
             <Setter Property="HorizontalContentAlignment" Value="Center"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
-            <Setter Property="BoxShadow" Value="0 2 6 0 #26000000"/>
             <Setter Property="Cursor" Value="Hand"/>
         </Style>
         <Style Selector="Button.flecha LucideIcon">
