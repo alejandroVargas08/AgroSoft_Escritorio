@@ -156,4 +156,46 @@
         <Setter Property="Background" Value="#0D2D7A3E"/>
         <Setter Property="BorderBrush" Value="{DynamicResource Primario}"/>
     </Style>
+    <!-- Listas desplegables como en la web: redondeadas, con la opción resaltada en verde suave -->
+    <Style Selector="ComboBox">
+        <Setter Property="CornerRadius" Value="12"/>
+        <Setter Property="MinHeight" Value="44"/>
+        <Setter Property="Padding" Value="14,0"/>
+        <Setter Property="Background" Value="{DynamicResource Tarjeta}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Borde}"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
+        <Setter Property="Cursor" Value="Hand"/>
+    </Style>
+    <Style Selector="ComboBox:pointerover /template/ Border#Background">
+        <Setter Property="Background" Value="{DynamicResource Tarjeta}"/>
+        <Setter Property="BorderBrush" Value="#4D2D7A3E"/>
+    </Style>
+    <Style Selector="ComboBox:dropdownopen /template/ Border#Background, ComboBox:focus-within /template/ Border#Background">
+        <Setter Property="BorderBrush" Value="{DynamicResource Primario}"/>
+    </Style>
+    <Style Selector="ComboBox /template/ Border#PopupBorder">
+        <Setter Property="CornerRadius" Value="12"/>
+        <Setter Property="Padding" Value="4"/>
+        <Setter Property="Margin" Value="0,4,0,0"/>
+        <Setter Property="Background" Value="{DynamicResource Tarjeta}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Borde}"/>
+        <Setter Property="BoxShadow" Value="0 8 24 0 #26000000"/>
+    </Style>
+    <Style Selector="ComboBoxItem">
+        <Setter Property="CornerRadius" Value="8"/>
+        <Setter Property="Padding" Value="12,9"/>
+        <Setter Property="Margin" Value="0,1"/>
+        <Setter Property="Cursor" Value="Hand"/>
+    </Style>
+    <Style Selector="ComboBoxItem /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="CornerRadius" Value="8"/>
+    </Style>
+    <Style Selector="ComboBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource MutedFondo}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Texto}"/>
+    </Style>
+    <Style Selector="ComboBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter, ComboBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource PrimarioSuave}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Primario}"/>
+    </Style>
 </Styles>
