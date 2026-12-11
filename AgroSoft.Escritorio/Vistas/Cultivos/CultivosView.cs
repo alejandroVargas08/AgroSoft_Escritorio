@@ -166,12 +166,14 @@ public class CultivosView : UserControl
 
         var panel = new StackPanel();
         var arriba = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), Margin = new Thickness(0, 0, 0, 8) };
+        // Cada cultivo con su fruto y su color, como en la web
+        var (icoCultivo, fondoCultivo, tintaCultivo) = UiCultivo.IconoDeCultivo(c.NombreCultivo);
         arriba.Children.Add(new Border
         {
-            Background = UiDron.C(UiCultivo.IconoFondo),
+            Background = UiDron.C(fondoCultivo),
             CornerRadius = new CornerRadius(8),
             Padding = new Thickness(6),
-            Child = UiDron.I(Ico.Hoja, UiDron.Primario, 16),
+            Child = UiDron.I(icoCultivo, tintaCultivo, 16),
         });
         var estado = UiCultivo.Estado(c.Estado);
         estado.VerticalAlignment = VerticalAlignment.Top;
@@ -259,7 +261,7 @@ public class CultivosView : UserControl
         var filas = ordenadas.Select(h =>
         {
             porCultivo.TryGetValue(h.CultivoId, out var cultivo);
-            var (fondo, icono) = UiCultivo.ColorTipo(cultivo?.TipoCultivo ?? string.Empty);
+            var (icoCultivo, fondo, icono) = UiCultivo.IconoDeCultivo(cultivo?.NombreCultivo);
             var nombre = UiDron.Fila(8,
                 new Border
                 {
@@ -267,7 +269,7 @@ public class CultivosView : UserControl
                     Height = 24,
                     CornerRadius = new CornerRadius(6),
                     Background = UiDron.C(fondo),
-                    Child = UiDron.I(Ico.Hoja, icono, 10),
+                    Child = UiDron.I(icoCultivo, icono, 12),
                 },
                 UiCultivo.Celda(cultivo?.NombreCultivo ?? "—", UiDron.Texto, FontWeight.SemiBold));
             return new Control[]

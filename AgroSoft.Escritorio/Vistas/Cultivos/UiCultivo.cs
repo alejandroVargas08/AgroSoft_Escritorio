@@ -21,6 +21,25 @@ public static class IcoCultivo
 
 public static class UiCultivo
 {
+    /// <summary>
+    /// Icono y color según el cultivo, los mismos de la web: café grano café, mora uva morada,
+    /// lulo cítrico naranja, plátano amarillo pollo, aguacate verde. Si no se reconoce, la hoja verde.
+    /// </summary>
+    public static (string Icono, string Fondo, string Tinta) IconoDeCultivo(string? nombre)
+    {
+        var n = Novedades.UiNovedad.Normalizar(nombre);
+        (string, string, string) r =
+            n.Contains("cafe") ? ("Bean", "#FEF3C7", "#92400E")
+            : n.Contains("mora") || n.Contains("uva") || n.Contains("fresa") ? ("Grape", "#F3E8FF", "#7E22CE")
+            : n.Contains("lulo") || n.Contains("naranja") || n.Contains("limon") || n.Contains("mandarina") ? ("Citrus", "#FFF3E0", "#F16C07")
+            : n.Contains("platano") || n.Contains("banano") || n.Contains("guineo") ? ("Banana", "#FFFAD1", "#E6B800")
+            : n.Contains("aguacate") ? ("Leaf", "#DCFCE7", "#15803D")
+            : ("Leaf", "#EBF3ED", "#2D7A3E");
+        // Si esta versión de los iconos no trae alguno, se usa la hoja
+        if (!Enum.TryParse<Lucide.Avalonia.LucideIconKind>(r.Item1, out _)) r.Item1 = "Leaf";
+        return r;
+    }
+
     public const string IconoFondo = "#EBF3ED";
 
     public static readonly string[] Tipos = { "Tomate", "Maíz", "Lechuga", "Papa", "Cebolla", "Pimiento", "Pepino", "Café", "Otro" };

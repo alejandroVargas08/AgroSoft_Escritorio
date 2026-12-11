@@ -112,8 +112,30 @@ public static class UiDron
         return Fila(4, I(icono, color, tamano + 1), T(texto, tamano, color, envolver: false));
     }
 
+    // Los colores de estado de la web (StatusBadge): así cada pantalla del escritorio
+    // pinta "Pendiente", "Aprobada", "Alta"... igual que la web, sin tocarlas una por una
+    private static readonly Dictionary<string, (string Fondo, string Color)> ColoresWeb = Crear();
+
+    private static Dictionary<string, (string Fondo, string Color)> Crear()
+    {
+        var d = new Dictionary<string, (string Fondo, string Color)>(StringComparer.OrdinalIgnoreCase);
+        void Poner((string, string) c, params string[] textos) { foreach (var t in textos) d[t] = c; }
+        Poner(("#D1FAE5", "#047857"), "Pagada", "Resuelta", "Completada", "Completado", "Aplicado", "Analizado", "Aprobada",
+            "Atendida", "En línea", "Conectado", "Conectada", "Disponible", "Finalizada", "Calidad A", "Sin alerta");
+        Poner(("#FFF3E0", "#F16C07"), "En progreso", "En preparación", "En tratamiento", "Entregada", "Con imágenes",
+            "Analizando", "Media", "Pendiente de aprobación", "Parcial", "Stock bajo", "Calidad B");
+        Poner(("#FFFAD1", "#E6B800"), "Pendiente", "Asignada", "Abierta", "Baja");
+        Poner(("#FEE2E2", "#B91C1C"), "Cancelado", "Cancelada", "Anulada", "Agotado", "Suspendido", "Rechazado", "Alta",
+            "Devuelta", "Vencida", "Error", "Desconectado", "Con alerta", "Crítica", "Calidad C");
+        Poner(("#DBEAFE", "#1D4ED8"), "Programado", "Registrado", "Próximo", "Sublote");
+        Poner(("#E8F0E6", "#5A6C5A"), "Inactivo", "Inactiva", "Finalizado", "De baja", "Descartada", "Desconectada", "Sin conexión", "Desactivada");
+        return d;
+    }
+
     public static Border Badge(string texto, string fondo, string color, string? icono = null)
     {
+        if (ColoresWeb.TryGetValue(texto, out var web)) (fondo, color) = web;
+        else if (fondo.Equals("#569058", StringComparison.OrdinalIgnoreCase)) (fondo, color) = ("#D1FAE5", "#047857"); // verde sólido -> verde suave
         Control contenido = icono == null ? T(texto, 12, color, FontWeight.SemiBold, false) : Fila(4, I(icono, color, 12), T(texto, 12, color, FontWeight.SemiBold, false));
         return new Border
         {
