@@ -17,10 +17,10 @@ namespace AgroSoft.Escritorio.Vistas.Login;
 
 public partial class LoginWindow : Window
 {
-    private static readonly IBrush Primario = new SolidColorBrush(Color.Parse("#2D7A3E"));
-    private static readonly IBrush Muted = new SolidColorBrush(Color.Parse("#5A6C5A"));
-    private static readonly IBrush Borde = new SolidColorBrush(Color.Parse("#262D7A3E"));
-    private static readonly IBrush RojoTexto = new SolidColorBrush(Color.Parse("#DC2626"));
+    private static IBrush Primario => AgroSoft.Escritorio.Vistas.Drones.UiDron.Tc("#2D7A3E");
+    private static IBrush Muted => AgroSoft.Escritorio.Vistas.Drones.UiDron.Tc("#5A6C5A");
+    private static IBrush Borde => AgroSoft.Escritorio.Vistas.Drones.UiDron.C("#262D7A3E");
+    private static IBrush RojoTexto => AgroSoft.Escritorio.Vistas.Drones.UiDron.Tc("#DC2626");
 
     private bool ocupado;
     private string metodo = "rostro";
@@ -123,11 +123,11 @@ public partial class LoginWindow : Window
 
     private void Aviso(string mensaje, bool error)
     {
-        PanelError.Background = new SolidColorBrush(Color.Parse(error ? "#FEF2F2" : "#ECFDF5"));
-        PanelError.BorderBrush = new SolidColorBrush(Color.Parse(error ? "#FECACA" : "#A7F3D0"));
-        LblError.Foreground = new SolidColorBrush(Color.Parse(error ? "#B91C1C" : "#166534"));
+        PanelError.Background = AgroSoft.Escritorio.Vistas.Drones.UiDron.C(error ? "#FEF2F2" : "#ECFDF5");
+        PanelError.BorderBrush = AgroSoft.Escritorio.Vistas.Drones.UiDron.C(error ? "#FECACA" : "#A7F3D0");
+        LblError.Foreground = AgroSoft.Escritorio.Vistas.Drones.UiDron.Tc(error ? "#B91C1C" : "#166534");
         IcoAviso.Kind = error ? LucideIconKind.CircleExclamationPoint : LucideIconKind.CircleCheck;
-        IcoAviso.Foreground = new SolidColorBrush(Color.Parse(error ? "#EF4444" : "#16A34A"));
+        IcoAviso.Foreground = AgroSoft.Escritorio.Vistas.Drones.UiDron.Tc(error ? "#EF4444" : "#16A34A");
         LblError.Text = mensaje;
         PanelError.IsVisible = true;
     }
@@ -321,15 +321,15 @@ public partial class LoginWindow : Window
 
     private void Tarjeta(bool error)
     {
-        TarjetaRec.Background = new SolidColorBrush(Color.Parse(error ? "#FEF8F8" : "#FFFFFF"));
-        TarjetaRec.BorderBrush = error ? new SolidColorBrush(Color.Parse("#FECACA")) : Borde;
+        TarjetaRec.Background = AgroSoft.Escritorio.Vistas.Drones.UiDron.C(error ? "#FEF8F8" : "#FFFFFF");
+        TarjetaRec.BorderBrush = error ? AgroSoft.Escritorio.Vistas.Drones.UiDron.C("#FECACA") : Borde;
     }
 
     private void Icono(LucideIconKind kind, IBrush color, string fondo)
     {
         IcoRec.Kind = kind;
         IcoRec.Foreground = color;
-        CajaIcono.Background = new SolidColorBrush(Color.Parse(fondo));
+        CajaIcono.Background = AgroSoft.Escritorio.Vistas.Drones.UiDron.C(fondo);
     }
 
     private void Detalle(string texto, bool error)

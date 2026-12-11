@@ -5,16 +5,8 @@
         Width="1100" Height="720"
         MinWidth="960" MinHeight="660"
         WindowStartupLocation="CenterScreen"
-        Background="#F8FAF7">
+        Background="{DynamicResource Fondo}">
 
-    <Window.Resources>
-        <SolidColorBrush x:Key="Primario" Color="#2D7A3E"/>
-        <SolidColorBrush x:Key="PrimarioHover" Color="#428751"/>
-        <SolidColorBrush x:Key="Texto" Color="#1A2E1A"/>
-        <SolidColorBrush x:Key="Muted" Color="#5A6C5A"/>
-        <SolidColorBrush x:Key="Borde" Color="#262D7A3E"/>
-        <SolidColorBrush x:Key="VerdeBoton" Color="#1A4D2E"/>
-    </Window.Resources>
 
     <Window.Styles>
         <Style Selector="TextBlock.etiqueta">
@@ -29,18 +21,18 @@
             <Setter Property="Padding" Value="40,0,14,0"/>
             <Setter Property="FontSize" Value="14"/>
             <Setter Property="CornerRadius" Value="12"/>
-            <Setter Property="Background" Value="White"/>
+            <Setter Property="Background" Value="{DynamicResource Tarjeta}"/>
             <Setter Property="BorderBrush" Value="{DynamicResource Borde}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="Foreground" Value="{DynamicResource Texto}"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
         </Style>
         <Style Selector="TextBox.entrada:pointerover /template/ Border#PART_BorderElement">
-            <Setter Property="Background" Value="White"/>
+            <Setter Property="Background" Value="{DynamicResource Tarjeta}"/>
             <Setter Property="BorderBrush" Value="{DynamicResource Borde}"/>
         </Style>
         <Style Selector="TextBox.entrada:focus /template/ Border#PART_BorderElement">
-            <Setter Property="Background" Value="White"/>
+            <Setter Property="Background" Value="{DynamicResource Tarjeta}"/>
             <Setter Property="BorderBrush" Value="{DynamicResource Primario}"/>
             <Setter Property="BorderThickness" Value="2"/>
         </Style>
@@ -71,7 +63,7 @@
         </Style>
 
         <Style Selector="Button.metodo">
-            <Setter Property="Background" Value="White"/>
+            <Setter Property="Background" Value="{DynamicResource Tarjeta}"/>
             <Setter Property="Foreground" Value="{DynamicResource VerdeBoton}"/>
             <Setter Property="BorderBrush" Value="{DynamicResource Borde}"/>
             <Setter Property="BorderThickness" Value="1"/>
@@ -84,12 +76,12 @@
             <Setter Property="VerticalContentAlignment" Value="Center"/>
         </Style>
         <Style Selector="Button.metodo:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="White"/>
+            <Setter Property="Background" Value="{DynamicResource Tarjeta}"/>
             <Setter Property="BorderBrush" Value="{DynamicResource Primario}"/>
             <Setter Property="Foreground" Value="{DynamicResource VerdeBoton}"/>
         </Style>
         <Style Selector="Button.metodo:pressed /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="White"/>
+            <Setter Property="Background" Value="{DynamicResource Tarjeta}"/>
             <Setter Property="BorderBrush" Value="{DynamicResource Primario}"/>
             <Setter Property="Foreground" Value="{DynamicResource VerdeBoton}"/>
         </Style>
@@ -154,7 +146,7 @@
                 <Ellipse Width="128" Height="128" Fill="#0DFFFFFF" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,-32,0"/>
 
                 <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="48,64">
-                    <Border Width="112" Height="112" CornerRadius="24" ClipToBounds="True" HorizontalAlignment="Center"
+                    <Border Width="136" Height="136" CornerRadius="28" ClipToBounds="True" HorizontalAlignment="Center"
                             BoxShadow="0 25 50 -12 #40000000">
                         <Image x:Name="ImgLogo" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality"/>
                     </Border>
@@ -278,9 +270,9 @@
                         <TextBlock x:Name="LblRecSubtitulo" FontSize="14" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0"/>
                         <TextBlock Text="Reconocimiento con Teachable Machine" FontSize="12" Foreground="{DynamicResource Muted}" Margin="0,8,0,20"/>
 
-                        <Border x:Name="TarjetaRec" Background="White" BorderBrush="{DynamicResource Borde}" BorderThickness="1" CornerRadius="12" Padding="24">
+                        <Border x:Name="TarjetaRec" Background="{DynamicResource Tarjeta}" BorderBrush="{DynamicResource Borde}" BorderThickness="1" CornerRadius="12" Padding="24">
                             <StackPanel>
-                                <Border x:Name="CajaIcono" Width="56" Height="56" CornerRadius="16" Background="#EBF3ED" HorizontalAlignment="Center" Margin="0,0,0,16">
+                                <Border x:Name="CajaIcono" Width="56" Height="56" CornerRadius="16" Background="{DynamicResource IconoFondo}" HorizontalAlignment="Center" Margin="0,0,0,16">
                                     <LucideIcon x:Name="IcoRec" Kind="ScanFace" Size="26" StrokeWidth="2" Foreground="{DynamicResource Primario}"/>
                                 </Border>
                                 <TextBlock x:Name="LblRecEstado" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource Texto}"
@@ -288,7 +280,7 @@
                                 <TextBlock x:Name="LblRecDetalle" FontSize="12" Foreground="{DynamicResource Muted}"
                                            TextAlignment="Center" TextWrapping="Wrap" Margin="0,8,0,0"/>
                                 <ProgressBar x:Name="BarraRec" IsIndeterminate="True" Height="6" CornerRadius="3" Margin="0,16,0,0"
-                                             Foreground="{DynamicResource Primario}" Background="#E8F0E6" IsVisible="False"/>
+                                             Foreground="{DynamicResource Primario}" Background="{DynamicResource MutedFondo}" IsVisible="False"/>
                                 <Button x:Name="BtnRecAccion" Classes="principal" Margin="0,20,0,0" Click="RecAccion_Click"/>
                                 <Button x:Name="BtnRecCancelar" Classes="metodo" Content="Cancelar" Margin="0,12,0,0" IsVisible="False" Click="RecCancelar_Click"/>
                             </StackPanel>
@@ -308,7 +300,7 @@
             </ScrollViewer>
 
             <Border Grid.Row="1" BorderBrush="{DynamicResource Borde}" BorderThickness="0,1,0,0" Padding="24,16">
-                <TextBlock Text="© 2024 AgroSoft — SENA Colombia. Todos los derechos reservados."
+                <TextBlock Text="© 2026 AgroSoft — SENA Colombia. Todos los derechos reservados."
                            FontSize="12" Foreground="{DynamicResource Muted}" HorizontalAlignment="Center"/>
             </Border>
         </Grid>
