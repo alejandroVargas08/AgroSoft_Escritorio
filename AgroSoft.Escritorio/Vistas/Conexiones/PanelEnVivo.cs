@@ -45,17 +45,18 @@ public class PanelEnVivo : UserControl
     private readonly Border avisoRegistro = new() { IsVisible = false };
     private readonly DispatcherTimer reloj = new() { Interval = TimeSpan.FromSeconds(1) };
 
+    private readonly Border cajaTopico = new() { HorizontalAlignment = HorizontalAlignment.Left };
+    private readonly TextBlock textoAvisoRegistro;
+
     private string estadoBroker = "Conectando...";
     private DateTime? ultimoMensaje;
     private bool dhtFallando;
 
     public PanelEnVivo()
     {
-        var topico = ConfigMqtt.Actual.TopicoTelemetria;
-
         var titulo = new StackPanel { Spacing = 2 };
         titulo.Children.Add(UiDron.T("Estación en vivo", 17, UiDron.Texto, FontWeight.Bold));
-        titulo.Children.Add(UiConexion.Codigo(topico));
+        titulo.Children.Add(cajaTopico);
         var cabecera = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(0, 0, 0, 14) };
         cabecera.Children.Add(titulo);
         Grid.SetColumn(pastilla, 1);
@@ -102,8 +103,16 @@ public class PanelEnVivo : UserControl
         avisoDht.Child = Aviso("#FFFBEB", "#FDE68A", "#B45309",
             "El DHT22 no está respondiendo: solo llegan UV y humedad del suelo. Revisa el cableado o la alimentación del sensor.");
         avisoDht.Margin = new Thickness(0, 12, 0, 0);
-        avisoRegistro.Child = Aviso("#F2F6F1", "#E3EDE1", UiDron.Muted,
-            $"Ningún sensor registrado usa este tópico, así que estos valores no aparecen en la tabla, la gráfica ni las alertas. Registra los sensores con el tópico {topico}.");
+        textoAvisoRegistro = UiDron.T(string.Empty, 12, UiDron.Muted);
+        avisoRegistro.Child = new Border
+        {
+            Background = UiDron.C("#F2F6F1"),
+            BorderBrush = UiDron.C("#E3EDE1"),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(8),
+            Padding = new Thickness(12, 8),
+            Child = textoAvisoRegistro,
+        };
         avisoRegistro.Margin = new Thickness(0, 12, 0, 0);
 
         var panel = new StackPanel();
@@ -114,6 +123,8 @@ public class PanelEnVivo : UserControl
         lblHace.Margin = new Thickness(0, 12, 0, 0);
         panel.Children.Add(lblHace);
         Content = UiDron.Card(panel, new Thickness(20));
+
+        Topico = ConexionEnVivo.Actual.TopicoSuscripcion;
 
         reloj.Tick += (_, _) => Refrescar();
         AttachedToVisualTree += (_, _) => { Refrescar(); reloj.Start(); };
@@ -130,6 +141,25 @@ public class PanelEnVivo : UserControl
         Padding = new Thickness(12, 8),
         Child = UiDron.T(texto, 12, tinta),
     };
+
+    /// <summary>Tópico de suscripción de la conexión en vivo. Al cambiarlo se olvidan las lecturas anteriores.</summary>
+    public string Topico
+    {
+        set
+        {
+            cajaTopico.Child = UiConexion.Codigo(value);
+            textoAvisoRegistro.Text =
+                $"Ningún sensor registrado usa este tópico ni está vinculado a la conexión, así que estos valores no aparecen en la tabla, la gráfica ni las alertas. Vincula los sensores a la conexión o regístralos con el tópico {value}.";
+            ultimoMensaje = null;
+            dhtFallando = false;
+            foreach (var c in casillas.Values)
+            {
+                c.Ultimo = null;
+                c.Fecha = null;
+            }
+            Refrescar();
+        }
+    }
 
     /// <summary>Estado del broker tal como lo informa <see cref="MqttService"/> ("Conectado", "Reconectando...", "Error: …").</summary>
     public void EstadoBroker(string estado)

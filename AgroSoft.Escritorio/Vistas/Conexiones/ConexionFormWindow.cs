@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using AgroSoft.Escritorio.Api;
+using AgroSoft.Escritorio.Mqtt;
 using AgroSoft.Escritorio.Vistas.Cultivos;
 using AgroSoft.Escritorio.Vistas.Drones;
 using Avalonia;
@@ -47,6 +48,9 @@ public class ConexionFormWindow : VentanaModal
     private readonly Button btnProbar;
     private readonly Button btnGuardar;
     private bool ocupado;
+    /// <summary>Si el usuario escribió el puerto a mano: entonces el interruptor TLS ya no lo cambia.</summary>
+    private bool puertoTocado;
+    private bool cambiandoPuerto;
 
     public ConexionFormWindow(ConexionIot? conexion, List<SensorIot> sensores) : base(conexion == null ? "Nueva conexión" : "Editar conexión")
     {
@@ -55,24 +59,49 @@ public class ConexionFormWindow : VentanaModal
         Width = 560;
 
         var esHttp = conexion?.EsHttp == true;
-        txtNombre = Texto("Ej. Broker principal", conexion?.Nombre);
+        // Conexión MQTT ya guardada: se cargan sus valores. Nueva (o HTTP): se precarga con el .env.
+        var mqttGuardada = conexion != null && !esHttp;
+        var env = ConexionEnVivo.DelEnv();
+        var hostEnv = env.Host;
+        var puertoEnv = env.EstaConfigurado ? env.Puerto : ConexionEnVivo.PuertoTls;
+        var tlsEnv = puertoEnv != ConexionEnVivo.PuertoSinTls;
+        var topicoEnv = env.TopicoSuscripcion;
+
+        txtNombre = Texto("Ej. Broker principal", conexion?.Nombre ?? (conexion == null ? "Estación EMQX Cloud" : null));
         cmbProtocolo = Opciones(new (string, object?)[] { ("MQTT", "MQTT"), ("HTTP", "HTTP") }, esHttp ? "HTTP" : "MQTT");
 
-        txtBroker = Texto("broker.hivemq.com", esHttp ? "broker.hivemq.com" : conexion?.Agente ?? "broker.hivemq.com");
-        txtPuerto = Texto("1883", esHttp ? "1883" : (conexion?.Puerto ?? 1883).ToString());
-        txtClientId = Texto("agrosoft-client-01", extras.ClientId);
-        txtUsuario = Texto(conexion == null ? "Mínimo 3 caracteres" : string.Empty, esHttp ? string.Empty : conexion?.NombreUsuario);
+        txtBroker = Texto("tu-broker.emqxsl.com", mqttGuardada ? conexion!.Agente : hostEnv);
+        txtPuerto = Texto(ConexionEnVivo.PuertoTls.ToString(), (mqttGuardada ? conexion!.Puerto : puertoEnv).ToString());
+        txtClientId = Texto("agrosoft-app-…", mqttGuardada && !string.IsNullOrWhiteSpace(extras.ClientId) ? extras.ClientId : ConexionEnVivo.ClientIdPorDefecto);
+        txtUsuario = Texto(conexion == null ? "Mínimo 3 caracteres" : string.Empty, mqttGuardada ? conexion!.NombreUsuario : esHttp ? string.Empty : env.Usuario);
         txtContrasena = Texto(conexion == null ? "Mínimo 4 caracteres" : "Déjala vacía para conservarla");
         txtContrasena.PasswordChar = '•';
-        cmbQos = Opciones(new (string, object?)[] { ("0", 0), ("1", 1), ("2", 2) }, extras.Qos);
-        swTls = new ToggleSwitch { IsChecked = extras.Tls, OnContent = string.Empty, OffContent = string.Empty, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
+        // Nueva conexión: la contraseña del .env va precargada, pero oculta. Nunca se escribe en el código ni en logs.
+        if (conexion == null) txtContrasena.Text = ConexionEnVivo.Contrasena(null, hostEnv, env.Usuario) ?? string.Empty;
+        cmbQos = Opciones(new (string, object?)[] { ("0", 0), ("1", 1), ("2", 2) }, mqttGuardada ? extras.Qos : 1);
+        var tlsInicial = mqttGuardada
+            ? extras.Tls || string.Equals(conexion!.Protocolo, "MQTTS", StringComparison.OrdinalIgnoreCase)
+            : tlsEnv;
+        swTls = new ToggleSwitch { IsChecked = tlsInicial, OnContent = string.Empty, OffContent = string.Empty, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
+        txtPuerto.TextChanged += (_, _) =>
+        {
+            if (!cambiandoPuerto) puertoTocado = true;
+        };
         swTls.IsCheckedChanged += (_, _) =>
         {
-            if (swTls.IsChecked == true && txtPuerto.Text?.Trim() == "1883") txtPuerto.Text = "8883";
-            else if (swTls.IsChecked != true && txtPuerto.Text?.Trim() == "8883") txtPuerto.Text = "1883";
+            // TLS: 8883, sin TLS: 1883, salvo que el usuario haya escrito otro puerto a mano.
+            var actual = txtPuerto.Text?.Trim();
+            var esEstandar = actual == ConexionEnVivo.PuertoTls.ToString() || actual == ConexionEnVivo.PuertoSinTls.ToString() || string.IsNullOrEmpty(actual);
+            if (puertoTocado && !esEstandar) return;
+            cambiandoPuerto = true;
+            txtPuerto.Text = (swTls.IsChecked == true ? ConexionEnVivo.PuertoTls : ConexionEnVivo.PuertoSinTls).ToString();
+            cambiandoPuerto = false;
+            puertoTocado = false;
         };
-        txtSuscripcion = Texto("agrosoft/sensores/#", esHttp ? "agrosoft/sensores/#" : string.IsNullOrWhiteSpace(conexion?.PrefijoTema) ? "agrosoft/sensores/#" : conexion!.PrefijoTema);
-        txtPublicacion = Texto("agrosoft/comandos", extras.TopicoPublicacion);
+        var suscripcion = mqttGuardada && !string.IsNullOrWhiteSpace(conexion!.PrefijoTema) ? conexion.PrefijoTema!.Trim() : topicoEnv;
+        txtSuscripcion = Texto(ConfigMqtt.TopicoPorDefecto, suscripcion);
+        txtPublicacion = Texto(ConexionEnVivo.TopicoComandos(ConfigMqtt.TopicoPorDefecto),
+            mqttGuardada && !string.IsNullOrWhiteSpace(extras.TopicoPublicacion) ? extras.TopicoPublicacion : ConexionEnVivo.TopicoComandos(suscripcion));
 
         txtUrl = Texto("https://api.agrosoft.co/sensores", esHttp ? conexion!.Agente : string.Empty);
         cmbMetodo = Opciones(new (string, object?)[] { ("GET", "GET"), ("POST", "POST") }, extras.Metodo);
@@ -102,8 +131,8 @@ public class ConexionFormWindow : VentanaModal
         tls.Children.Add(swTls);
         var cajaTls = new Border { Background = UiDron.C(UiDron.MutedFondo), CornerRadius = new CornerRadius(8), Padding = new Thickness(12, 4), Child = tls, VerticalAlignment = VerticalAlignment.Bottom, MinHeight = 40 };
         bloqueMqtt.Children.Add(DosColumnas(Campo("QoS", cmbQos), cajaTls));
-        bloqueMqtt.Children.Add(Campo("Tópico de suscripción", txtSuscripcion));
-        bloqueMqtt.Children.Add(Campo("Tópico de publicación", txtPublicacion));
+        bloqueMqtt.Children.Add(ConAyuda(Campo("Tópico de suscripción", txtSuscripcion), "La app escucha aquí los datos que envía el ESP32."));
+        bloqueMqtt.Children.Add(ConAyuda(Campo("Tópico de publicación", txtPublicacion), "La app envía aquí comandos al ESP32 (opcional)."));
 
         bloqueHttp.Children.Add(Campo("URL del endpoint", txtUrl));
         bloqueHttp.Children.Add(DosColumnas(Campo("Método", cmbMetodo), Campo("Autenticación", cmbAutenticacion)));
@@ -113,8 +142,9 @@ public class ConexionFormWindow : VentanaModal
         Cuerpo.Children.Add(bloqueMqtt);
         Cuerpo.Children.Add(bloqueHttp);
 
+        // Nueva conexión: se marcan los sensores de la estación (humedad del aire, humedad del suelo, temperatura y UV).
         var vinculados = new HashSet<int>(extras.Sensores ?? (conexion == null
-            ? new List<int>()
+            ? sensores.Where(EsSensorDeEstacion).Select(s => s.Id).ToList()
             : sensores.Where(s => s.GlobalConfigId == conexion.Id).Select(s => s.Id).ToList()));
         var rejilla = new List<Control>();
         foreach (var s in sensores.OrderBy(s => s.Medida).ThenBy(s => s.Nombre, StringComparer.OrdinalIgnoreCase))
@@ -155,6 +185,35 @@ public class ConexionFormWindow : VentanaModal
 
     private bool EsHttp => Valor(cmbProtocolo) as string == "HTTP";
 
+    /// <summary>Medidas que llegan en el payload del ESP32 (temperatura, humedad, suelo, uv).</summary>
+    private static readonly HashSet<string> MedidasEstacion = new() { "temperatura", "humedad", "humedad_suelo", "uv" };
+
+    private static bool EsSensorDeEstacion(SensorIot s) =>
+        s.Activo && MedidasEstacion.Contains(s.Medida) && !(s.Protocolo ?? "MQTT").StartsWith("HTTP", StringComparison.OrdinalIgnoreCase);
+
+    private static StackPanel ConAyuda(StackPanel campo, string ayuda)
+    {
+        campo.Children.Add(UiDron.T(ayuda, 12, UiDron.Muted));
+        return campo;
+    }
+
+    private int Puerto => int.TryParse(txtPuerto.Text?.Trim(), out var p) ? p : 0;
+
+    /// <summary>Lo que hay escrito en el bloque MQTT del formulario (sin la contraseña).</summary>
+    private ParametrosMqtt ParametrosFormulario() => new(
+        ConexionesService.Host(txtBroker.Text ?? string.Empty),
+        Puerto,
+        swTls.IsChecked == true,
+        txtUsuario.Text?.Trim(),
+        txtSuscripcion.Text?.Trim() ?? string.Empty,
+        string.IsNullOrWhiteSpace(txtClientId.Text) ? ConexionEnVivo.ClientIdPorDefecto : txtClientId.Text.Trim(),
+        Valor(cmbQos) as int? ?? 1,
+        conexion?.Id);
+
+    /// <summary>La contraseña escrita o, si se dejó vacía al editar, la conocida para ese broker y usuario.</summary>
+    private string? ContrasenaFormulario(ParametrosMqtt p) =>
+        !string.IsNullOrEmpty(txtContrasena.Text) ? txtContrasena.Text : ConexionEnVivo.Contrasena(p);
+
     private string Autenticacion => Valor(cmbAutenticacion) as string ?? "Ninguna";
 
     private void Actualizar()
@@ -181,9 +240,17 @@ public class ConexionFormWindow : VentanaModal
         ocupado = true;
         btnProbar.IsEnabled = false;
         TextoBoton(btnProbar, "Probando...");
-        var r = EsHttp
-            ? await ConexionesService.ProbarHttpAsync(txtUrl.Text ?? string.Empty, Valor(cmbMetodo) as string ?? "GET")
-            : await ConexionesService.ProbarMqttAsync(txtBroker.Text ?? string.Empty, int.TryParse(txtPuerto.Text?.Trim(), out var p) ? p : 0);
+        resultado.IsVisible = false;
+        ResultadoPrueba r;
+        if (EsHttp)
+        {
+            r = await ConexionesService.ProbarHttpAsync(txtUrl.Text ?? string.Empty, Valor(cmbMetodo) as string ?? "GET");
+        }
+        else
+        {
+            var p = ParametrosFormulario();
+            r = await ConexionesService.ProbarMqttAsync(p, ContrasenaFormulario(p));
+        }
         MostrarResultado(r);
         TextoBoton(btnProbar, "Probar conexión");
         btnProbar.IsEnabled = true;
@@ -241,6 +308,7 @@ public class ConexionFormWindow : VentanaModal
             extras.Qos = Valor(cmbQos) as int? ?? 1;
             extras.Tls = swTls.IsChecked == true;
             extras.TopicoPublicacion = txtPublicacion.Text?.Trim() ?? string.Empty;
+            if (extras.ClientId.Length == 0) extras.ClientId = ConexionEnVivo.ClientIdPorDefecto;
         }
 
         var cambiaClave = conexion == null || clave.Length > 0 || (EsHttp && Autenticacion == "Ninguna");
@@ -297,6 +365,22 @@ public class ConexionFormWindow : VentanaModal
         {
             extras.Sensores = casillas.Where(c => c.Casilla.IsChecked == true).Select(c => c.Id).ToList();
             ConexionesLocal.GuardarExtras(id, extras);
+
+            // La última conexión MQTT guardada es la que usa la tarjeta "Estación en vivo".
+            if (!EsHttp)
+            {
+                ConexionEnVivo.Usar(new ConexionMqttGuardada
+                {
+                    Id = id,
+                    Host = ConexionesService.Host(agente),
+                    Puerto = puerto,
+                    Tls = extras.Tls,
+                    Usuario = usuario,
+                    TopicoSuscripcion = prefijo,
+                    ClientId = extras.ClientId,
+                    Qos = extras.Qos,
+                }, clave.Length > 0 ? clave : null);
+            }
         }
         Close(true);
     }

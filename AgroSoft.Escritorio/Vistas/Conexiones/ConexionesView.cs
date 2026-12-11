@@ -129,7 +129,7 @@ public class ConexionesView : UserControl
     private async Task IniciarMqttAsync()
     {
         var mqtt = MqttService.Instancia;
-        await mqtt.SuscribirAsync(ConfigMqtt.Actual.TopicoTelemetria);
+        await mqtt.SuscribirAsync(ConexionEnVivo.Actual.TopicoSuscripcion);
         if (mqtt.EstaConectado)
         {
             enVivo.EstadoBroker("Conectado");
@@ -140,12 +140,26 @@ public class ConexionesView : UserControl
         if (visible) enVivo.EstadoBroker(error == null ? "Conectado" : $"Error: {error}");
     }
 
+    /// <summary>
+    /// Tras guardar, eliminar o (des)activar una conexión: la tarjeta pasa a usar la conexión en vivo actual
+    /// (mismo host, puerto, TLS, usuario y tópico de suscripción).
+    /// </summary>
+    private async Task AplicarConexionEnVivoAsync()
+    {
+        enVivo.Topico = ConexionEnVivo.Actual.TopicoSuscripcion;
+        enVivo.EstadoBroker("Conectando...");
+        var error = await MqttService.Instancia.AplicarConexionEnVivoAsync();
+        if (visible) enVivo.EstadoBroker(error == null ? "Conectado" : $"Error: {error}");
+        await SuscribirSensoresAsync();
+    }
+
     /// <summary>Suscribe los tópicos de los sensores MQTT registrados en el backend.</summary>
     private async Task SuscribirSensoresAsync()
     {
-        var topicoEstacion = ConfigMqtt.Actual.TopicoTelemetria;
+        var conexionEnVivo = ConexionEnVivo.Actual;
+        var vinculados = ConexionEnVivo.SensoresVinculados;
         RegistroLecturas.Instancia.ActualizarSensores(sensores);
-        enVivo.SinSensoresRegistrados = !sensores.Any(s => EsMqtt(s) && TelemetriaArduino.CoincideTopico(s.MqttTopic, topicoEstacion));
+        enVivo.SinSensoresRegistrados = !sensores.Any(s => ConexionEnVivo.RecibeDe(s, conexionEnVivo.TopicoSuscripcion, conexionEnVivo, vinculados));
         foreach (var topico in sensores.Where(EsMqtt).Select(s => s.MqttTopic!.Trim()).Distinct())
         {
             try { await MqttService.Instancia.SuscribirAsync(topico); }
@@ -171,13 +185,16 @@ public class ConexionesView : UserControl
     private void AplicarLectura(LecturaTelemetria lectura)
     {
         if (!visible) return;
-        if (TelemetriaArduino.CoincideTopico(ConfigMqtt.Actual.TopicoTelemetria, lectura.Topico)) enVivo.Aplicar(lectura);
+        var conexionEnVivo = ConexionEnVivo.Actual;
+        var vinculados = ConexionEnVivo.SensoresVinculados;
+        if (TelemetriaArduino.CoincideTopico(conexionEnVivo.TopicoSuscripcion, lectura.Topico)) enVivo.Aplicar(lectura);
 
         var fechaUtc = lectura.Fecha.ToUniversalTime().ToString("o", System.Globalization.CultureInfo.InvariantCulture);
         foreach (var s in sensores)
         {
             // Si el DHT22 falla no llegan temperatura ni humedad: esos sensores simplemente no se actualizan.
-            if (!EsMqtt(s) || !TelemetriaArduino.CoincideTopico(s.MqttTopic, lectura.Topico)) continue;
+            // Vale el tópico propio del sensor o, si está vinculado a la conexión en vivo, el de suscripción.
+            if (!ConexionEnVivo.RecibeDe(s, lectura.Topico, conexionEnVivo, vinculados)) continue;
             if (!lectura.Valores.TryGetValue(s.Medida, out var valor)) continue;
 
             ultimoVivo[s.Id] = (valor, lectura.Fecha);
@@ -876,6 +893,7 @@ public class ConexionesView : UserControl
                 ConexionesLocal.GuardarExtras(c.Id, extras);
                 avisoProtocolos = ($"{c.Nombre} quedó {(activa ? "desactivada" : "activada")}.", true);
                 Pintar();
+                if (!c.EsHttp) _ = AplicarConexionEnVivoAsync();
             }));
             var eliminar = UiDron.Btn(string.Empty, "rojo", Ico.Basura, true, () => _ = EliminarConexionAsync(c));
             eliminar.Padding = new Thickness(8, 6);
@@ -909,6 +927,7 @@ public class ConexionesView : UserControl
         if (!guardado) return;
         avisoProtocolos = (c == null ? "Conexión creada correctamente." : "Conexión actualizada correctamente.", true);
         await RecargarConexionesAsync();
+        await AplicarConexionEnVivoAsync();
     }
 
     private async Task EliminarConexionAsync(ConexionIot c)
@@ -922,9 +941,11 @@ public class ConexionesView : UserControl
                 return r.Ok ? null : string.IsNullOrWhiteSpace(r.Mensaje) ? "No se pudo eliminar la conexión." : r.Mensaje;
             }).ShowDialog<bool>(ventana);
         if (!eliminada) return;
+        ConexionEnVivo.Olvidar(c.Id);
         ConexionesLocal.QuitarExtras(c.Id);
         avisoProtocolos = ($"Se eliminó «{c.Nombre}».", true);
         await RecargarConexionesAsync();
+        await AplicarConexionEnVivoAsync();
     }
 
     private Control CrearBarraFiltros()

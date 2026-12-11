@@ -76,7 +76,8 @@ namespace AgroSoft.Escritorio.Mqtt
         /// <summary>Permite que una pantalla que ya descargó los sensores actualice la lista sin esperar a la recarga.</summary>
         public void ActualizarSensores(IEnumerable<SensorDto> lista)
         {
-            var mqtt = lista.Where(EsSensorMqtt).ToList();
+            var vinculados = ConexionEnVivo.SensoresVinculados;
+            var mqtt = lista.Where(s => EsSensorMqtt(s) || (s.Activo && vinculados.Contains(s.Id) && !EsHttp(s))).ToList();
             lock (candado)
             {
                 if (!activo) return;
@@ -88,8 +89,9 @@ namespace AgroSoft.Escritorio.Mqtt
         }
 
         public static bool EsSensorMqtt(SensorDto s) =>
-            s.Activo && !string.IsNullOrWhiteSpace(s.MqttTopic) &&
-            !(s.Protocolo ?? "MQTT").StartsWith("HTTP", StringComparison.OrdinalIgnoreCase);
+            s.Activo && !string.IsNullOrWhiteSpace(s.MqttTopic) && !EsHttp(s);
+
+        private static bool EsHttp(SensorDto s) => (s.Protocolo ?? "MQTT").StartsWith("HTTP", StringComparison.OrdinalIgnoreCase);
 
         private async Task RecargarSensoresAsync()
         {
@@ -108,7 +110,8 @@ namespace AgroSoft.Escritorio.Mqtt
             var mqtt = MqttService.Instancia;
             try
             {
-                foreach (var topico in lista.Select(s => s.MqttTopic!.Trim()).Distinct())
+                await mqtt.SuscribirAsync(ConexionEnVivo.Actual.TopicoSuscripcion);
+                foreach (var topico in lista.Where(s => !string.IsNullOrWhiteSpace(s.MqttTopic)).Select(s => s.MqttTopic!.Trim()).Distinct())
                     await mqtt.SuscribirAsync(topico);
                 if (!mqtt.EstaConectado) await mqtt.ConectarAsync();
             }
@@ -123,11 +126,13 @@ namespace AgroSoft.Escritorio.Mqtt
             if (lectura == null) return;
 
             var pendientes = new List<(SensorDto Sensor, double Valor, bool Fuera)>();
+            var enVivo = ConexionEnVivo.Actual;
+            var vinculados = ConexionEnVivo.SensoresVinculados;
             lock (candado)
             {
                 foreach (var s in sensores)
                 {
-                    if (!TelemetriaArduino.CoincideTopico(s.MqttTopic, lectura.Topico)) continue;
+                    if (!ConexionEnVivo.RecibeDe(s, lectura.Topico, enVivo, vinculados)) continue;
                     // Cada sensor toma el campo del JSON que le corresponde según su tipo
                     // (temperatura, humedad, humedad_suelo o uv). Si no vino, no se guarda nada.
                     if (!lectura.Valores.TryGetValue(s.Medida, out var valor)) continue;

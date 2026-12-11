@@ -14,9 +14,11 @@ namespace AgroSoft.Escritorio.Mqtt
 
     /// <summary>
     /// Interpreta el JSON que publica la estación Arduino, por ejemplo
-    /// {"temperatura":25.3,"humedad":60.1,"uv":3.2,"humedad_suelo":45}.
-    /// Si falla el DHT22 solo llegan uv y humedad_suelo; los campos ausentes, nulos o no numéricos se ignoran.
-    /// Las claves se traducen a los nombres de medida de <see cref="Api.SensorDto.Medida"/>.
+    /// {"temperatura":26.9,"humedad":54.6,"uv":0.0,"suelo":45}.
+    /// Si falla el DHT22 solo llegan uv y suelo; los campos ausentes, nulos o no numéricos se ignoran.
+    /// Las claves se traducen a los nombres de medida de <see cref="Api.SensorDto.Medida"/>
+    /// (el firmware envía "suelo"; en la app esa medida se llama "humedad_suelo").
+    /// No se exige fecha en el payload: la lectura se fecha al recibirla.
     /// </summary>
     public static class TelemetriaArduino
     {
@@ -25,6 +27,7 @@ namespace AgroSoft.Escritorio.Mqtt
             ["temperatura"] = "temperatura",
             ["humedad"] = "humedad",
             ["uv"] = "uv",
+            ["suelo"] = "humedad_suelo",
             ["humedad_suelo"] = "humedad_suelo",
         };
 
@@ -33,7 +36,11 @@ namespace AgroSoft.Escritorio.Mqtt
             try
             {
                 using var doc = JsonDocument.Parse(payload);
-                if (doc.RootElement.ValueKind != JsonValueKind.Object) return null;
+                if (doc.RootElement.ValueKind != JsonValueKind.Object)
+                {
+                    MqttDiag.Error($"Payload de '{topico}' no es un objeto JSON: {payload}");
+                    return null;
+                }
 
                 var valores = new Dictionary<string, double>();
                 foreach (var propiedad in doc.RootElement.EnumerateObject())
@@ -41,10 +48,16 @@ namespace AgroSoft.Escritorio.Mqtt
                     if (!Claves.TryGetValue(propiedad.Name, out var medida)) continue;
                     if (Numero(propiedad.Value) is double v) valores[medida] = v;
                 }
-                return valores.Count == 0 ? null : new LecturaTelemetria(topico, DateTime.Now, valores);
+                if (valores.Count == 0)
+                {
+                    MqttDiag.Error($"Payload de '{topico}' sin claves reconocidas (temperatura, humedad, uv, suelo): {payload}");
+                    return null;
+                }
+                return new LecturaTelemetria(topico, DateTime.Now, valores);
             }
-            catch (JsonException)
+            catch (JsonException ex)
             {
+                MqttDiag.Error($"JSON inválido en '{topico}': {ex.Message} · Payload={payload}");
                 return null;
             }
         }

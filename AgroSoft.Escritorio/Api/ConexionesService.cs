@@ -4,7 +4,6 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Net.Http;
-using System.Net.Sockets;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -84,10 +83,10 @@ namespace AgroSoft.Escritorio.Api
 
     public class ExtrasConexion
     {
-        public string ClientId { get; set; } = "agrosoft-client-01";
+        public string ClientId { get; set; } = string.Empty;
         public int Qos { get; set; } = 1;
         public bool Tls { get; set; }
-        public string TopicoPublicacion { get; set; } = "agrosoft/comandos";
+        public string TopicoPublicacion { get; set; } = string.Empty;
         public string Metodo { get; set; } = "GET";
         public string Autenticacion { get; set; } = "Ninguna";
         public int Intervalo { get; set; } = 60;
@@ -96,10 +95,28 @@ namespace AgroSoft.Escritorio.Api
         public List<int>? Sensores { get; set; }
     }
 
+    /// <summary>
+    /// Copia local de la conexión MQTT que usa la tarjeta "Estación en vivo" (la última guardada en el formulario).
+    /// Se guarda en conexiones.json para poder conectarse al arrancar sin esperar al backend.
+    /// La contraseña NO se guarda aquí (ver <see cref="Mqtt.ConexionEnVivo.Contrasena(int?, string, string?)"/>).
+    /// </summary>
+    public class ConexionMqttGuardada
+    {
+        public int Id { get; set; }
+        public string Host { get; set; } = string.Empty;
+        public int Puerto { get; set; } = 8883;
+        public bool Tls { get; set; } = true;
+        public string? Usuario { get; set; }
+        public string TopicoSuscripcion { get; set; } = string.Empty;
+        public string ClientId { get; set; } = string.Empty;
+        public int Qos { get; set; } = 1;
+    }
+
     public class EstadoConexionesLocal
     {
         public Dictionary<int, ExtrasConexion> Conexiones { get; set; } = new();
         public List<int> AlertasResueltas { get; set; } = new();
+        public ConexionMqttGuardada? EnVivo { get; set; }
     }
 
     public record ResultadoPrueba(bool Ok, long Milisegundos, string Mensaje);
@@ -146,6 +163,12 @@ namespace AgroSoft.Escritorio.Api
         public static void QuitarExtras(int id)
         {
             Estado.Conexiones.Remove(id);
+            Guardar();
+        }
+
+        public static void GuardarEnVivo(ConexionMqttGuardada? conexion)
+        {
+            Estado.EnVivo = conexion;
             Guardar();
         }
 
@@ -242,30 +265,9 @@ namespace AgroSoft.Escritorio.Api
             return texto;
         }
 
-        public static async Task<ResultadoPrueba> ProbarMqttAsync(string broker, int puerto)
-        {
-            var host = Host(broker);
-            if (host.Length == 0) return new ResultadoPrueba(false, 0, "Escribe el broker.");
-            if (puerto < 1 || puerto > 65535) return new ResultadoPrueba(false, 0, "El puerto debe estar entre 1 y 65535.");
-
-            var reloj = Stopwatch.StartNew();
-            try
-            {
-                using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(6));
-                using var cliente = new TcpClient();
-                await cliente.ConnectAsync(host, puerto, cts.Token);
-                reloj.Stop();
-                return new ResultadoPrueba(true, reloj.ElapsedMilliseconds, $"Conexión exitosa · {reloj.ElapsedMilliseconds} ms");
-            }
-            catch (OperationCanceledException)
-            {
-                return new ResultadoPrueba(false, reloj.ElapsedMilliseconds, $"Sin respuesta de {host}:{puerto} (tiempo agotado).");
-            }
-            catch (Exception ex)
-            {
-                return new ResultadoPrueba(false, reloj.ElapsedMilliseconds, $"No se pudo conectar a {host}:{puerto}. {ex.Message}");
-            }
-        }
+        /// <summary>Prueba real con MQTTnet (TLS, credenciales, suscripción y espera de un mensaje). Ver <see cref="Mqtt.PruebaMqtt"/>.</summary>
+        public static Task<ResultadoPrueba> ProbarMqttAsync(Mqtt.ParametrosMqtt parametros, string? contrasena) =>
+            Mqtt.PruebaMqtt.EjecutarAsync(parametros, contrasena);
 
         public static async Task<ResultadoPrueba> ProbarHttpAsync(string url, string metodo)
         {
@@ -297,7 +299,19 @@ namespace AgroSoft.Escritorio.Api
         public static Task<ResultadoPrueba> ProbarAsync(ConexionIot conexion)
         {
             var extras = ConexionesLocal.Extras(conexion.Id);
-            return conexion.EsHttp ? ProbarHttpAsync(conexion.Agente, extras.Metodo) : ProbarMqttAsync(conexion.Agente, conexion.Puerto);
+            if (conexion.EsHttp) return ProbarHttpAsync(conexion.Agente, extras.Metodo);
+
+            var host = Host(conexion.Agente);
+            var parametros = new Mqtt.ParametrosMqtt(
+                host,
+                conexion.Puerto,
+                extras.Tls || string.Equals(conexion.Protocolo, "MQTTS", StringComparison.OrdinalIgnoreCase),
+                conexion.NombreUsuario,
+                conexion.PrefijoTema?.Trim() ?? string.Empty,
+                string.IsNullOrWhiteSpace(extras.ClientId) ? Mqtt.ConexionEnVivo.ClientIdPorDefecto : extras.ClientId,
+                extras.Qos,
+                conexion.Id);
+            return ProbarMqttAsync(parametros, Mqtt.ConexionEnVivo.Contrasena(conexion.Id, host, conexion.NombreUsuario));
         }
     }
 }
