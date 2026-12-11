@@ -42,8 +42,9 @@
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="Foreground" Value="{DynamicResource Texto}"/>
             <Setter Property="FontSize" Value="14"/>
-            <Setter Property="Padding" Value="12,8"/>
-            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="FontWeight" Value="Medium"/>
+            <Setter Property="Padding" Value="16,10"/>
+            <Setter Property="CornerRadius" Value="0"/>
             <Setter Property="HorizontalAlignment" Value="Stretch"/>
             <Setter Property="HorizontalContentAlignment" Value="Left"/>
             <Setter Property="Cursor" Value="Hand"/>
@@ -157,8 +158,8 @@
                         </StackPanel>
                     </Border>
 
-                    <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource Borde}" BorderThickness="0,1,0,0" Padding="12">
-                        <StackPanel Spacing="4">
+                    <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource Borde}" BorderThickness="0,1,0,0" Padding="0,8">
+                        <StackPanel Spacing="0">
                             <Button Classes="inferior" Tag="notificaciones" Click="Inferior_Click">
                                 <StackPanel Orientation="Horizontal" Spacing="12">
                                     <LucideIcon Kind="Bell" Size="18" StrokeWidth="2"/>
@@ -177,7 +178,7 @@
                                     <TextBlock Text="Configuración" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Button>
-                            <Rectangle Height="1" Fill="{DynamicResource Borde}" Margin="0,4"/>
+                            <Rectangle Height="1" Fill="{DynamicResource Borde}" Margin="0,8"/>
                             <Button Classes="inferior salir" Click="PedirCierre_Click">
                                 <StackPanel Orientation="Horizontal" Spacing="12">
                                     <LucideIcon Kind="LogOut" Size="18" StrokeWidth="2"/>

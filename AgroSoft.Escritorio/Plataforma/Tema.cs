@@ -95,18 +95,23 @@ public static class Tema
     public static string Fondo(string hex)
     {
         if (!Oscuro || !Leer(hex, out var a, out var r, out var g, out var b)) return hex;
-        if (a < 255) return hex; // los colores con transparencia ya funcionan sobre oscuro
         var luz = Luz(r, g, b);
-        if (luz < 0.80) return hex; // los fondos medios y oscuros (botones sólidos) se quedan
+        if (luz < 0.80) return hex; // los fondos medios y oscuros (botones sólidos, velos de color) se quedan
         var saturacion = Max(r, g, b) - Min(r, g, b);
+        string oscuro;
         if (saturacion < 18)
         {
             // Blancos y grises claros: tarjeta o fondo apagado
-            return luz > 0.97 ? TarjetaOscura : MutedOscuro;
+            oscuro = luz > 0.97 ? TarjetaOscura : MutedOscuro;
         }
-        // Pastel (#FEE2E2, #DBEAFE...): un velo oscuro del mismo color
-        var (cr, cg, cb) = ColorPuro(r, g, b);
-        return Mezcla(TarjetaOscura, cr, cg, cb, 0.22);
+        else
+        {
+            // Pastel (#FEE2E2, #DBEAFE...): un velo oscuro del mismo color
+            var (cr, cg, cb) = ColorPuro(r, g, b);
+            oscuro = Mezcla(TarjetaOscura, cr, cg, cb, 0.22);
+        }
+        // Un claro con transparencia (#4DE8F0E6) conserva su transparencia, ya en oscuro
+        return a < 255 ? $"#{a:X2}{oscuro.TrimStart('#')}" : oscuro;
     }
 
     /// <summary>Color de texto o icono: los oscuros se aclaran; el blanco se queda.</summary>

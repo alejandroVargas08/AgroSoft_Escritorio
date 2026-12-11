@@ -57,7 +57,7 @@ public static class MenuPorRol
 
     private static readonly OpcionMenu OpCultivos = new("cultivos", "Cultivos", Hoja, "Cultivos por lote y sublote, fechas de siembra y costos.");
     private static readonly OpcionMenu OpLotes = new("lotes", "Lotes y Sublotes", Mapa, "Mapa del territorio con lotes, sublotes y áreas.");
-    private static readonly OpcionMenu OpActividades = new("actividades", "Actividades", Tareas, "Siembras, fertilizaciones y cosechas con responsables, insumos y horas.");
+    private static readonly OpcionMenu OpActividades = new("actividades", "Actividades", "Activity", "Siembras, fertilizaciones y cosechas con responsables, insumos y horas.");
     private static readonly OpcionMenu OpIncidencias = new("incidencias", "Incidencias", Alerta, "Plagas y enfermedades reportadas en los cultivos.");
     private static readonly OpcionMenu OpInventario = new("inventario", "Inventario", Caja, "Insumos, herramientas y movimientos de bodega.");
     private static readonly OpcionMenu OpWiki = new("wiki-epa", "Wiki EPA", Libro, "Enfermedades, plagas y arvenses con síntomas y manejo.");
@@ -72,7 +72,7 @@ public static class MenuPorRol
     {
         new OpcionMenu("inicio", "Inicio", Inicio, "Tus tareas del día, alertas y novedades.", "Mi trabajo"),
         new OpcionMenu("mis-tareas", "Mis Tareas", Tareas, "Actividades que te asignó tu instructor y su estado de entrega."),
-        new OpcionMenu("mis-novedades", "Mis Novedades", Mensaje, "Novedades que reportaste y la respuesta del instructor."),
+        new OpcionMenu("mis-novedades", "Mis Novedades", "CircleExclamationPoint", "Novedades que reportaste y la respuesta del instructor."),
         Con(OpCultivos, "Producción"), OpLotes, OpActividades, OpIncidencias, OpInventario,
         Con(OpConexiones, "Monitoreo"), OpDrones,
         Con(OpWiki, "Consulta"),
