@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -17,10 +18,10 @@ namespace AgroSoft.Escritorio.Vistas.Login;
 
 public partial class LoginWindow : Window
 {
-    private static readonly IBrush Primario = new SolidColorBrush(Color.Parse("#2D7A3E"));
-    private static readonly IBrush Muted = new SolidColorBrush(Color.Parse("#5A6C5A"));
-    private static readonly IBrush Borde = new SolidColorBrush(Color.Parse("#262D7A3E"));
-    private static readonly IBrush RojoTexto = new SolidColorBrush(Color.Parse("#DC2626"));
+    private static IBrush Primario => AgroSoft.Escritorio.Vistas.Drones.UiDron.Tc("#2D7A3E");
+    private static IBrush Muted => AgroSoft.Escritorio.Vistas.Drones.UiDron.Tc("#5A6C5A");
+    private static IBrush Borde => AgroSoft.Escritorio.Vistas.Drones.UiDron.C("#262D7A3E");
+    private static IBrush RojoTexto => AgroSoft.Escritorio.Vistas.Drones.UiDron.Tc("#DC2626");
 
     private bool ocupado;
     private string metodo = "rostro";
@@ -37,7 +38,7 @@ public partial class LoginWindow : Window
 
     private void CargarLogos()
     {
-        var agrosoft = Cargar("logo-agrosoft.png");
+        var agrosoft = Cargar("logo-agrosoft-menu.png");
         if (agrosoft != null) ImgLogo.Source = agrosoft;
 
         var sena = Cargar("logo-sena.png");
@@ -123,11 +124,11 @@ public partial class LoginWindow : Window
 
     private void Aviso(string mensaje, bool error)
     {
-        PanelError.Background = new SolidColorBrush(Color.Parse(error ? "#FEF2F2" : "#ECFDF5"));
-        PanelError.BorderBrush = new SolidColorBrush(Color.Parse(error ? "#FECACA" : "#A7F3D0"));
-        LblError.Foreground = new SolidColorBrush(Color.Parse(error ? "#B91C1C" : "#166534"));
+        PanelError.Background = AgroSoft.Escritorio.Vistas.Drones.UiDron.C(error ? "#FEF2F2" : "#ECFDF5");
+        PanelError.BorderBrush = AgroSoft.Escritorio.Vistas.Drones.UiDron.C(error ? "#FECACA" : "#A7F3D0");
+        LblError.Foreground = AgroSoft.Escritorio.Vistas.Drones.UiDron.Tc(error ? "#B91C1C" : "#166534");
         IcoAviso.Kind = error ? LucideIconKind.CircleExclamationPoint : LucideIconKind.CircleCheck;
-        IcoAviso.Foreground = new SolidColorBrush(Color.Parse(error ? "#EF4444" : "#16A34A"));
+        IcoAviso.Foreground = AgroSoft.Escritorio.Vistas.Drones.UiDron.Tc(error ? "#EF4444" : "#16A34A");
         LblError.Text = mensaje;
         PanelError.IsVisible = true;
     }
@@ -221,16 +222,38 @@ public partial class LoginWindow : Window
         ["postura"] = "TM_MODELO_POSTURA",
     };
 
+    // Modelos exportados de Teachable Machine como archivos (model.json, metadata.json, weights.bin):
+    //   1) wwwroot/biometria/modelos/<metodo>/todos/    → modelo del grupo, con los 4 integrantes
+    //   2) wwwroot/biometria/modelos/<metodo>/<correo>/ → modelo propio de un integrante
+    // Si no hay ninguno, se usa el enlace del .env.
+    private static string? ModeloLocal(string metodo, string correo)
+    {
+        static bool Existe(string metodo, string nombre)
+        {
+            var carpeta = Path.Combine(AppContext.BaseDirectory, "wwwroot", "biometria", "modelos", metodo, nombre);
+            return File.Exists(Path.Combine(carpeta, "model.json")) && File.Exists(Path.Combine(carpeta, "metadata.json"));
+        }
+
+        if (Existe(metodo, "todos")) return $"/modelos/{metodo}/todos/";
+        var nombre = correo.ToLowerInvariant();
+        return nombre.Length > 0 && Existe(metodo, nombre) ? $"/modelos/{metodo}/{Uri.EscapeDataString(nombre)}/" : null;
+    }
+
+    // Clases que significan "no es ningún integrante"
+    private static bool EsNadie(string clase) =>
+        clase.Equals("Nadie", StringComparison.OrdinalIgnoreCase) || clase.Equals("Desconocido", StringComparison.OrdinalIgnoreCase)
+        || clase.Equals("otra_voz", StringComparison.OrdinalIgnoreCase) || clase.Equals("otra_postura", StringComparison.OrdinalIgnoreCase);
+
     private async Task CapturarAsync()
     {
-        var modelo = Preferencias.Valor(VariableModelo[metodo]);
+        var correo = TxtCorreo.Text?.Trim() ?? string.Empty;
+        var modelo = ModeloLocal(metodo, correo) ?? Preferencias.Valor(VariableModelo[metodo]);
         if (string.IsNullOrWhiteSpace(modelo))
         {
             Fallo($"Falta el modelo de Teachable Machine para este método. Ponlo en {VariableModelo[metodo]} del archivo .env.");
             return;
         }
 
-        var correo = TxtCorreo.Text?.Trim() ?? string.Empty;
         captura = new CancellationTokenSource();
         Tarjeta(false);
         Icono(metodo switch { "postura" => LucideIconKind.PersonStanding, "voz" => LucideIconKind.Mic, _ => LucideIconKind.ScanFace }, Primario, "#EBF3ED");
@@ -275,7 +298,7 @@ public partial class LoginWindow : Window
         if (!string.Equals(resultado.Clase.Trim(), correo, StringComparison.OrdinalIgnoreCase))
         {
             // No se dice a quién reconoció: solo si fue "Nadie" o alguien distinto al correo escrito
-            Fallo(resultado.Clase.Trim().Equals("Nadie", StringComparison.OrdinalIgnoreCase)
+            Fallo(EsNadie(resultado.Clase.Trim())
                 ? $"El modelo no reconoció a ningún integrante (Nadie, {porcentaje} %). {ConsejoMetodo()}"
                 : $"Lo que vio la cámara no coincide con este correo ({porcentaje} %). Intenta de nuevo o usa tu contraseña.");
             return;
@@ -321,15 +344,15 @@ public partial class LoginWindow : Window
 
     private void Tarjeta(bool error)
     {
-        TarjetaRec.Background = new SolidColorBrush(Color.Parse(error ? "#FEF8F8" : "#FFFFFF"));
-        TarjetaRec.BorderBrush = error ? new SolidColorBrush(Color.Parse("#FECACA")) : Borde;
+        TarjetaRec.Background = AgroSoft.Escritorio.Vistas.Drones.UiDron.C(error ? "#FEF8F8" : "#FFFFFF");
+        TarjetaRec.BorderBrush = error ? AgroSoft.Escritorio.Vistas.Drones.UiDron.C("#FECACA") : Borde;
     }
 
     private void Icono(LucideIconKind kind, IBrush color, string fondo)
     {
         IcoRec.Kind = kind;
         IcoRec.Foreground = color;
-        CajaIcono.Background = new SolidColorBrush(Color.Parse(fondo));
+        CajaIcono.Background = AgroSoft.Escritorio.Vistas.Drones.UiDron.C(fondo);
     }
 
     private void Detalle(string texto, bool error)

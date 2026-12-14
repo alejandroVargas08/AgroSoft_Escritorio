@@ -164,7 +164,7 @@ public class ConfigSistemaView : UserControl
 
         var tarjeta = new Border
         {
-            Background = Brushes.White,
+            Background = UiDron.C("#FFFFFF"),
             BorderBrush = UiDron.C(UiDron.Borde),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(12),

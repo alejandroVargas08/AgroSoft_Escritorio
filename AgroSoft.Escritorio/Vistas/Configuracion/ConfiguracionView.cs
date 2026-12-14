@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Net.Http;
 using System.Reflection;
@@ -116,6 +117,9 @@ public class ConfiguracionView : UserControl
 
     private void PintarPrincipal(string? urlEscrita)
     {
+        // Centrado y angosto como la web
+        raiz.MaxWidth = 860;
+        raiz.HorizontalAlignment = HorizontalAlignment.Center;
         var cabecera = UiDron.Cabecera("Configuración", "Preferencias de la aplicación de escritorio", null);
         cabecera.Margin = new Thickness(0, 0, 0, 24);
         raiz.Children.Add(cabecera);
@@ -169,11 +173,11 @@ public class ConfiguracionView : UserControl
 
     private static Control Seccion(string titulo, string subtitulo, Control contenido)
     {
+        // Como la web: solo el título de la sección, sin subtítulo
         var panel = new StackPanel { Spacing = 4 };
-        panel.Children.Add(UiDron.T(titulo, 16, UiDron.Texto, FontWeight.SemiBold));
-        var sub = UiDron.T(subtitulo, 12, UiDron.Muted);
-        sub.Margin = new Thickness(0, 0, 0, 12);
-        panel.Children.Add(sub);
+        var t = UiDron.T(titulo, 18, UiDron.Texto, FontWeight.SemiBold);
+        t.Margin = new Thickness(0, 0, 0, 12);
+        panel.Children.Add(t);
         panel.Children.Add(contenido);
 
         var tarjeta = UiDron.Card(panel, new Thickness(20));
@@ -181,17 +185,42 @@ public class ConfiguracionView : UserControl
         return tarjeta;
     }
 
-    private static Grid FilaConControl(string titulo, TextBlock sub, Control derecha)
+    // Icono redondeado de color a la izquierda de cada fila, como la web: (icono, fondo, tinta)
+    private static readonly Dictionary<string, (string, string, string)> IconoFila = new()
     {
-        var fila = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(0, 6, 0, 6) };
+        ["Verificación en dos pasos"] = ("ShieldCheck", "#D1FAE5", "#047857"),
+        ["Vincular con Telegram"] = ("Send", "#E0F2FE", "#0369A1"),
+        ["Alertas de sensores"] = ("Radio", "#E0F2FE", "#0369A1"),
+        ["Stock bajo"] = ("Package", "#FFF3E0", "#F16C07"),
+        ["Actividades vencidas"] = ("CalendarClock", "#FEE2E2", "#DC2626"),
+        ["Nuevas incidencias"] = ("TriangleExclamationPoint", "#FEE2E2", "#DC2626"),
+    };
+
+    private static Grid FilaConControl(string titulo, TextBlock? sub, Control derecha)
+    {
+        var fila = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), Margin = new Thickness(0, 8, 0, 8) };
+        if (IconoFila.TryGetValue(titulo, out var ico))
+        {
+            fila.Children.Add(new Border
+            {
+                Width = 40,
+                Height = 40,
+                CornerRadius = new CornerRadius(10),
+                Background = UiDron.C(ico.Item2),
+                Margin = new Thickness(0, 0, 14, 0),
+                VerticalAlignment = VerticalAlignment.Center,
+                Child = UiDron.I(ico.Item1, ico.Item3, 18),
+            });
+        }
         var textos = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
-        textos.Children.Add(UiDron.T(titulo, 14, UiDron.Texto, FontWeight.SemiBold));
-        textos.Children.Add(sub);
+        textos.Children.Add(UiDron.T(titulo, 15, UiDron.Texto, sub == null ? FontWeight.Normal : FontWeight.SemiBold));
+        if (sub != null) textos.Children.Add(sub);
+        Grid.SetColumn(textos, 1);
         fila.Children.Add(textos);
 
         derecha.VerticalAlignment = VerticalAlignment.Center;
         derecha.Margin = new Thickness(16, 0, 0, 0);
-        Grid.SetColumn(derecha, 1);
+        Grid.SetColumn(derecha, 2);
         fila.Children.Add(derecha);
         return fila;
     }
@@ -208,7 +237,7 @@ public class ConfiguracionView : UserControl
         if (etiqueta == null) return;
         etiqueta.Text = texto ?? string.Empty;
         etiqueta.IsVisible = !string.IsNullOrEmpty(texto);
-        etiqueta.Foreground = UiDron.C(exito ? "#15803D" : "#DC2626");
+        etiqueta.Foreground = UiDron.Tc(exito ? "#15803D" : "#DC2626");
     }
 
     private Control PanelSeguridad()
@@ -223,7 +252,7 @@ public class ConfiguracionView : UserControl
         lblDosPasos = UiDron.T(string.Empty, 12, UiDron.Muted);
         panel.Children.Add(FilaConControl("Verificación en dos pasos", lblDosPasos, swDosPasos));
 
-        btnTelegram = UiDron.Btn("Vincular", "outline", null, true, () => _ = PulsarTelegramAsync());
+        btnTelegram = UiDron.Btn("Vincular", "outline", "Send", true, () => _ = PulsarTelegramAsync());
         lblTelegram = UiDron.T(string.Empty, 12, UiDron.Muted);
         panel.Children.Add(FilaConControl("Vincular con Telegram", lblTelegram, btnTelegram));
 
@@ -377,7 +406,8 @@ public class ConfiguracionView : UserControl
             }
             Mostrar(lblNotificaciones, "Preferencia guardada.", true);
         };
-        return FilaConControl(titulo, UiDron.T(descripcion, 12, UiDron.Muted), interruptor);
+        // La web solo muestra el nombre del aviso
+        return FilaConControl(titulo, null, interruptor);
     }
 
     private Control PanelCuenta()
@@ -385,17 +415,8 @@ public class ConfiguracionView : UserControl
         var panel = new StackPanel { Spacing = 12 };
         var sesion = SesionActual.Usuario;
 
-        if (sesion != null)
-        {
-            panel.Children.Add(UiDron.Rejilla(2, 12, new Control[]
-            {
-                Dato("Nombre", string.IsNullOrWhiteSpace(sesion.NombreCompleto) ? sesion.Nombre : sesion.NombreCompleto),
-                Dato("Correo", string.IsNullOrWhiteSpace(sesion.Correo) ? "—" : sesion.Correo),
-                Dato("Rol", MenuPorRol.Etiqueta(sesion.Rol)),
-                Dato("Permisos", sesion.Permisos.Count.ToString()),
-            }));
-        }
-        else
+        // Como la web: la tarjeta Cuenta solo lleva los enlaces
+        if (sesion == null)
         {
             panel.Children.Add(UiDron.T("No hay una sesión iniciada.", 13, UiDron.Muted));
         }
@@ -484,7 +505,7 @@ public class ConfiguracionView : UserControl
         probando = true;
         if (btnProbar != null) btnProbar.IsEnabled = false;
         Estado("Probando conexión...", true);
-        if (lblEstado != null) lblEstado.Foreground = UiDron.C(UiDron.Muted);
+        if (lblEstado != null) lblEstado.Foreground = UiDron.Tc(UiDron.Muted);
 
         try
         {

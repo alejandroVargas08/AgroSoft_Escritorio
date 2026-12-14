@@ -9,3 +9,5 @@ obj/
 [Rr]elease/
 publicar/
 .env
+# Modelos sueltos de cada integrante (pruebas); el del grupo va en modelos/<metodo>/todos/
+AgroSoft.Escritorio/wwwroot/biometria/modelos/*/*@*/

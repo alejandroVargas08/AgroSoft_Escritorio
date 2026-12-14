@@ -80,19 +80,10 @@ public class MisNovedadesView : UserControl
         raiz.Children.Clear();
 
         var acciones = new Control[] { UiDron.Btn("Reportar novedad", "primary", Ico.Mas, clic: () => _ = NuevaAsync()) };
-        var cabecera = UiDron.Cabecera("Mis Novedades", "Novedades que reportaste y la respuesta de tu instructor", null, acciones);
-        cabecera.Margin = new Thickness(0, 0, 0, 24);
+        // Igual a la web: encabezado y la lista, la más reciente arriba
+        var cabecera = UiDron.Cabecera("Mis novedades", "Novedades que has reportado", null, acciones);
+        cabecera.Margin = new Thickness(0, 0, 0, 16);
         raiz.Children.Add(cabecera);
-
-        raiz.Children.Add(Resumen());
-
-        var segmentos = UiCultivo.Segmentos(new[] { "Todas", "Pendientes", "Atendidas", "Descartadas" }, filtro, elegido =>
-        {
-            filtro = elegido;
-            Pintar();
-        });
-        segmentos.Margin = new Thickness(0, 0, 0, 20);
-        raiz.Children.Add(segmentos);
 
         if (error != null)
         {
@@ -152,6 +143,8 @@ public class MisNovedadesView : UserControl
             return;
         }
 
-        lista.Children.Add(UiDron.Rejilla(3, 12, items.Select(n => UiNovedad.Tarjeta(n, false, nombresInsumo, () => _ = AbrirAsync(n)))));
+        var columna = new StackPanel { Spacing = 12 };
+        foreach (var n in novedades.OrderByDescending(n => n.CreadoEn, StringComparer.Ordinal)) columna.Children.Add(UiNovedad.TarjetaWeb(n));
+        lista.Children.Add(columna);
     }
 }

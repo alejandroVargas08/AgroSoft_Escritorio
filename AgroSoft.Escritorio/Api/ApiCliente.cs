@@ -20,6 +20,34 @@ namespace AgroSoft.Escritorio.Api
         public static RespuestaApi<T> Falla(string mensaje, HttpStatusCode estado = 0) => new() { Ok = false, Mensaje = mensaje, Estado = estado };
     }
 
+    /// <summary>
+    /// Lee un número aunque venga como texto ("12.50") o en null (queda en 0).
+    /// El backend guarda algunos decimales como texto y deja columnas opcionales vacías.
+    /// </summary>
+    public sealed class NumeroTolerante<T> : JsonConverter<T> where T : struct
+    {
+        public override bool HandleNull => true;
+
+        public override T Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        {
+            double valor = 0;
+            if (reader.TokenType == JsonTokenType.Number) valor = reader.GetDouble();
+            else if (reader.TokenType == JsonTokenType.String)
+            {
+                double.TryParse(reader.GetString(), System.Globalization.NumberStyles.Float,
+                    System.Globalization.CultureInfo.InvariantCulture, out valor);
+            }
+            else if (reader.TokenType != JsonTokenType.Null) throw new JsonException();
+            return typeof(T) == typeof(int) ? (T)(object)(int)Math.Round(valor) : (T)(object)valor;
+        }
+
+        public override void Write(Utf8JsonWriter writer, T value, JsonSerializerOptions options)
+        {
+            if (value is int i) writer.WriteNumberValue(i);
+            else writer.WriteNumberValue(Convert.ToDouble(value));
+        }
+    }
+
     public static class ApiCliente
     {
         public static readonly JsonSerializerOptions Json = new()
@@ -28,6 +56,9 @@ namespace AgroSoft.Escritorio.Api
             PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
             DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
             NumberHandling = JsonNumberHandling.AllowReadingFromString,
+            // Un número que llega en null (p. ej. costoManoObra sin calcular) se lee como 0
+            // en vez de tumbar toda la lista con "datos que no se entienden"
+            Converters = { new NumeroTolerante<double>(), new NumeroTolerante<int>() },
         };
 
         public static string UrlBase { get; } = Preferencias.ResolverUrl().Url;

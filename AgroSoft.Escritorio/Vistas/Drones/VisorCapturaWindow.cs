@@ -31,7 +31,7 @@ public class VisorCapturaWindow : Window
         Width = 620;
         SizeToContent = SizeToContent.Height;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        Background = Brushes.White;
+        Background = UiDron.C("#FFFFFF");
 
         var panel = new StackPanel { Margin = new Thickness(24), Spacing = 12 };
         panel.Children.Add(UiDron.T($"Captura {captura.NumeroCaptura}", 18, UiDron.Texto, FontWeight.Bold));

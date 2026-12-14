@@ -480,8 +480,8 @@ public class ConexionesView : UserControl
             };
             if (!activa)
             {
-                boton.PointerEntered += (_, _) => texto.Foreground = UiDron.C(UiDron.Primario);
-                boton.PointerExited += (_, _) => texto.Foreground = UiDron.C("#992D7A3E");
+                boton.PointerEntered += (_, _) => texto.Foreground = UiDron.Tc(UiDron.Primario);
+                boton.PointerExited += (_, _) => texto.Foreground = UiDron.Tc("#992D7A3E");
             }
             Grid.SetColumn(boton, i * 2);
             grid.Children.Add(UiCultivo.Clic(boton, () =>

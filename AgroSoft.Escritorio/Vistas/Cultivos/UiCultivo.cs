@@ -21,6 +21,25 @@ public static class IcoCultivo
 
 public static class UiCultivo
 {
+    /// <summary>
+    /// Icono y color según el cultivo, los mismos de la web: café grano café, mora uva morada,
+    /// lulo cítrico naranja, plátano amarillo pollo, aguacate verde. Si no se reconoce, la hoja verde.
+    /// </summary>
+    public static (string Icono, string Fondo, string Tinta) IconoDeCultivo(string? nombre)
+    {
+        var n = Novedades.UiNovedad.Normalizar(nombre);
+        (string, string, string) r =
+            n.Contains("cafe") ? ("Bean", "#FEF3C7", "#92400E")
+            : n.Contains("mora") || n.Contains("uva") || n.Contains("fresa") ? ("Grape", "#F3E8FF", "#7E22CE")
+            : n.Contains("lulo") || n.Contains("naranja") || n.Contains("limon") || n.Contains("mandarina") ? ("Citrus", "#FFF3E0", "#F16C07")
+            : n.Contains("platano") || n.Contains("banano") || n.Contains("guineo") ? ("Banana", "#FFFAD1", "#E6B800")
+            : n.Contains("aguacate") ? ("Leaf", "#DCFCE7", "#15803D")
+            : ("Leaf", "#EBF3ED", "#2D7A3E");
+        // Si esta versión de los iconos no trae alguno, se usa la hoja
+        if (!Enum.TryParse<Lucide.Avalonia.LucideIconKind>(r.Item1, out _)) r.Item1 = "Leaf";
+        return r;
+    }
+
     public const string IconoFondo = "#EBF3ED";
 
     public static readonly string[] Tipos = { "Tomate", "Maíz", "Lechuga", "Papa", "Cebolla", "Pimiento", "Pepino", "Café", "Otro" };
@@ -37,7 +56,7 @@ public static class UiCultivo
         if (string.IsNullOrWhiteSpace(valor)) return "—";
         var texto = valor.Length >= 10 ? valor[..10] : valor;
         return DateTime.TryParseExact(texto, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var f)
-            ? f.ToString("dd MMM yyyy", Colombia)
+            ? f.ToString("dd 'de' MMM 'de' yyyy", Colombia).Replace(".", string.Empty)
             : valor;
     }
 
@@ -78,7 +97,7 @@ public static class UiCultivo
     {
         var (texto, fondo, color) = calidad switch
         {
-            "A" => ("Primera", "#569058", "#FFFFFF"),
+            "A" => ("Primera", "#DCFCE7", "#15803D"),
             "B" => ("Segunda", "#FFF3E0", "#F16C07"),
             "C" => ("Tercera", "#FEE2E2", "#B91C1C"),
             _ => (calidad, UiDron.MutedFondo, UiDron.Muted),
@@ -92,6 +111,45 @@ public static class UiCultivo
             VerticalAlignment = VerticalAlignment.Center,
             Child = UiDron.T(texto, 10, color, FontWeight.Bold, false),
         };
+    }
+
+    /// <summary>Destino de la cosecha como etiqueta, con los colores de la web.</summary>
+    public static Control Destino(string? destino)
+    {
+        if (string.IsNullOrWhiteSpace(destino)) return Celda("—");
+        var (fondo, tinta) = destino switch
+        {
+            "Venta" => ("#D1FAE5", "#047857"),
+            "Almacenamiento" => ("#E0F2FE", "#0369A1"),
+            "Autoconsumo" => ("#FEF3C7", "#92400E"),
+            "Transformación" => ("#EDE9FE", "#6D28D9"),
+            _ => (UiDron.MutedFondo, UiDron.Muted),
+        };
+        return new Border
+        {
+            Background = UiDron.C(fondo),
+            CornerRadius = new CornerRadius(999),
+            Padding = new Thickness(8, 2),
+            HorizontalAlignment = HorizontalAlignment.Left,
+            VerticalAlignment = VerticalAlignment.Center,
+            Child = UiDron.T(destino, 10, tinta, FontWeight.Bold, false),
+        };
+    }
+
+    /// <summary>Nombre del cultivo con su icono redondo de color, como en las tablas de la web.</summary>
+    public static Control NombreConIcono(string? nombre)
+    {
+        var (icono, fondo, tinta) = IconoDeCultivo(nombre);
+        return UiDron.Fila(8,
+            new Border
+            {
+                Width = 24,
+                Height = 24,
+                CornerRadius = new CornerRadius(999),
+                Background = UiDron.C(fondo),
+                Child = UiDron.I(icono, tinta, 12),
+            },
+            Celda(string.IsNullOrWhiteSpace(nombre) ? "—" : nombre, UiDron.Texto, FontWeight.Bold));
     }
 
     public static (string Fondo, string Icono) ColorTipo(string tipo) => tipo switch
@@ -129,7 +187,7 @@ public static class UiCultivo
             {
                 Padding = new Thickness(0, 10),
                 CornerRadius = new CornerRadius(8),
-                Background = esActiva ? Brushes.White : Brushes.Transparent,
+                Background = esActiva ? UiDron.C("#FFFFFF") : Brushes.Transparent,
                 BorderBrush = esActiva ? UiDron.C("#1A2D7A3E") : null,
                 BorderThickness = new Thickness(esActiva ? 1 : 0),
                 BoxShadow = esActiva ? BoxShadows.Parse("0 1 2 0 #0D000000") : default,
@@ -137,8 +195,8 @@ public static class UiCultivo
             };
             if (!esActiva)
             {
-                boton.PointerEntered += (_, _) => texto.Foreground = UiDron.C("#CC2D7A3E");
-                boton.PointerExited += (_, _) => texto.Foreground = UiDron.C("#992D7A3E");
+                boton.PointerEntered += (_, _) => texto.Foreground = UiDron.Tc("#CC2D7A3E");
+                boton.PointerExited += (_, _) => texto.Foreground = UiDron.Tc("#992D7A3E");
             }
             Grid.SetColumn(boton, i);
             grid.Children.Add(Clic(boton, () => cambiar(titulo)));
@@ -170,8 +228,8 @@ public static class UiCultivo
             };
             if (!esActiva)
             {
-                boton.PointerEntered += (_, _) => texto.Foreground = UiDron.C(UiDron.Texto);
-                boton.PointerExited += (_, _) => texto.Foreground = UiDron.C(UiDron.Muted);
+                boton.PointerEntered += (_, _) => texto.Foreground = UiDron.Tc(UiDron.Texto);
+                boton.PointerExited += (_, _) => texto.Foreground = UiDron.Tc(UiDron.Muted);
             }
             fila.Children.Add(Clic(boton, () => cambiar(clave)));
         }
@@ -247,7 +305,7 @@ public static class UiCultivo
 
         return new Border
         {
-            Background = Brushes.White,
+            Background = UiDron.C("#FFFFFF"),
             BorderBrush = UiDron.C(UiDron.Borde),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(12),

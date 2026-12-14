@@ -195,14 +195,24 @@ public class MisTareasView : UserControl
         var textos = new StackPanel { Spacing = 6 };
         textos.Children.Add(UiDron.T(t.NombreActividad, 16, UiDron.Texto, FontWeight.SemiBold));
         var datos = new WrapPanel { ItemSpacing = 16, LineSpacing = 4 };
-        datos.Children.Add(UiDron.IconoTexto(Ico.Calendario, $"Vence {UiInicio.FechaCorta(t.FechaLimite)}", t.Vencida && EstadosPendientes.Contains(t.Estado) ? "#B91C1C" : UiDron.Muted));
+        // Como la web: aprobada dice cuándo se aprobó (verde), entregada cuándo se entregó (naranja),
+        // y si no, el plazo (rojo si ya venció)
+        if (t.Estado == "APROBADA" && t.RevisadaEn != null)
+            datos.Children.Add(UiDron.IconoTexto(Ico.CheckCirculo, $"Aprobada {UiInicio.FechaCorta(t.RevisadaEn)}", "#047857"));
+        else if (t.Estado == "ENTREGADA" && t.EntregadaEn != null)
+            datos.Children.Add(UiDron.IconoTexto(Ico.Subir, $"Entregada {UiInicio.FechaCorta(t.EntregadaEn)}", "#F16C07"));
+        else
+        {
+            var vencida = t.Vencida && EstadosPendientes.Contains(t.Estado);
+            var plazo = string.IsNullOrWhiteSpace(t.FechaLimite) ? "Sin fecha límite" : $"{(vencida ? "Venció" : "Vence")} {UiInicio.FechaCorta(t.FechaLimite)}";
+            datos.Children.Add(UiDron.IconoTexto(Ico.Calendario, plazo, vencida ? "#DC2626" : UiDron.Muted));
+        }
         if (!string.IsNullOrWhiteSpace(t.Actividad?.Tipo)) datos.Children.Add(UiDron.IconoTexto(Ico.Hoja, Tipo(t.Actividad!)));
         if (t.AsignadoPor != null) datos.Children.Add(UiDron.IconoTexto(Ico.Info, $"Asignó {t.NombreAsignadoPor}"));
         textos.Children.Add(datos);
         cabeza.Children.Add(textos);
 
         var insignias = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(12, 0) };
-        if (t.Vencida && EstadosPendientes.Contains(t.Estado)) insignias.Children.Add(UiDron.Badge("Vencida", "#FEE2E2", "#B91C1C", Ico.Alerta));
         insignias.Children.Add(UiInicio.EstadoTarea(t.Estado));
         Grid.SetColumn(insignias, 1);
         cabeza.Children.Add(insignias);
@@ -220,7 +230,10 @@ public class MisTareasView : UserControl
         panel.Children.Add(cabeza);
 
         if (abierta) panel.Children.Add(Detalle(t));
-        return UiDron.Card(panel);
+        var tarjeta = UiDron.Card(panel);
+        // La web marca la vencida con el borde rojo
+        if (t.Vencida && EstadosPendientes.Contains(t.Estado)) tarjeta.BorderBrush = UiDron.C("#FECACA");
+        return tarjeta;
     }
 
     private static string Tipo(ActividadTarea a) =>
@@ -251,9 +264,20 @@ public class MisTareasView : UserControl
 
         if (!string.IsNullOrWhiteSpace(t.ComentarioInstructor))
         {
-            var tipo = t.Estado == "DEVUELTA" ? "error" : t.Estado == "APROBADA" ? "exito" : "info";
-            var titulo = t.Estado == "DEVUELTA" ? "Tu instructor devolvió la tarea" : "Comentario del instructor";
-            panel.Children.Add(UiDron.Aviso($"{titulo}: {t.ComentarioInstructor}", tipo, icono: t.Estado == "DEVUELTA" ? Ico.Alerta : Ico.Info));
+            // Como la web: devuelta en rojo ("Tu instructor pidió"), si no en verde
+            var devuelta = t.Estado == "DEVUELTA";
+            var caja = new StackPanel { Spacing = 2 };
+            caja.Children.Add(UiDron.T(devuelta ? "Tu instructor pidió:" : "Comentario del instructor:", 12, devuelta ? "#B91C1C" : "#047857", FontWeight.SemiBold));
+            caja.Children.Add(UiDron.T(t.ComentarioInstructor!, 12, devuelta ? "#DC2626" : "#059669"));
+            panel.Children.Add(new Border
+            {
+                Background = UiDron.C(devuelta ? "#FEF2F2" : "#ECFDF5"),
+                BorderBrush = UiDron.C(devuelta ? "#FECACA" : "#A7F3D0"),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(12),
+                Padding = new Thickness(12),
+                Child = caja,
+            });
         }
 
         if (!string.IsNullOrWhiteSpace(t.ComentarioAprendiz)) panel.Children.Add(UiDron.Dato("Tu comentario", t.ComentarioAprendiz!));

@@ -31,10 +31,79 @@ public static class UiNovedad
 
     public static Border Estado(string estado) => estado switch
     {
-        "atendida" => UiDron.Badge("Atendida", "#569058", "#FFFFFF"),
+        // Como la web: pendiente amarillo pollo, atendida verde, descartada gris
+        "atendida" => UiDron.Badge("Atendida", "#D1FAE5", "#047857"),
         "descartada" => UiDron.Badge("Descartada", "#F3F4F6", "#4B5563"),
-        _ => UiDron.Badge("Pendiente", "#FEF3C7", "#B45309"),
+        _ => UiDron.Badge("Pendiente", "#FFFAD1", "#E6B800"),
     };
+
+    /// <summary>Etiqueta, icono y colores de cada tipo, los mismos de la web.</summary>
+    public static (string Etiqueta, string Icono, string Fondo, string Tinta) MetaTipo(string tipo) => tipo switch
+    {
+        "insumo_bajo" => ("Insumo por acabarse", "Package", "#FFF3E0", "#F16C07"),
+        "herramienta_danada" => ("Herramienta dañada", "Wrench", "#E0F2FE", "#0369A1"),
+        "problema_cultivo" => ("Problema en el cultivo", "Sprout", "#FEE2E2", "#DC2626"),
+        _ => ("Otro", "MessageCircle", "#E8F0E6", "#5A6C5A"),
+    };
+
+    /// <summary>La tarjeta de "Mis novedades" de la web: tipo, cuándo, estado y urgencia, y la respuesta del instructor.</summary>
+    public static Control TarjetaWeb(Novedad n)
+    {
+        var (etiqueta, icono, fondo, tinta) = MetaTipo(n.Tipo);
+        var arriba = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), Margin = new Thickness(0, 0, 0, 8) };
+        arriba.Children.Add(new Border
+        {
+            Background = UiDron.C(fondo),
+            CornerRadius = new CornerRadius(8),
+            Padding = new Thickness(8),
+            VerticalAlignment = VerticalAlignment.Top,
+            Child = UiDron.I(icono, tinta, 16),
+        });
+        var textos = new StackPanel { Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+        textos.Children.Add(UiDron.T(etiqueta, 14, UiDron.Texto, FontWeight.SemiBold));
+        textos.Children.Add(UiDron.T(UiInicio.HaceCuanto(n.CreadoEn), 12, UiDron.Muted));
+        Grid.SetColumn(textos, 1);
+        arriba.Children.Add(textos);
+        var insignias = new StackPanel { Spacing = 4, HorizontalAlignment = HorizontalAlignment.Right };
+        var estado = Estado(n.Estado);
+        estado.HorizontalAlignment = HorizontalAlignment.Right;
+        insignias.Children.Add(estado);
+        var urgencia = UiIncidencia.Severidad(n.Urgencia);
+        urgencia.HorizontalAlignment = HorizontalAlignment.Right;
+        insignias.Children.Add(urgencia);
+        Grid.SetColumn(insignias, 2);
+        arriba.Children.Add(insignias);
+
+        var panel = new StackPanel();
+        panel.Children.Add(arriba);
+        var descripcion = UiDron.T(n.Descripcion, 14, UiDron.Muted);
+        descripcion.Margin = new Thickness(0, 0, 0, 8);
+        panel.Children.Add(descripcion);
+
+        if (!string.IsNullOrWhiteSpace(n.RespuestaInstructor))
+        {
+            var descartada = n.Estado == "descartada";
+            var caja = new StackPanel { Spacing = 2 };
+            caja.Children.Add(UiDron.T("Respuesta del instructor:", 12, descartada ? UiDron.Texto : "#047857", FontWeight.SemiBold));
+            caja.Children.Add(UiDron.T(n.RespuestaInstructor, 12, descartada ? UiDron.Muted : "#059669"));
+            if (!string.IsNullOrWhiteSpace(n.RespondidaEn))
+            {
+                var cuando = UiDron.T(UiInicio.HaceCuanto(n.RespondidaEn), 10, UiDron.Muted);
+                cuando.Margin = new Thickness(0, 2, 0, 0);
+                caja.Children.Add(cuando);
+            }
+            panel.Children.Add(new Border
+            {
+                Background = UiDron.C(descartada ? UiDron.MutedFondo : "#ECFDF5"),
+                BorderBrush = UiDron.C(descartada ? UiDron.Borde : "#A7F3D0"),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(12),
+                Padding = new Thickness(12),
+                Child = caja,
+            });
+        }
+        return UiDron.Card(panel);
+    }
 
     public static int OrdenEstado(string estado) => estado == "pendiente" ? 0 : 1;
 
@@ -144,7 +213,7 @@ public static class UiNovedad
 
         var tarjeta = new Border
         {
-            Background = Brushes.White,
+            Background = UiDron.C("#FFFFFF"),
             BorderBrush = UiDron.C(UiDron.Borde),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(12),

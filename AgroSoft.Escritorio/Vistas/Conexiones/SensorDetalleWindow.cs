@@ -162,7 +162,7 @@ public class SensorDetalleWindow : VentanaModal
         var linea = new Path
         {
             Data = Geometry.Parse(ruta.ToString()),
-            Stroke = UiDron.C(UiDron.Primario),
+            Stroke = UiDron.Tc(UiDron.Primario),
             StrokeThickness = 2,
             StrokeJoin = PenLineJoin.Round,
             HorizontalAlignment = HorizontalAlignment.Left,

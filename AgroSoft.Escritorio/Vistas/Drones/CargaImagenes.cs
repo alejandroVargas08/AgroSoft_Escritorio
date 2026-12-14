@@ -168,7 +168,7 @@ public class CargaImagenes : UserControl
         var grid = new Grid { Background = UiDron.C(fondo), Cursor = clic != null ? new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand) : null };
         grid.Children.Add(new Rectangle
         {
-            Stroke = UiDron.C(UiDron.Borde),
+            Stroke = UiDron.Tc(UiDron.Borde),
             StrokeThickness = 2,
             StrokeDashArray = new Avalonia.Collections.AvaloniaList<double> { 4, 3 },
             RadiusX = 12,
@@ -215,12 +215,12 @@ public class CargaImagenes : UserControl
             fila.Children.Add(ico);
             var textos = new StackPanel();
             textos.Children.Add(UiDron.T(item.Nombre, 13, UiDron.Texto, envolver: false));
-            var detalle = new TextBlock { FontSize = 12, Foreground = UiDron.C(UiDron.Muted), TextTrimming = TextTrimming.CharacterEllipsis };
+            var detalle = new TextBlock { FontSize = 12, Foreground = UiDron.Tc(UiDron.Muted), TextTrimming = TextTrimming.CharacterEllipsis };
             var partes = new Avalonia.Controls.Documents.InlineCollection
             {
                 new Avalonia.Controls.Documents.Run(Tamano(item.Bytes) + (banda != null ? $" · Banda {banda}" : string.Empty)),
             };
-            if (item.Motivo != null) partes.Add(new Avalonia.Controls.Documents.Run($" · Rechazado: {item.Motivo}") { Foreground = UiDron.C("#DC2626") });
+            if (item.Motivo != null) partes.Add(new Avalonia.Controls.Documents.Run($" · Rechazado: {item.Motivo}") { Foreground = UiDron.Tc("#DC2626") });
             detalle.Inlines = partes;
             textos.Children.Add(detalle);
             Grid.SetColumn(textos, 1);

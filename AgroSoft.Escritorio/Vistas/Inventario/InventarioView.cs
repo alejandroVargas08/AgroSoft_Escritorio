@@ -19,6 +19,23 @@ public static class IcoInventario
     public const string Caja = "Package";
     public const string Entrada = "ArrowDownToLine";
     public const string Salida = "ArrowUpFromLine";
+
+    /// <summary>Icono y color del insumo según su nombre y categoría, como en la web.</summary>
+    public static (string Icono, string Fondo, string Tinta) DeInsumo(string nombre, string categoria, bool herramienta)
+    {
+        var t = AgroSoft.Escritorio.Vistas.Actividades.UiActividad.Normalizar($"{nombre} {categoria}");
+        bool Tiene(params string[] claves) => claves.Any(t.Contains);
+        return Tiene("tijera") ? ("Scissors", "#FFF3E0", "#F16C07")
+            : Tiene("guadana", "desbrozadora") ? ("Axe", "#FFF3E0", "#F16C07")
+            : Tiene("abono", "compost", "organic") ? ("Shovel", "#FEF3C7", "#92400E")
+            : Tiene("fertiliz", "nutri", "foliar") ? ("Package", "#D1FAE5", "#047857")
+            : Tiene("fungic", "insectic", "herbic", "plaguic", "pestic", "agroquim") ? ("SprayCan", "#EDE9FE", "#6D28D9")
+            : Tiene("semilla", "colino", "plantula") ? ("Bean", "#FEF3C7", "#B45309")
+            : Tiene("riego", "manguera", "gotero", "agua") ? ("Droplets", "#E0F2FE", "#0369A1")
+            : Tiene("combustible", "gasolina", "aceite") ? ("Fuel", "#F1F5F9", "#334155")
+            : herramienta ? ("Wrench", "#FFF3E0", "#F16C07")
+            : ("FlaskConical", "#EBF3ED", "#2D7A3E");
+    }
 }
 
 public class InventarioView : UserControl
@@ -127,56 +144,36 @@ public class InventarioView : UserControl
         if (guardado) Recargar();
     }
     
-    private void ArmarFiltros()
-    {
-        barra.Children.Clear();
-        barra.Children.Add(txtBusqueda);
-
-        var opciones = new List<(string, object?)> { ("Todos los almacenes", null) };
-        opciones.AddRange(almacenes.Select(a => (a.Nombre, (object?)a.Id)));
-        var combo = VentanaModal.Opciones(opciones, filtroAlmacen);
-        combo.Width = 220;
-        combo.SelectionChanged += (_, _) =>
-        {
-            filtroAlmacen = VentanaModal.Valor(combo) as int?;
-            PintarLista();
-        };
-        barra.Children.Add(combo);
-
-        var chk = new CheckBox { Content = "Solo stock bajo", IsChecked = soloBajoStock, VerticalAlignment = VerticalAlignment.Center };
-        chk.IsCheckedChanged += (_, _) =>
-        {
-            soloBajoStock = chk.IsChecked == true;
-            PintarLista();
-        };
-        barra.Children.Add(chk);
-    }
+    // La web no tiene filtros por almacén ni casilla de stock bajo: solo el buscador
+    private void ArmarFiltros() { }
 
     private void Pintar()
     {
         raiz.Children.Clear();
 
-        var acciones = new List<Control>();
-        if (puedeGestionar)
-        {
-            acciones.Add(UiDron.Btn("Almacén", "ghost", Ico.Mas, true, () => _ = NuevoCatalogoAsync("almacen")));
-            acciones.Add(UiDron.Btn("Categoría", "ghost", Ico.Mas, true, () => _ = NuevoCatalogoAsync("categoria")));
-            acciones.Add(UiDron.Btn("Proveedor", "ghost", Ico.Mas, true, () => _ = NuevoCatalogoAsync("proveedor")));
-            acciones.Add(UiDron.Btn("Nuevo ítem", "primary", Ico.Mas, clic: () => _ = NuevoInsumoAsync()));
-        }
-        var cabecera = UiDron.Cabecera("Inventario", "Insumos, herramientas y movimientos de bodega", null, acciones.ToArray());
-        cabecera.Margin = new Thickness(0, 0, 0, 24);
+        Control[] acciones = puedeGestionar
+            ? new Control[] { UiDron.Btn("Nuevo Insumo", "primary", Ico.Mas, clic: () => _ = NuevoInsumoAsync()) }
+            : Array.Empty<Control>();
+        var cabecera = UiDron.Cabecera("Inventario", "Insumos, herramientas y almacenes", null, acciones);
+        cabecera.Margin = new Thickness(0, 0, 0, 20);
         raiz.Children.Add(cabecera);
 
-        raiz.Children.Add(Resumen());
-
-        var segmentos = UiCultivo.Segmentos(new[] { "Insumos", "Herramientas", "Movimientos" }, pestana, elegida =>
+        // Aviso rojo con los ítems bajo el mínimo, como la web
+        var bajos = insumos.Where(EsBajo).ToList();
+        if (bajos.Count > 0)
         {
-            pestana = elegida;
-            Pintar();
-        });
-        segmentos.Margin = new Thickness(0, 0, 0, 20);
-        raiz.Children.Add(segmentos);
+            raiz.Children.Add(new Border
+            {
+                Background = UiDron.C("#FEF2F2"),
+                BorderBrush = UiDron.C("#FECACA"),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(12),
+                Padding = new Thickness(12),
+                Margin = new Thickness(0, 0, 0, 16),
+                Child = UiDron.Fila(8, UiDron.I("CircleExclamationPoint", "#EF4444", 16),
+                    UiDron.T($"{bajos.Count} item(s) bajo el stock mínimo: {string.Join(", ", bajos.Select(i => i.Nombre))}", 14, "#B91C1C", FontWeight.Medium)),
+            });
+        }
 
         if (error != null)
         {
@@ -184,134 +181,251 @@ public class InventarioView : UserControl
             t.Margin = new Thickness(0, 0, 0, 16);
             raiz.Children.Add(t);
         }
-        if (cargando)
-        {
-            var t = UiDron.T("Cargando inventario...", 14, UiDron.Muted);
-            t.Margin = new Thickness(0, 0, 0, 16);
-            raiz.Children.Add(t);
-        }
 
-        barra.IsVisible = pestana != "Movimientos";
-        raiz.Children.Add(barra);
+        var segmentos = UiCultivo.Segmentos(new[] { "Insumos", "Almacenes", "Movimientos" }, pestana, elegida =>
+        {
+            pestana = elegida;
+            Pintar();
+        });
+        segmentos.Margin = new Thickness(0, 0, 0, 16);
+        raiz.Children.Add(segmentos);
+
+        if (pestana == "Insumos")
+        {
+            txtBusqueda.PlaceholderText = "Buscar insumos...";
+            txtBusqueda.Width = double.NaN;
+            txtBusqueda.Margin = new Thickness(0, 0, 0, 12);
+            raiz.Children.Add(txtBusqueda);
+        }
         raiz.Children.Add(lista);
         PintarLista();
     }
 
-    private Control Resumen()
-    {
-        var consumibles = insumos.Count(i => i.TipoInsumo == "consumible");
-        var herramientas = insumos.Count(i => i.TipoInsumo == "herramienta");
-        var bajos = insumos.Count(i => i.BajoStock && i.Estado != "de_baja");
-        var valor = insumos.Sum(i => i.ValorInventario);
-
-        var grid = UiDron.Rejilla(4, 12, new Control[]
-        {
-            UiDron.StatCard(IcoInventario.Caja, "Insumos", UiDron.T(consumibles.ToString(), 20, UiDron.Texto, FontWeight.Bold)),
-            UiDron.StatCard(IcoInventario.Caja, "Herramientas", UiDron.T(herramientas.ToString(), 20, UiDron.Texto, FontWeight.Bold), null, "amber"),
-            UiDron.StatCard(Ico.Alerta, "Stock bajo", UiDron.T(bajos.ToString(), 20, UiDron.Texto, FontWeight.Bold),
-                bajos > 0 ? "Por reponer" : "Todo en orden", bajos > 0 ? "red" : "emerald"),
-            UiDron.StatCard(Ico.Barras, "Valor del inventario", UiDron.T(UiCultivo.Pesos(valor), 20, UiDron.Texto, FontWeight.Bold), null, "blue"),
-        });
-        grid.Margin = new Thickness(0, 0, 0, 24);
-        return grid;
-    }
+    // Igual que la web: bajo cuando lo disponible no pasa del mínimo
+    private static bool EsBajo(Insumo i) => i.Estado != "de_baja" && i.StockDisponible <= i.StockMinimo;
 
     private void PintarLista()
     {
         lista.Children.Clear();
-        if (pestana == "Movimientos")
+        if (cargando)
         {
-            PintarMovimientos();
+            lista.Children.Add(UiDron.T("Cargando inventario...", 14, UiDron.Muted));
+            return;
+        }
+        switch (pestana)
+        {
+            case "Almacenes": PintarAlmacenes(); return;
+            case "Movimientos": PintarMovimientos(); return;
+        }
+
+        var q = Normalizar(busqueda);
+        var items = insumos
+            .Where(i => q.Length == 0 || Normalizar(i.Nombre).Contains(q))
+            .OrderBy(i => i.Nombre, StringComparer.Create(Colombia, true))
+            .ToList();
+        if (items.Count == 0)
+        {
+            lista.Children.Add(UiCultivo.Vacio("FlaskConical", "Sin insumos",
+                busqueda.Length > 0 ? "Ningún insumo coincide con la búsqueda" : "Aún no hay insumos en el inventario"));
             return;
         }
 
-        var esHerramienta = pestana == "Herramientas";
-        var items = Filtrados(esHerramienta ? "herramienta" : "consumible").ToList();
+        var panel = new StackPanel { Spacing = 12 };
+        foreach (var i in items) panel.Children.Add(TarjetaInsumo(i));
+        lista.Children.Add(panel);
+    }
 
-        var conteo = UiDron.T($"{items.Count} {(esHerramienta ? "herramienta" : "insumo")}{(items.Count != 1 ? "s" : string.Empty)}", 14, UiDron.Muted);
-        conteo.Margin = new Thickness(0, 0, 0, 12);
-        lista.Children.Add(conteo);
-
-        if (!cargando && items.Count == 0)
+    private static Control Celdita(string etiqueta, string valor)
+    {
+        var p = new StackPanel { Spacing = 1, HorizontalAlignment = HorizontalAlignment.Center };
+        var e = UiDron.T(etiqueta, 12, UiDron.Muted, null, false);
+        e.HorizontalAlignment = HorizontalAlignment.Center;
+        var v = UiDron.T(valor, 13, UiDron.Texto, FontWeight.Bold, false);
+        v.HorizontalAlignment = HorizontalAlignment.Center;
+        p.Children.Add(e);
+        p.Children.Add(v);
+        return new Border
         {
-            lista.Children.Add(UiCultivo.Vacio(IcoInventario.Caja, "No hay resultados",
-                insumos.Count == 0 ? "Aún no hay ítems. Crea un almacén, una categoría y un proveedor, y luego registra el primero."
-                                   : "Prueba cambiando la búsqueda o los filtros."));
-            return;
+            Background = UiDron.C(UiDron.MutedFondo),
+            CornerRadius = new CornerRadius(8),
+            Padding = new Thickness(8),
+            Child = p,
+        };
+    }
+
+    private Control TarjetaInsumo(Insumo i)
+    {
+        var bajo = EsBajo(i);
+        var categoria = NombreCategoria(i.CategoriaId);
+        var (icono, fondo, tinta) = IcoInventario.DeInsumo(i.Nombre, categoria, i.TipoInsumo == "herramienta");
+
+        var cabeza = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), ColumnSpacing = 12, Margin = new Thickness(0, 0, 0, 10) };
+        cabeza.Children.Add(new Border
+        {
+            Width = 38,
+            Height = 38,
+            CornerRadius = new CornerRadius(8),
+            Background = UiDron.C(fondo),
+            VerticalAlignment = VerticalAlignment.Center,
+            Child = UiDron.I(icono, tinta, 18),
+        });
+        var nombres = new StackPanel { Spacing = 1, VerticalAlignment = VerticalAlignment.Center };
+        nombres.Children.Add(UiDron.T(i.Nombre, 15, UiDron.Texto, FontWeight.SemiBold));
+        nombres.Children.Add(UiDron.T($"{categoria} · {NombreAlmacen(i.AlmacenId)}", 12, UiDron.Muted));
+        Grid.SetColumn(nombres, 1);
+        cabeza.Children.Add(nombres);
+
+        var derecha = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Top };
+        if (bajo) derecha.Children.Add(UiDron.Badge("Stock bajo", "#FEE2E2", "#B91C1C"));
+        if (puedeGestionar && i.Estado != "de_baja") derecha.Children.Add(Acciones(i));
+        Grid.SetColumn(derecha, 2);
+        cabeza.Children.Add(derecha);
+
+        var cuerpo = new StackPanel();
+        cuerpo.Children.Add(cabeza);
+        cuerpo.Children.Add(UiDron.Rejilla(3, 8, new[]
+        {
+            Celdita("Stock actual", $"{UiCultivo.Numero(i.StockDisponible, 2)} {i.UnidadUso}"),
+            Celdita("Stock mínimo", $"{UiCultivo.Numero(i.StockMinimo, 2)} {i.UnidadUso}"),
+            Celdita("Valor total", UiCultivo.Pesos(i.ValorInventario)),
+        }));
+
+        // La vida útil solo aplica a herramientas que traen las horas
+        if (i.TipoInsumo == "herramienta" && i.VidaUtilHoras is double vida && vida > 0)
+        {
+            var usadas = i.HorasUsadas ?? 0;
+            var fila = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(0, 8, 0, 4) };
+            fila.Children.Add(UiDron.T("Vida útil", 12, UiDron.Muted));
+            var horas = UiDron.T($"{UiCultivo.Numero(usadas)}h / {UiCultivo.Numero(vida)}h", 12, UiDron.Muted);
+            Grid.SetColumn(horas, 1);
+            fila.Children.Add(horas);
+            cuerpo.Children.Add(fila);
+            cuerpo.Children.Add(UiDron.BarraSimple(Math.Min(100, usadas / vida * 100), "#F16C07"));
         }
 
-        List<Control[]> filas;
-        string[] columnas;
-        if (esHerramienta)
+        var proveedor = proveedores.FirstOrDefault(p => p.Id == i.ProveedorId)?.Nombre;
+        if (!string.IsNullOrWhiteSpace(proveedor))
         {
-            columnas = new[] { "Herramienta", "Categoría", "Almacén", "Disponibles", "Horas de uso", "Depreciación", "Estado", "Acciones" };
-            filas = items.Select(i => new Control[]
+            var t = UiDron.T($"Proveedor: {proveedor}", 12, UiDron.Muted);
+            t.Margin = new Thickness(0, 8, 0, 0);
+            cuerpo.Children.Add(t);
+        }
+
+        var tarjeta = UiDron.Card(cuerpo, new Thickness(16));
+        if (bajo)
+        {
+            // Velo rojo con borde rojo, como la web
+            tarjeta.Background = UiDron.C("#4DFEF2F2");
+            tarjeta.BorderBrush = UiDron.C("#FECACA");
+        }
+        return tarjeta;
+    }
+
+    private void PintarAlmacenes()
+    {
+        var panel = new StackPanel { Spacing = 12 };
+        foreach (var a in almacenes)
+        {
+            var cabeza = UiDron.Fila(12,
+                new Border
+                {
+                    Width = 38,
+                    Height = 38,
+                    CornerRadius = new CornerRadius(8),
+                    Background = UiDron.C("#E0F2FE"),
+                    Child = UiDron.I("Warehouse", "#0369A1", 18),
+                });
+            var nombres = new StackPanel { Spacing = 1, VerticalAlignment = VerticalAlignment.Center };
+            nombres.Children.Add(UiDron.T(a.Nombre, 15, UiDron.Texto, FontWeight.SemiBold));
+            if (!string.IsNullOrWhiteSpace(a.Ubicacion)) nombres.Children.Add(UiDron.IconoTexto("MapPin", a.Ubicacion, UiDron.Muted, 12));
+            cabeza.Children.Add(nombres);
+            cabeza.Margin = new Thickness(0, 0, 0, 12);
+
+            var cuerpo = new StackPanel();
+            cuerpo.Children.Add(cabeza);
+            cuerpo.Children.Add(UiDron.Rejilla(2, 8, new[]
             {
-                UiCultivo.Celda(i.Nombre, UiDron.Texto, FontWeight.SemiBold),
-                UiCultivo.Celda(NombreCategoria(i.CategoriaId)),
-                UiCultivo.Celda(NombreAlmacen(i.AlmacenId)),
-                UiCultivo.Celda($"{UiCultivo.Numero(i.StockUso, 2)} {i.UnidadUso}", UiDron.Texto, FontWeight.Bold),
-                UiCultivo.Celda(i.VidaUtilHoras is double vida
-                    ? $"{UiCultivo.Numero(i.HorasUsadas ?? 0, 1)} / {UiCultivo.Numero(vida)} h" : "—"),
-                UiCultivo.Celda(i.DepreciacionAcumulada is double dep ? UiCultivo.Pesos(dep) : "—"),
-                BadgeStock(i),
-                Acciones(i),
-            }).ToList();
+                Celdita("Items", insumos.Count(i => i.AlmacenId == a.Id).ToString()),
+                Celdita("Valor inventario", UiCultivo.Pesos(insumos.Where(i => i.AlmacenId == a.Id).Sum(i => i.ValorInventario))),
+            }));
+            panel.Children.Add(UiDron.Card(cuerpo, new Thickness(16)));
         }
-        else
+        if (almacenes.Count == 0) panel.Children.Add(UiDron.T("Aún no hay almacenes registrados.", 14, UiDron.Muted));
+        if (puedeGestionar)
         {
-            columnas = new[] { "Insumo", "Categoría", "Almacén", "Stock", "Mínimo", "Reservado", "Valor", "Estado", "Acciones" };
-            filas = items.Select(i => new Control[]
+            var botones = UiDron.Rejilla(3, 8, new Control[]
             {
-                UiCultivo.Celda(i.Nombre, UiDron.Texto, FontWeight.SemiBold),
-                UiCultivo.Celda(NombreCategoria(i.CategoriaId)),
-                UiCultivo.Celda(NombreAlmacen(i.AlmacenId)),
-                UiCultivo.Celda($"{UiCultivo.Numero(i.StockUso, 2)} {i.UnidadUso}", UiDron.Texto, FontWeight.Bold),
-                UiCultivo.Celda($"{UiCultivo.Numero(i.StockMinimo, 2)} {i.UnidadUso}"),
-                UiCultivo.Celda(UiCultivo.Numero(i.StockReservado, 2)),
-                UiCultivo.Celda(UiCultivo.Pesos(i.ValorInventario)),
-                BadgeStock(i),
-                Acciones(i),
-            }).ToList();
+                Ancho(UiDron.Btn("Nuevo Almacén", "outline", Ico.Mas, clic: () => _ = NuevoCatalogoAsync("almacen"))),
+                Ancho(UiDron.Btn("Nueva Categoría", "outline", Ico.Mas, clic: () => _ = NuevoCatalogoAsync("categoria"))),
+                Ancho(UiDron.Btn("Nuevo Proveedor", "outline", Ico.Mas, clic: () => _ = NuevoCatalogoAsync("proveedor"))),
+            });
+            panel.Children.Add(botones);
         }
+        lista.Children.Add(panel);
+    }
 
-        var anchos = string.Join(",", columnas.Select((_, n) => n == columnas.Length - 1 ? "*" : "Auto"));
-        lista.Children.Add(UiCultivo.Tabla(columnas, anchos, filas));
+    private static Button Ancho(Button b)
+    {
+        b.HorizontalAlignment = HorizontalAlignment.Stretch;
+        b.HorizontalContentAlignment = HorizontalAlignment.Center;
+        return b;
     }
 
     private void PintarMovimientos()
     {
         var ordenados = movimientos.OrderByDescending(m => m.Fecha ?? string.Empty).Take(300).ToList();
-        var conteo = UiDron.T($"{movimientos.Count} movimiento{(movimientos.Count != 1 ? "s" : string.Empty)}", 14, UiDron.Muted);
-        conteo.Margin = new Thickness(0, 0, 0, 12);
-        lista.Children.Add(conteo);
-
-        if (!cargando && ordenados.Count == 0)
+        if (ordenados.Count == 0)
         {
-            lista.Children.Add(UiCultivo.Vacio(IcoInventario.Entrada, "Sin movimientos", "Aún no hay entradas ni salidas registradas."));
+            lista.Children.Add(UiDron.T("Aún no hay movimientos registrados.", 14, UiDron.Muted));
             return;
         }
 
         var porId = insumos.ToDictionary(i => i.Id);
-        var filas = ordenados.Select(m =>
+        var panel = new StackPanel { Spacing = 12 };
+        foreach (var m in ordenados)
         {
             porId.TryGetValue(m.InsumoId, out var insumo);
-            var quien = m.Usuario != null ? $"{m.Usuario.Nombre} {m.Usuario.Apellido}".Trim() : "—";
-            return new Control[]
+            var (icono, fondo, tinta, etiqueta) = m.Tipo switch
             {
-                UiCultivo.Celda(UiCultivo.Fecha(m.Fecha)),
-                UiCultivo.Celda(insumo?.Nombre ?? $"Ítem #{m.InsumoId}", UiDron.Texto, FontWeight.SemiBold),
-                BadgeMovimiento(m.Tipo),
-                UiCultivo.Celda($"{UiCultivo.Numero(m.CantidadUso, 2)} {insumo?.UnidadUso}", UiDron.Texto, FontWeight.Bold),
-                UiCultivo.Celda(UiCultivo.Pesos(m.CostoTotal)),
-                UiCultivo.Celda(quien),
-                UiCultivo.Celda(string.IsNullOrWhiteSpace(m.Descripcion) ? "—" : m.Descripcion, max: 260),
+                "entrada" => ("ArrowUp", "#D1FAE5", "#047857", "Entrada"),
+                "salida" => ("ArrowDown", "#FEE2E2", "#B91C1C", "Salida"),
+                "ajuste" => ("Minus", "#FFF3E0", "#F16C07", "Ajuste"),
+                "traslado" => ("Truck", "#DBEAFE", "#1D4ED8", "Traslado"),
+                _ => ("Package", UiDron.MutedFondo, UiDron.Muted, m.Tipo),
             };
-        }).ToList();
 
-        lista.Children.Add(UiCultivo.Tabla(
-            new[] { "Fecha", "Ítem", "Tipo", "Cantidad", "Costo total", "Responsable", "Detalle" },
-            "Auto,Auto,Auto,Auto,Auto,Auto,*", filas));
+            var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), ColumnSpacing = 12 };
+            grid.Children.Add(new Border
+            {
+                Width = 34,
+                Height = 34,
+                CornerRadius = new CornerRadius(8),
+                Background = UiDron.C(fondo),
+                VerticalAlignment = VerticalAlignment.Top,
+                Child = UiDron.I(icono, tinta, 16),
+            });
+            var textos = new StackPanel { Spacing = 1 };
+            textos.Children.Add(UiDron.T(insumo?.Nombre ?? $"Ítem #{m.InsumoId}", 14, UiDron.Texto, FontWeight.Medium));
+            textos.Children.Add(UiDron.T($"{etiqueta} · {UiCultivo.Fecha(m.Fecha)}", 12, UiDron.Muted));
+            if (!string.IsNullOrWhiteSpace(m.Descripcion)) textos.Children.Add(UiDron.T(m.Descripcion, 12, UiDron.Muted));
+            Grid.SetColumn(textos, 1);
+            grid.Children.Add(textos);
+
+            var signo = m.Tipo == "entrada" ? "+" : m.Tipo == "salida" ? "-" : string.Empty;
+            var colorCantidad = m.Tipo == "entrada" ? "#059669" : m.Tipo == "salida" ? "#DC2626" : UiDron.Texto;
+            var derecha = new StackPanel { Spacing = 1, HorizontalAlignment = HorizontalAlignment.Right };
+            var cant = UiDron.T($"{signo}{UiCultivo.Numero(m.CantidadUso, 2)}", 14, colorCantidad, FontWeight.Bold, false);
+            cant.HorizontalAlignment = HorizontalAlignment.Right;
+            derecha.Children.Add(cant);
+            var quien = UiDron.T(m.Usuario != null ? $"{m.Usuario.Nombre} {m.Usuario.Apellido}".Trim() : "—", 12, UiDron.Muted, null, false);
+            quien.HorizontalAlignment = HorizontalAlignment.Right;
+            derecha.Children.Add(quien);
+            Grid.SetColumn(derecha, 2);
+            grid.Children.Add(derecha);
+
+            panel.Children.Add(UiDron.Card(grid, new Thickness(16)));
+        }
+        lista.Children.Add(panel);
     }
 
     private IEnumerable<Insumo> Filtrados(string tipo)

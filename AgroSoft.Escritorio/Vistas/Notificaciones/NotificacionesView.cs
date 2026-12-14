@@ -125,30 +125,60 @@ public class NotificacionesView : UserControl
         Pintar();
     }
 
+    private string filtroTipo = "Todos los tipos";
+
+    // Categorías de la web: cada una agrupa los tipos que manda el backend
+    private static readonly (string Etiqueta, string[] Tipos)[] Categorias =
+    {
+        ("Sensor", new[] { "alerta_sensor" }),
+        ("Stock", new[] { "stock_bajo" }),
+        ("Tarea", new[] { "tarea", "tarea_proxima" }),
+        ("Diagnóstico", new[] { "diagnostico_completado" }),
+        ("Novedad", new[] { "novedad" }),
+        ("Solicitud", new[] { "solicitud" }),
+    };
+
+    // Chip elegido difuminado con su color: (fondo, borde, texto)
+    private static readonly Dictionary<string, (string, string, string)> ColorChip = new()
+    {
+        ["Todas"] = ("#F0F9FF", "#7DD3FC", "#0369A1"),
+        ["Sin leer"] = ("#ECFDF5", "#6EE7B7", "#047857"),
+        ["Leídas"] = ("#F1F5F9", "#CBD5E1", "#334155"),
+        ["Todos los tipos"] = ("#F0F9FF", "#7DD3FC", "#0369A1"),
+        ["Sensor"] = ("#FEF2F2", "#FECACA", "#DC2626"),
+        ["Stock"] = ("#FFF3E0", "#66F16C07", "#F16C07"),
+        ["Tarea"] = ("#FFFAD1", "#80E6B800", "#B08D00"),
+        ["Diagnóstico"] = ("#FAF5FF", "#E9D5FF", "#9333EA"),
+        ["Novedad"] = ("#FFFBEB", "#FCD34D", "#B45309"),
+        ["Solicitud"] = ("#ECFEFF", "#A5F3FC", "#0E7490"),
+    };
+
     private void Pintar()
     {
         raiz.Children.Clear();
 
         var sinLeer = notificaciones.Count(n => !n.Leida);
-        var acciones = new List<Control>();
-        if (sinLeer > 0)
-        {
-            acciones.Add(UiDron.Btn("Marcar todas como leídas", "ghost", Ico.Check, true, () => _ = MarcarTodasAsync()));
-        }
-        var subtitulo = sinLeer > 0
-            ? $"Tienes {sinLeer} sin leer"
-            : "Alertas de sensores, vuelos, tareas y novedades";
-        var cabecera = UiDron.Cabecera("Notificaciones", subtitulo, null, acciones.ToArray());
-        cabecera.Margin = new Thickness(0, 0, 0, 24);
+        var marcar = UiDron.Btn("Marcar todas como leídas", "outline", Ico.Check, false, () => _ = MarcarTodasAsync());
+        marcar.IsEnabled = sinLeer > 0;
+        var cabecera = UiDron.Cabecera("Notificaciones", $"{sinLeer} sin leer", null, marcar);
+        cabecera.Margin = new Thickness(0, 0, 0, 20);
         raiz.Children.Add(cabecera);
 
-        var segmentos = UiCultivo.Segmentos(new[] { "Todas", "Sin leer" }, filtro, elegido =>
+        // Filtros de lectura | filtros de tipo
+        var filtros = new WrapPanel { ItemSpacing = 8, LineSpacing = 8, Margin = new Thickness(0, 0, 0, 16) };
+        filtros.Children.Add(AgroSoft.Escritorio.Vistas.Actividades.UiActividad.Pildoras(new[] { "Todas", "Sin leer", "Leídas" }, filtro, ColorChip, f =>
         {
-            filtro = elegido;
+            filtro = f;
             Pintar();
-        });
-        segmentos.Margin = new Thickness(0, 0, 0, 20);
-        raiz.Children.Add(segmentos);
+        }));
+        filtros.Children.Add(new Border { Width = 1, Height = 20, Background = UiDron.C(UiDron.Borde), VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(4, 6, 4, 0) });
+        filtros.Children.Add(AgroSoft.Escritorio.Vistas.Actividades.UiActividad.Pildoras(new[] { "Todos los tipos" }.Concat(Categorias.Select(c => c.Etiqueta)), filtroTipo, ColorChip, f =>
+        {
+            filtroTipo = f;
+            Pintar();
+        }));
+        foreach (var hijo in filtros.Children.OfType<StackPanel>()) hijo.Margin = new Thickness(0);
+        raiz.Children.Add(filtros);
 
         if (error != null)
         {
@@ -171,46 +201,51 @@ public class NotificacionesView : UserControl
     {
         lista.Children.Clear();
 
-        var visibles = notificaciones.Where(n => filtro == "Todas" || !n.Leida).ToList();
+        var tipos = Categorias.FirstOrDefault(c => c.Etiqueta == filtroTipo).Tipos;
+        var visibles = notificaciones
+            .Where(n => filtro == "Todas" || (filtro == "Sin leer" ? !n.Leida : n.Leida))
+            .Where(n => tipos == null || tipos.Contains(n.Tipo))
+            .ToList();
         if (!cargando && visibles.Count == 0)
         {
-            lista.Children.Add(UiCultivo.Vacio(Ico.Info,
-                filtro == "Todas" ? "No tienes notificaciones" : "Estás al día",
-                filtro == "Todas" ? "Cuando haya alertas, tareas o novedades aparecerán aquí." : "No tienes notificaciones sin leer."));
+            lista.Children.Add(UiCultivo.Vacio("Bell",
+                filtro == "Sin leer" ? "Estás al día" : "No hay notificaciones",
+                filtro == "Sin leer" ? "No tienes notificaciones sin leer." : "Cuando haya alertas, tareas o novedades aparecerán aquí."));
             return;
         }
 
         foreach (var grupo in visibles.GroupBy(n => Grupo(n.CreadoEn)))
         {
-            var titulo = UiDron.T(grupo.Key, 12, UiDron.Muted, FontWeight.SemiBold, false);
-            titulo.Margin = new Thickness(4, 8, 0, 0);
+            var titulo = UiDron.T(grupo.Key.ToUpper(Colombia), 13, UiDron.Muted, FontWeight.SemiBold, false);
+            titulo.Margin = new Thickness(0, 8, 0, 4);
             lista.Children.Add(titulo);
             foreach (var n in grupo) lista.Children.Add(Tarjeta(n));
         }
     }
 
+    private static readonly CultureInfo Colombia = new("es-CO");
+
     private Control Tarjeta(Notificacion n)
     {
-        var (fondo, tinta, icono) = Estilo(n.Tipo);
+        var (fondo, tinta, icono, etiqueta) = Estilo(n.Tipo, n.Titulo);
 
-        var simbolo = UiDron.I(icono, tinta, 16);
-        simbolo.HorizontalAlignment = HorizontalAlignment.Center;
-        var circulo = new Border
+        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), ColumnSpacing = 14 };
+        grid.Children.Add(new Border
         {
-            Width = 36,
-            Height = 36,
-            CornerRadius = new CornerRadius(18),
+            Width = 40,
+            Height = 40,
+            CornerRadius = new CornerRadius(10),
             Background = UiDron.C(fondo),
             VerticalAlignment = VerticalAlignment.Top,
-            Margin = new Thickness(0, 0, 12, 0),
-            Child = simbolo,
-        };
+            Child = UiDron.I(icono, tinta, 18),
+        });
 
-        var textos = new StackPanel { Spacing = 2 };
-        textos.Children.Add(UiDron.T(n.Titulo, 14, UiDron.Texto, n.Leida ? FontWeight.Medium : FontWeight.Bold));
-        textos.Children.Add(UiDron.T(n.Mensaje, 12, UiDron.Muted));
-        textos.Children.Add(UiDron.T(UiInicio.HaceCuanto(n.CreadoEn), 11, UiDron.Muted));
+        var textos = new StackPanel { Spacing = 3 };
+        textos.Children.Add(UiDron.T(n.Titulo, 15, UiDron.Texto, n.Leida ? FontWeight.Medium : FontWeight.Bold));
+        textos.Children.Add(UiDron.T(n.Mensaje, 13, UiDron.Muted));
+        textos.Children.Add(UiDron.T(UiInicio.HaceCuanto(n.CreadoEn), 12, UiDron.Muted));
         Grid.SetColumn(textos, 1);
+        grid.Children.Add(textos);
 
         var derecha = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Top };
         if (!n.Leida)
@@ -224,14 +259,8 @@ public class NotificacionesView : UserControl
                 VerticalAlignment = VerticalAlignment.Center,
             });
         }
-        var borrar = UiDron.Btn(string.Empty, "ghost", Ico.Basura, true, () => _ = EliminarAsync(n));
-        borrar.Padding = new Thickness(6);
-        derecha.Children.Add(borrar);
+        derecha.Children.Add(UiDron.Badge(etiqueta, UiDron.MutedFondo, UiDron.Muted));
         Grid.SetColumn(derecha, 2);
-
-        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
-        grid.Children.Add(circulo);
-        grid.Children.Add(textos);
         grid.Children.Add(derecha);
 
         var tarjeta = new Border
@@ -240,24 +269,43 @@ public class NotificacionesView : UserControl
             BorderBrush = UiDron.C(n.Leida ? UiDron.Borde : "#402D7A3E"),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(12),
-            Padding = new Thickness(14),
+            Padding = new Thickness(20, 16),
+            Opacity = n.Leida ? 0.75 : 1,
             Child = grid,
         };
         return n.Leida ? tarjeta : UiCultivo.Clic(tarjeta, () => _ = MarcarLeidaAsync(n));
     }
 
-    private static (string Fondo, string Tinta, string Icono) Estilo(string tipo)
+    /// <summary>Icono, color y etiqueta por tipo, como la web. Las de tarea cambian de icono según el título.</summary>
+    private static (string Fondo, string Tinta, string Icono, string Etiqueta) Estilo(string tipo, string titulo)
     {
-        var t = (tipo ?? string.Empty).ToLowerInvariant();
-        if (t.Contains("sensor") || t.Contains("alerta") || t.Contains("iot")) return ("#FEE2E2", "#DC2626", Ico.Alerta);
-        if (t.Contains("vuelo") || t.Contains("dron") || t.Contains("analisis")) return ("#DBEAFE", "#1D4ED8", Ico.Avion);
-        if (t.Contains("tarea") || t.Contains("actividad") || t.Contains("novedad") || t.Contains("entrega")) return (UiCultivo.IconoFondo, UiDron.Primario, IcoCultivo.Tareas);
-        if (t.Contains("stock") || t.Contains("inventario") || t.Contains("insumo")) return ("#FEF3C7", "#B45309", Ico.Barras);
-        if (t.Contains("cultivo") || t.Contains("cosecha")) return (UiCultivo.IconoFondo, UiDron.Primario, Ico.Hoja);
-        if (t.Contains("solicitud") || t.Contains("usuario") || t.Contains("acceso")) return ("#F3E8FF", "#7E22CE", Ico.CheckCirculo);
-        return (UiDron.MutedFondo, UiDron.Muted, Ico.Info);
+        (string, string, string, string) b = tipo switch
+        {
+            "tarea" or "tarea_proxima" => ("#DBEAFE", "#3B82F6", "CalendarDays", "Tarea"),
+            "alerta_sensor" => ("#FEE2E2", "#EF4444", "Cpu", "Sensor"),
+            "stock_bajo" => ("#FFF3E0", "#F16C07", "Package", "Stock"),
+            "novedad" => ("#FEF3C7", "#D97706", "CircleExclamationPoint", "Novedad"),
+            "diagnostico_completado" => ("#F3E8FF", "#A855F7", "Bug", "Diagnóstico"),
+            "incidencia" => ("#FEE2E2", "#EF4444", "TriangleExclamationPoint", "Incidencia"),
+            "solicitud" => ("#CFFAFE", "#0891B2", "UserCheck", "Solicitud"),
+            _ => (UiCultivo.IconoFondo, UiDron.Primario, "Bell", "Sistema"),
+        };
+        if (tipo is not ("tarea" or "tarea_proxima")) return b;
+
+        var t = (titulo ?? string.Empty).ToLowerInvariant();
+        bool Tiene(params string[] claves) => claves.Any(t.Contains);
+        if (Tiene("devuelta", "devolvio")) return ("#FEE2E2", "#DC2626", "RotateCcw", b.Item4);
+        if (Tiene("aprobada", "aprobo")) return ("#D1FAE5", "#059669", "CircleCheck", b.Item4);
+        if (Tiene("novedad atendida", "respondio")) return ("#D1FAE5", "#059669", "MessageSquareText", b.Item4);
+        if (Tiene("entrega", "recibida", "por revisar")) return ("#FFF3E0", "#F16C07", "Inbox", b.Item4);
+        if (Tiene("recordatorio", "por vencer", "cambio de fecha", "vence")) return ("#FFF3E0", "#F16C07", "CalendarClock", b.Item4);
+        if (Tiene("comentario", "mensaje")) return ("#E0F2FE", "#0284C7", "MessageSquare", b.Item4);
+        if (Tiene("nueva tarea", "asignada", "asignaron")) return ("#FFFAD1", "#E6B800", "ClipboardList", b.Item4);
+        if (Tiene("bienvenid")) return ("#D1FAE5", "#059669", "UserCheck", b.Item4);
+        return b;
     }
 
+    /// <summary>Hoy, Ayer, o la fecha larga ("8 de diciembre de 2026").</summary>
     private static string Grupo(string creadoEn)
     {
         if (!DateTime.TryParse(creadoEn, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var fecha))
@@ -268,6 +316,6 @@ public class NotificacionesView : UserControl
         var hoy = DateTime.Today;
         if (dia == hoy) return "Hoy";
         if (dia == hoy.AddDays(-1)) return "Ayer";
-        return dia > hoy.AddDays(-7) ? "Esta semana" : "Anteriores";
+        return dia.ToString("d 'de' MMMM 'de' yyyy", Colombia);
     }
 }

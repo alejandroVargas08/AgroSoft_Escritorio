@@ -11,28 +11,29 @@ namespace AgroSoft.Escritorio.Vistas.Incidencias;
 
 public class NuevaIncidenciaWindow : VentanaModal
 {
-    private readonly TextBox txtTitulo = Texto("Ej: Pulgones en hojas jóvenes");
-    private readonly ComboBox cmbTipo = Opciones(UiIncidencia.Tipos.Select(t => (t, (object?)t)), "Plaga");
+    private readonly TextBox txtTitulo = Texto("Ej: Brote de Mildiu en tomate");
+    private readonly ComboBox cmbTipo = Opciones(UiIncidencia.Tipos.Select(t => (t, (object?)t)), "Enfermedad fúngica");
     private readonly ComboBox cmbSeveridad = Opciones(new (string, object?)[] { ("Baja", "low"), ("Media", "medium"), ("Alta", "high") }, "medium");
     private readonly ComboBox cmbCultivo;
     private readonly CalendarDatePicker dtFecha = Fecha(DateTime.Today);
-    private readonly TextBox txtDescripcion = Texto("Describe lo que observas: síntomas, zona afectada, cantidad...", multilinea: true);
+    private readonly TextBox txtDescripcion = Texto("Describe los síntomas observados...", multilinea: true);
     private readonly Button btnGuardar;
     private bool guardando;
 
-    public NuevaIncidenciaWindow(List<Cultivo> cultivos) : base("Reportar incidencia")
+    public NuevaIncidenciaWindow(List<Cultivo> cultivos) : base("Nueva Incidencia")
     {
-        var opciones = new List<(string, object?)> { ("Sin cultivo asociado", null) };
+        var opciones = new List<(string, object?)> { ("Seleccionar...", null) };
         opciones.AddRange(cultivos.OrderBy(c => c.NombreCultivo).Select(c => (c.NombreCultivo, (object?)c.Id)));
         cmbCultivo = Opciones(opciones);
 
         Cuerpo.Children.Add(Campo("Título", txtTitulo, true));
-        Cuerpo.Children.Add(DosColumnas(Campo("Tipo", cmbTipo, true), Campo("Severidad", cmbSeveridad, true)));
-        Cuerpo.Children.Add(DosColumnas(Campo("Cultivo", cmbCultivo), Campo("Fecha", dtFecha)));
+        Cuerpo.Children.Add(Campo("Tipo", cmbTipo));
+        Cuerpo.Children.Add(Campo("Severidad", cmbSeveridad));
+        Cuerpo.Children.Add(Campo("Unidad productiva", cmbCultivo));
         Cuerpo.Children.Add(Campo("Descripción", txtDescripcion));
 
-        btnGuardar = UiDron.Btn("Reportar", "primary", Ico.Check, clic: () => _ = GuardarAsync());
-        var btnCancelar = UiDron.Btn("Cancelar", "ghost", clic: () => Close(false));
+        btnGuardar = UiDron.Btn("Registrar", "primary", null, clic: () => _ = GuardarAsync());
+        var btnCancelar = UiDron.Btn("Cancelar", "outline", clic: () => Close(false));
         Cuerpo.Children.Add(Botones(btnGuardar, btnCancelar));
     }
 
@@ -61,8 +62,8 @@ public class NuevaIncidenciaWindow : VentanaModal
 
         guardando = false;
         btnGuardar.IsEnabled = true;
-        TextoBoton(btnGuardar, "Reportar");
+        TextoBoton(btnGuardar, "Registrar");
         if (r.Ok) Close(true);
-        else MostrarError(string.IsNullOrWhiteSpace(r.Mensaje) ? "No se pudo reportar la incidencia." : r.Mensaje);
+        else MostrarError(string.IsNullOrWhiteSpace(r.Mensaje) ? "No se pudo registrar la incidencia." : r.Mensaje);
     }
 }

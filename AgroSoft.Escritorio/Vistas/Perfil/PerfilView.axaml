@@ -4,20 +4,27 @@
 
     <StackPanel Spacing="24" MaxWidth="720" HorizontalAlignment="Left">
         <StackPanel>
-            <TextBlock Classes="titulo" Text="Perfil"/>
+            <TextBlock Classes="titulo" Text="Mi Perfil"/>
             <TextBlock Classes="subtitulo" Text="Tus datos, tu seguridad y tu inicio de sesión con rostro" Margin="0,4,0,0"/>
         </StackPanel>
 
         <Border Classes="tarjeta">
             <StackPanel Orientation="Horizontal" Spacing="16">
-                <Border Width="64" Height="64" CornerRadius="32" Background="{DynamicResource PrimarioSuave}">
-                    <TextBlock x:Name="LblInicial" FontSize="26" FontWeight="Bold" Foreground="{DynamicResource Primario}"
-                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                <Border x:Name="AvatarBorde" Width="72" Height="72" CornerRadius="36" BorderThickness="2" ClipToBounds="True"
+                        Background="{DynamicResource PrimarioSuave}" VerticalAlignment="Center">
+                    <Grid>
+                        <TextBlock x:Name="LblInicial" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource Primario}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        <Image x:Name="ImgAvatar" Stretch="UniformToFill" IsVisible="False"/>
+                    </Grid>
                 </Border>
                 <StackPanel VerticalAlignment="Center" Spacing="2">
                     <TextBlock x:Name="LblNombre" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource Texto}"/>
                     <TextBlock x:Name="LblCorreo" Classes="subtitulo"/>
                     <TextBlock x:Name="LblRol" Classes="pequeno"/>
+                    <!-- Foto de perfil: JPG, PNG o WEBP de máximo 5 MB, como en la web -->
+                    <StackPanel x:Name="BotonesFoto" Orientation="Horizontal" Spacing="8" Margin="0,8,0,0"/>
+                    <TextBlock x:Name="LblFotoEstado" Classes="pequeno" IsVisible="False"/>
                 </StackPanel>
             </StackPanel>
         </Border>

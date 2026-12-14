@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using AgroSoft.Escritorio.Api;
+using AgroSoft.Escritorio.Plataforma;
 using AgroSoft.Escritorio.Vistas.AgroBot;
 using AgroSoft.Escritorio.Vistas.Comun;
 using AgroSoft.Escritorio.Vistas.Cultivos;
@@ -44,6 +45,7 @@ public partial class MainWindow : Window
     private readonly IReadOnlyList<OpcionMenu> opciones;
     private readonly ChatBotFlotante flotante = new();
     private VigilanteAnomalias? vigilante;
+    private string seccionActual = "inicio";
 
     public MainWindow() : this(null)
     {
@@ -60,18 +62,30 @@ public partial class MainWindow : Window
         var nombre = sesion?.NombreCompleto ?? string.Empty;
         LblNombre.Text = nombre;
         LblRol.Text = MenuPorRol.Etiqueta(rol);
-        LblInicial.Text = nombre.Length > 0 ? nombre[..1].ToUpperInvariant() : "U";
+        LblInicial.Text = Iniciales(nombre);
+        PintarAvatar();
+        _ = CargarFotoAsync();
         BtnNovedad.IsVisible = rol == RolUsuario.Aprendiz;
 
         try
         {
-            ImgLogo.Source = new Bitmap(AssetLoader.Open(new Uri(App.Recurso("Assets/logo-agrosoft.png"))));
+            ImgLogo.Source = new Bitmap(AssetLoader.Open(new Uri(App.Recurso("Assets/logo-agrosoft-menu.png"))));
         }
         catch (Exception)
         {
         }
 
-        foreach (var opcion in opciones) PanelMenu.Children.Add(CrearBoton(opcion));
+        foreach (var opcion in opciones)
+        {
+            if (opcion.Seccion != null) PanelMenu.Children.Add(new TextBlock { Text = opcion.Seccion.ToUpperInvariant(), Classes = { "seccion" } });
+            PanelMenu.Children.Add(CrearBoton(opcion));
+        }
+        AplicarMenu();
+        PintarBotonTema();
+        Tema.Cambio += AlCambiarTema;
+        Closed += (_, _) => Tema.Cambio -= AlCambiarTema;
+        PerfilService.FotoCambio += AlCambiarFoto;
+        Closed += (_, _) => PerfilService.FotoCambio -= AlCambiarFoto;
 
         if (Content is Grid raiz) raiz.Children.Insert(1, flotante);
 
@@ -95,6 +109,103 @@ public partial class MainWindow : Window
             AvisosEnVivo.Detener();
         };
         AvisosEnVivo.Iniciar();
+    }
+
+    // ── Apariencia: modo nocturno, menú minimizado y avatar ─────────────────
+
+    private static string Iniciales(string nombre)
+    {
+        var partes = nombre.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (partes.Length == 0) return "U";
+        var ini = partes[0][..1] + (partes.Length > 1 ? partes[^1][..1] : string.Empty);
+        return ini.ToUpperInvariant();
+    }
+
+    // Avatar con el color del rol, igual que la web: admin violeta, instructor azul cielo, aprendiz verde
+    private void PintarAvatar()
+    {
+        var (fondo, borde, tinta) = (sesion?.Rol ?? RolUsuario.Usuario) switch
+        {
+            RolUsuario.Administrador => ("#F5F3FF", "#DDD6FE", "#6D28D9"),
+            RolUsuario.Instructor => ("#F0F9FF", "#BAE6FD", "#0369A1"),
+            _ => ("#ECFDF5", "#A7F3D0", "#047857"),
+        };
+        AvatarBorde.Background = UiDron.C(fondo);
+        AvatarBorde.BorderBrush = UiDron.C(Tema.Oscuro ? "#40FFFFFF" : borde);
+        LblInicial.Foreground = UiDron.Tc(tinta);
+    }
+
+    private async System.Threading.Tasks.Task CargarFotoAsync()
+    {
+        if (sesion == null) return;
+        var foto = await PerfilService.DescargarMiFotoAsync(sesion.Id);
+        MostrarFoto(foto);
+    }
+
+    private void AlCambiarFoto(byte[]? foto) => Avalonia.Threading.Dispatcher.UIThread.Post(() => MostrarFoto(foto));
+
+    private void MostrarFoto(byte[]? foto)
+    {
+        if (foto == null)
+        {
+            ImgAvatar.IsVisible = false;
+            LblInicial.IsVisible = true;
+            return;
+        }
+        try
+        {
+            ImgAvatar.Source = new Bitmap(new System.IO.MemoryStream(foto));
+            ImgAvatar.IsVisible = true;
+            LblInicial.IsVisible = false;
+        }
+        catch (Exception)
+        {
+            ImgAvatar.IsVisible = false;
+            LblInicial.IsVisible = true;
+        }
+    }
+
+    private void Tema_Click(object? sender, RoutedEventArgs e) => Tema.AlternarModo();
+
+    // Las vistas se arman con colores al crearse: al cambiar de modo se vuelve a dibujar la abierta
+    private void AlCambiarTema()
+    {
+        PintarBotonTema();
+        PintarAvatar();
+        Abrir(seccionActual);
+    }
+
+    private void PintarBotonTema()
+    {
+        IcoTema.Kind = Tema.Oscuro ? LucideIconKind.Sun : LucideIconKind.Moon;
+        IcoTema.Foreground = UiDron.C(Tema.Oscuro ? "#E6B800" : "#7C3AED");
+        ToolTip.SetTip(BtnTema, Tema.Oscuro ? "Cambiar a modo claro" : "Cambiar a modo nocturno");
+    }
+
+    private void Flecha_Click(object? sender, RoutedEventArgs e)
+    {
+        Tema.AlternarMenu();
+        AplicarMenu();
+    }
+
+    // Menú completo (256 px) o solo iconos (72 px); en minimizado cada icono muestra su nombre al pasar el mouse
+    private void AplicarMenu()
+    {
+        var compacto = Tema.MenuCompacto;
+        GridPrincipal.ColumnDefinitions[0].Width = new Avalonia.Controls.GridLength(compacto ? 72 : 256);
+        BarraLateral.Classes.Set("compacto", compacto);
+        BtnFlecha.Margin = new Avalonia.Thickness((compacto ? 72 : 256) - 12, 52, 0, 0);
+        IcoFlecha.Kind = compacto ? LucideIconKind.ChevronRight : LucideIconKind.ChevronLeft;
+        ToolTip.SetTip(BtnFlecha, compacto ? "Mostrar menú" : "Ocultar menú");
+        foreach (var hijo in PanelMenu.Children)
+        {
+            if (hijo is Button { Tag: string clave } boton)
+            {
+                var titulo = opciones.FirstOrDefault(o => o.Clave == clave)?.Titulo;
+                ToolTip.SetTip(boton, compacto ? titulo : null);
+                ToolTip.SetPlacement(boton, PlacementMode.Right);
+            }
+        }
     }
 
     private void ActualizarInsignia()
@@ -166,7 +277,7 @@ public partial class MainWindow : Window
 
         tarjeta = new Border
         {
-            Background = Brushes.White,
+            Background = UiDron.C("#FFFFFF"),
             BorderBrush = UiDron.C(UiDron.Borde),
             BorderThickness = new Avalonia.Thickness(1),
             CornerRadius = new Avalonia.CornerRadius(12),
@@ -228,6 +339,7 @@ public partial class MainWindow : Window
 
     private void Abrir(string seccion)
     {
+        seccionActual = seccion;
         foreach (var hijo in PanelMenu.Children)
         {
             if (hijo is Button boton) boton.Classes.Set("activo", Equals(boton.Tag, seccion));
@@ -285,11 +397,13 @@ public partial class MainWindow : Window
             case "perfil":
                 return new PerfilView(sesion);
             case "actividades":
-                return new ActividadesView();
+                return new ActividadesView(Abrir);
             case "incidencias":
                 return new IncidenciasView();
             case "notificaciones":
                 return new NotificacionesView();
+            case "alertas":
+                return new AgroSoft.Escritorio.Vistas.Notificaciones.AlertasView();
             case "configuracion":
                 return new ConfiguracionView(() => ModalCierre.IsVisible = true);
             case "inicio":

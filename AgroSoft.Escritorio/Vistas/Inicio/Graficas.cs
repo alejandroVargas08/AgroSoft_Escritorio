@@ -39,7 +39,7 @@ public class Grafica : Control
         ClipToBounds = true;
     }
 
-    private static IBrush Pincel(string hex, double opacidad = 1) => new SolidColorBrush(Color.Parse(hex), opacidad);
+    private static IBrush Pincel(string hex, double opacidad = 1) => new SolidColorBrush(Color.Parse(AgroSoft.Escritorio.Plataforma.Tema.Tinta(hex)), opacidad);
 
     private static FormattedText Texto(string texto, double tamano, string color = "#5A6C5A", FontWeight? peso = null) =>
         new(texto, CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
@@ -193,7 +193,7 @@ public class Grafica : Control
         }
         var cx = x + 12 + anchoCaja > Bounds.Width ? x - 12 - anchoCaja : x + 12;
         var cy = area.Top + 4;
-        context.DrawRectangle(Brushes.White, new Pen(Pincel("#CCCCCC"), 1), new Rect(cx, cy, anchoCaja, altoCaja));
+        context.DrawRectangle(AgroSoft.Escritorio.Vistas.Drones.UiDron.C("#FFFFFF"), new Pen(Pincel("#CCCCCC"), 1), new Rect(cx, cy, anchoCaja, altoCaja));
         var y = cy + 8;
         foreach (var l in lineas)
         {

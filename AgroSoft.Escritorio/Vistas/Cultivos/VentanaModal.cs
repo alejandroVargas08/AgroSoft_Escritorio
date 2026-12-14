@@ -22,7 +22,7 @@ public class VentanaModal : Window
         MaxHeight = 760;
         CanResize = false;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        Background = Brushes.White;
+        Background = UiDron.C("#FFFFFF");
 
         var cabecera = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
         cabecera.Children.Add(UiDron.T(titulo, 16, UiDron.Texto, FontWeight.SemiBold));

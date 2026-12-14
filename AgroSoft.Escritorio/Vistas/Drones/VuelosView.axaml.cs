@@ -53,7 +53,7 @@ public partial class VuelosView : UserControl
 
         btnNuevo = UiDron.Btn("Nuevo vuelo", "primary", Ico.Mas, clic: () => _ = NuevoAsync());
         btnNuevo.IsVisible = puedeCrear;
-        Raiz.Children.Add(UiDron.Cabecera("Vuelos", "Sobrevuelos de los lotes y su análisis de salud", () => navegar(new DronesView(navegar)), btnNuevo));
+        Raiz.Children.Add(UiDron.Cabecera("Vuelos", "Registro de vuelos de dron", () => navegar(new DronesView(navegar)), btnNuevo));
 
         avisoSinDrones = UiDron.Aviso("No hay drones activos. Registra o activa un dron para poder crear vuelos.", "aviso");
         avisoSinDrones.IsVisible = false;
@@ -170,7 +170,32 @@ public partial class VuelosView : UserControl
             return;
         }
 
-        resultados.Children.Add(UiDron.Rejilla(3, 16, lista.Select(Tarjeta)));
+        // Tabla como la web: vuelo, dron, lote, fecha, altura, capturas, estado, salud y "Ver"
+        var filas = lista.Select(v =>
+        {
+            var salud = v.UltimoAnalisis is { Estado: "COMPLETADO", SaludablePct: double pct }
+                ? (Control)UiDron.Fila(6,
+                    new Border { Width = 8, Height = 8, CornerRadius = new CornerRadius(999), Background = UiDron.C(FormatoDron.ColorSalud(pct)), VerticalAlignment = VerticalAlignment.Center },
+                    UiDron.T($"{pct:0}%", 12, UiDron.Texto, FontWeight.Bold, false))
+                : Vistas.Cultivos.UiCultivo.Celda("—");
+            var ver = UiDron.Btn("Ver", "outline", null, true, () => navegar(new DetalleVueloView(navegar, v.Id)));
+            ver.HorizontalAlignment = HorizontalAlignment.Left;
+            return new Control[]
+            {
+                Vistas.Cultivos.UiCultivo.Celda(v.Nombre, UiDron.Texto, FontWeight.SemiBold, 260),
+                Vistas.Cultivos.UiCultivo.Celda(drones.FirstOrDefault(d => d.Id == v.DronId)?.Nombre ?? $"Dron #{v.DronId}", UiDron.Muted, null, 110),
+                Vistas.Cultivos.UiCultivo.Celda(NombreLote(v.LoteId), UiDron.Muted, null, 200),
+                Vistas.Cultivos.UiCultivo.Celda(FormatoDron.FechaCorta(v.FechaVuelo), UiDron.Texto),
+                Vistas.Cultivos.UiCultivo.Celda(v.AlturaVueloM is double a ? $"{a:0.#}m" : "—", UiDron.Texto),
+                Vistas.Cultivos.UiCultivo.Celda(v.TotalCapturas.ToString(), UiDron.Texto),
+                UiDron.BadgeEstadoVuelo(v.Estado),
+                salud,
+                ver,
+            };
+        }).ToList();
+        resultados.Children.Add(Vistas.Cultivos.UiCultivo.Tabla(
+            new[] { "Vuelo", "Dron", "Lote / Cultivo", "Fecha", "Altura", "Capturas", "Estado", "Salud", "Acciones" },
+            "*,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto", filas));
     }
 
     private string NombreLote(int loteId) => lotes.FirstOrDefault(l => l.Id == loteId)?.Nombre ?? $"Lote #{loteId}";

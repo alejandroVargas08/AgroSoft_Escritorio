@@ -344,7 +344,7 @@ public partial class AnalisisVueloView : UserControl
         if (sintesis.Advertencias.Count > 0)
         {
             var lista = (StackPanel)Lista("Advertencias", Ico.Alerta, sintesis.Advertencias, "#78350F");
-            ((TextBlock)((StackPanel)lista.Children[0]).Children[1]).Foreground = UiDron.C("#92400E");
+            ((TextBlock)((StackPanel)lista.Children[0]).Children[1]).Foreground = UiDron.Tc("#92400E");
             panel.Children.Add(Caja(lista, "#FFFBEB", "#FDE68A"));
         }
         panel.Children.Add(UiDron.T($"Generado por IA a partir de {ia!.CapturasInterpretadas} capturas. Verifica en campo antes de tomar decisiones.", 11, UiDron.Muted));
@@ -399,7 +399,7 @@ public partial class AnalisisVueloView : UserControl
 
         var cabecera = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
         cabecera.Children.Add(UiDron.T("Mapa por captura", 15, UiDron.Texto, FontWeight.SemiBold));
-        var chk = new CheckBox { Content = "Solo críticas", IsChecked = soloCriticas, FontSize = 14, Foreground = UiDron.C(UiDron.Muted) };
+        var chk = new CheckBox { Content = "Solo críticas", IsChecked = soloCriticas, FontSize = 14, Foreground = UiDron.Tc(UiDron.Muted) };
         chk.IsCheckedChanged += (_, _) =>
         {
             soloCriticas = chk.IsChecked == true;

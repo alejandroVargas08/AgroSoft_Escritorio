@@ -11,6 +11,7 @@ using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
+using AgroSoft.Escritorio.Plataforma;
 using Lucide.Avalonia;
 using Path = Avalonia.Controls.Shapes.Path;
 
@@ -70,7 +71,11 @@ public static class UiDron
 
     private static readonly Dictionary<string, Bitmap> Cache = new();
 
-    public static IBrush C(string hex) => FormatoDron.Color(hex);
+    /// <summary>Color de fondo; en modo nocturno pasa por <see cref="Tema.Fondo"/>.</summary>
+    public static IBrush C(string hex) => FormatoDron.Color(Tema.Fondo(hex));
+
+    /// <summary>Color de texto o icono; en modo nocturno pasa por <see cref="Tema.Tinta"/>.</summary>
+    public static IBrush Tc(string hex) => FormatoDron.Color(Tema.Tinta(hex));
 
     public static TextBlock T(string texto, double tamano = 14, string color = Texto, FontWeight? peso = null, bool envolver = true)
     {
@@ -78,7 +83,7 @@ public static class UiDron
         {
             Text = texto,
             FontSize = tamano,
-            Foreground = C(color),
+            Foreground = Tc(color),
             FontWeight = peso ?? FontWeight.Normal,
             TextWrapping = envolver ? TextWrapping.Wrap : TextWrapping.NoWrap,
             TextTrimming = envolver ? TextTrimming.None : TextTrimming.CharacterEllipsis,
@@ -91,7 +96,7 @@ public static class UiDron
 
     public static Viewbox I(string icono, string color, double tamano = 16)
     {
-        var lucide = new LucideIcon { Kind = Kind(icono), Size = 24, StrokeWidth = 2, Foreground = C(color) };
+        var lucide = new LucideIcon { Kind = Kind(icono), Size = 24, StrokeWidth = 2, Foreground = Tc(color) };
         return new Viewbox { Width = tamano, Height = tamano, Child = lucide, VerticalAlignment = VerticalAlignment.Center };
     }
 
@@ -107,8 +112,30 @@ public static class UiDron
         return Fila(4, I(icono, color, tamano + 1), T(texto, tamano, color, envolver: false));
     }
 
+    // Los colores de estado de la web (StatusBadge): así cada pantalla del escritorio
+    // pinta "Pendiente", "Aprobada", "Alta"... igual que la web, sin tocarlas una por una
+    private static readonly Dictionary<string, (string Fondo, string Color)> ColoresWeb = Crear();
+
+    private static Dictionary<string, (string Fondo, string Color)> Crear()
+    {
+        var d = new Dictionary<string, (string Fondo, string Color)>(StringComparer.OrdinalIgnoreCase);
+        void Poner((string, string) c, params string[] textos) { foreach (var t in textos) d[t] = c; }
+        Poner(("#D1FAE5", "#047857"), "Pagada", "Resuelta", "Completada", "Completado", "Aplicado", "Analizado", "Aprobada",
+            "Atendida", "En línea", "Conectado", "Conectada", "Disponible", "Finalizada", "Calidad A", "Sin alerta");
+        Poner(("#FFF3E0", "#F16C07"), "En progreso", "En preparación", "En tratamiento", "Entregada", "Con imágenes",
+            "Analizando", "Media", "Pendiente de aprobación", "Parcial", "Stock bajo", "Calidad B");
+        Poner(("#FFFAD1", "#E6B800"), "Pendiente", "Asignada", "Abierta", "Baja");
+        Poner(("#FEE2E2", "#B91C1C"), "Cancelado", "Cancelada", "Anulada", "Agotado", "Suspendido", "Rechazado", "Alta",
+            "Devuelta", "Vencida", "Error", "Desconectado", "Con alerta", "Crítica", "Calidad C");
+        Poner(("#DBEAFE", "#1D4ED8"), "Programado", "Registrado", "Próximo", "Sublote");
+        Poner(("#E8F0E6", "#5A6C5A"), "Inactivo", "Inactiva", "Finalizado", "De baja", "Descartada", "Desconectada", "Sin conexión", "Desactivada");
+        return d;
+    }
+
     public static Border Badge(string texto, string fondo, string color, string? icono = null)
     {
+        if (ColoresWeb.TryGetValue(texto, out var web)) (fondo, color) = web;
+        else if (fondo.Equals("#569058", StringComparison.OrdinalIgnoreCase)) (fondo, color) = ("#D1FAE5", "#047857"); // verde sólido -> verde suave
         Control contenido = icono == null ? T(texto, 12, color, FontWeight.SemiBold, false) : Fila(4, I(icono, color, 12), T(texto, 12, color, FontWeight.SemiBold, false));
         return new Border
         {
@@ -129,7 +156,16 @@ public static class UiDron
 
     public static Button Btn(string texto, string variante = "primary", string? icono = null, bool chico = false, Action? clic = null)
     {
-        var colorIcono = variante is "primary" or "danger" ? "#FFFFFF" : variante == "rojo" ? "#DC2626" : Texto;
+        // Difuminados como en la web: Cancelar y Descartar van en rojo suave
+        if (variante != "danger" && texto is "Cancelar" or "Descartar") variante = "cancelar";
+        var colorIcono = variante switch
+        {
+            "primary" => "#047857",
+            "outline" => "#0369A1",
+            "cancelar" or "rojo" => "#DC2626",
+            "danger" => "#FFFFFF",
+            _ => Texto,
+        };
         var contenido = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         if (icono != null) contenido.Children.Add(I(icono, colorIcono, chico ? 14 : 16));
         if (texto.Length > 0) contenido.Children.Add(new TextBlock { Text = texto, VerticalAlignment = VerticalAlignment.Center });
@@ -251,7 +287,8 @@ public static class UiDron
             Grid.SetColumn(boton, i);
             grid.Children.Add(boton);
         }
-        return new Border { Background = C(MutedFondo), CornerRadius = new CornerRadius(8), Padding = new Thickness(4), Child = grid };
+        // Barra segmentada en verde difuminado, como la de la web
+        return new Border { Background = C("#1A2D7A3E"), CornerRadius = new CornerRadius(12), Padding = new Thickness(4), Child = grid };
     }
 
     public static Control StatCard(string icono, string etiqueta, Control valor, string? sub = null, string color = "primary")
@@ -262,6 +299,11 @@ public static class UiDron
             "emerald" => ("#D1FAE5", "#047857"),
             "red" => ("#FEE2E2", "#B91C1C"),
             "blue" => ("#DBEAFE", "#1D4ED8"),
+            // Los mismos de la web
+            "yellow" => ("#FFF0A0", "#E6B800"),
+            "orange" => ("#FFF3E0", "#F16C07"),
+            "violet" => ("#EDE9FE", "#6D28D9"),
+            "sky" => ("#E0F2FE", "#0369A1"),
             _ => ("#1A2D7A3E", Primario),
         };
         var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*") };

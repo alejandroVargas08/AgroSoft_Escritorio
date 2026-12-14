@@ -131,7 +131,7 @@ public class ConversacionChat : UserControl
             CornerRadius = new CornerRadius(999),
             Padding = new Thickness(12, 6, 6, 6),
             MaxWidth = 672,
-            Background = Brushes.White,
+            Background = UiDron.C("#FFFFFF"),
             BoxShadow = BoxShadows.Parse("0 1 2 0 #0D000000"),
             Child = barra,
         };
@@ -156,7 +156,7 @@ public class ConversacionChat : UserControl
         entrada.Children.Add(aviso);
         var pie = new Border
         {
-            Background = Brushes.White,
+            Background = UiDron.C("#FFFFFF"),
             BorderBrush = UiDron.C(UiDron.Borde),
             BorderThickness = new Thickness(0, 1, 0, 0),
             Padding = new Thickness(12),
@@ -167,7 +167,7 @@ public class ConversacionChat : UserControl
         desplazador.Content = contenedor;
         desplazador.SizeChanged += (_, e) => contenedor.MinHeight = e.NewSize.Height;
 
-        var dock = new DockPanel { Background = Brushes.White };
+        var dock = new DockPanel { Background = UiDron.C("#FFFFFF") };
         DockPanel.SetDock(pie, Dock.Bottom);
         dock.Children.Add(pie);
         dock.Children.Add(desplazador);
@@ -505,7 +505,7 @@ public class ConversacionChat : UserControl
                 FontSize = 14,
                 LineHeight = 22,
                 TextWrapping = TextWrapping.Wrap,
-                Foreground = UiDron.C(color),
+                Foreground = UiDron.Tc(color),
                 Inlines = ConFormato(m.Contenido),
             };
             columna.Children.Add(new Border
@@ -652,13 +652,13 @@ public class ConversacionChat : UserControl
         var partes = new InlineCollection
         {
             new Run("Soy "),
-            new Run("AgroBot") { FontWeight = FontWeight.SemiBold, Foreground = UiDron.C(UiDron.Texto) },
+            new Run("AgroBot") { FontWeight = FontWeight.SemiBold, Foreground = UiDron.Tc(UiDron.Texto) },
             new Run(". Pregúntame sobre cultivos, plagas o envíame fotos para analizarlas."),
         };
         panel.Children.Add(new TextBlock
         {
             FontSize = 14,
-            Foreground = UiDron.C(UiDron.Muted),
+            Foreground = UiDron.Tc(UiDron.Muted),
             TextWrapping = TextWrapping.Wrap,
             TextAlignment = TextAlignment.Center,
             MaxWidth = 320,
@@ -682,7 +682,7 @@ public class ConversacionChat : UserControl
 
             var pastilla = new Border
             {
-                Background = Brushes.White,
+                Background = UiDron.C("#FFFFFF"),
                 BorderBrush = UiDron.C(UiDron.Borde),
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(999),
@@ -698,7 +698,7 @@ public class ConversacionChat : UserControl
             };
             pastilla.PointerExited += (_, _) =>
             {
-                pastilla.Background = Brushes.White;
+                pastilla.Background = UiDron.C("#FFFFFF");
                 pastilla.BorderBrush = UiDron.C(UiDron.Borde);
             };
             var sugerencia = s;
