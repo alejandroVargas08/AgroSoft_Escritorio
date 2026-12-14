@@ -227,7 +227,7 @@ const esFondo = clase => /background|fondo/i.test(clase);
 const VOZ_MIN_VENTANAS = 2;
 const VOZ_MAYORIA = 0.6;
 const VOZ_SEGURA = 0.95;
-const VOZ_SEGUIDAS = 3;
+const VOZ_SEGUIDAS = 2;
 
 function cargarScript(src) {
   return new Promise((ok, mal) => {
@@ -352,7 +352,7 @@ async function iniciarTmVoz(url) {
     await reconocedor.listen(r => {
       let mejor = 0;
       r.scores.forEach((p, i) => { if (p > r.scores[mejor]) mejor = i; });
-      ventanas.push({ clase: etiquetas[mejor], p: r.scores[mejor] });
+      ventanas.push({ clase: etiquetas[mejor], p: r.scores[mejor], scores: Array.from(r.scores) });
       // Si la misma clase gana dos ventanas seguidas con seguridad alta, la
       // frase ya se dijo: se termina sin esperar a que se acaben los segundos
       const ultimas = ventanas.slice(-VOZ_SEGUIDAS);
@@ -380,19 +380,19 @@ async function iniciarTmVoz(url) {
         terminar({ tipo: "error", mensaje: "No se escuchó bien la frase. Dila completa y más cerca del micrófono." });
         return;
       }
-      const votos = {};
-      alrededor.forEach(w => {
-        const v = votos[w.clase] || (votos[w.clase] = { veces: 0, suma: 0 });
-        v.veces++;
-        v.suma += w.p;
-      });
-      const [clase, v] = Object.entries(votos).sort((x, y) => y[1].veces - x[1].veces || y[1].suma - x[1].suma)[0];
-      // Debe ganar la mayoría de las ventanas de la frase; si no, el modelo dudó
-      if (v.veces / alrededor.length < VOZ_MAYORIA) {
-        terminar({ tipo: "reconocido", clase: "Nadie", confianza: 1 - v.veces / alrededor.length });
+      // Se promedian las probabilidades de TODAS las clases en las ventanas de la frase
+      // (el pico y la ventana de cada lado). Es más estable que contar quién ganó cada
+      // ventana: una ventana que solo toca el borde de la palabra ya no tumba el resultado.
+      const cerca = ventanas.slice(Math.max(0, pico - 1), pico + 2).filter(esVoz);
+      const promedio = etiquetas.map((_, k) => cerca.reduce((t, w) => t + w.scores[k], 0) / cerca.length);
+      let gana = 0;
+      promedio.forEach((p, k) => { if (p > promedio[gana]) gana = k; });
+      const clase = etiquetas[gana];
+      if (esFondo(clase)) {
+        terminar({ tipo: "error", mensaje: "No se escuchó bien la frase. Dila completa y más cerca del micrófono." });
         return;
       }
-      terminar({ tipo: "reconocido", clase, confianza: v.suma / v.veces });
+      terminar({ tipo: "reconocido", clase, confianza: promedio[gana] });
     };
     avanzar();
   };
