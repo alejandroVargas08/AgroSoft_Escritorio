@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -221,16 +222,38 @@ public partial class LoginWindow : Window
         ["postura"] = "TM_MODELO_POSTURA",
     };
 
+    // Modelos exportados de Teachable Machine como archivos (model.json, metadata.json, weights.bin):
+    //   1) wwwroot/biometria/modelos/<metodo>/todos/    → modelo del grupo, con los 4 integrantes
+    //   2) wwwroot/biometria/modelos/<metodo>/<correo>/ → modelo propio de un integrante
+    // Si no hay ninguno, se usa el enlace del .env.
+    private static string? ModeloLocal(string metodo, string correo)
+    {
+        static bool Existe(string metodo, string nombre)
+        {
+            var carpeta = Path.Combine(AppContext.BaseDirectory, "wwwroot", "biometria", "modelos", metodo, nombre);
+            return File.Exists(Path.Combine(carpeta, "model.json")) && File.Exists(Path.Combine(carpeta, "metadata.json"));
+        }
+
+        if (Existe(metodo, "todos")) return $"/modelos/{metodo}/todos/";
+        var nombre = correo.ToLowerInvariant();
+        return nombre.Length > 0 && Existe(metodo, nombre) ? $"/modelos/{metodo}/{Uri.EscapeDataString(nombre)}/" : null;
+    }
+
+    // Clases que significan "no es ningún integrante"
+    private static bool EsNadie(string clase) =>
+        clase.Equals("Nadie", StringComparison.OrdinalIgnoreCase) || clase.Equals("Desconocido", StringComparison.OrdinalIgnoreCase)
+        || clase.Equals("otra_voz", StringComparison.OrdinalIgnoreCase) || clase.Equals("otra_postura", StringComparison.OrdinalIgnoreCase);
+
     private async Task CapturarAsync()
     {
-        var modelo = Preferencias.Valor(VariableModelo[metodo]);
+        var correo = TxtCorreo.Text?.Trim() ?? string.Empty;
+        var modelo = ModeloLocal(metodo, correo) ?? Preferencias.Valor(VariableModelo[metodo]);
         if (string.IsNullOrWhiteSpace(modelo))
         {
             Fallo($"Falta el modelo de Teachable Machine para este método. Ponlo en {VariableModelo[metodo]} del archivo .env.");
             return;
         }
 
-        var correo = TxtCorreo.Text?.Trim() ?? string.Empty;
         captura = new CancellationTokenSource();
         Tarjeta(false);
         Icono(metodo switch { "postura" => LucideIconKind.PersonStanding, "voz" => LucideIconKind.Mic, _ => LucideIconKind.ScanFace }, Primario, "#EBF3ED");
@@ -275,7 +298,7 @@ public partial class LoginWindow : Window
         if (!string.Equals(resultado.Clase.Trim(), correo, StringComparison.OrdinalIgnoreCase))
         {
             // No se dice a quién reconoció: solo si fue "Nadie" o alguien distinto al correo escrito
-            Fallo(resultado.Clase.Trim().Equals("Nadie", StringComparison.OrdinalIgnoreCase)
+            Fallo(EsNadie(resultado.Clase.Trim())
                 ? $"El modelo no reconoció a ningún integrante (Nadie, {porcentaje} %). {ConsejoMetodo()}"
                 : $"Lo que vio la cámara no coincide con este correo ({porcentaje} %). Intenta de nuevo o usa tu contraseña.");
             return;

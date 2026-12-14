@@ -241,6 +241,8 @@ function urlModelo() {
   let url = (parametros.get("modelo") || "").trim();
   if (!url) throw new Error("sin-modelo");
   if (!url.endsWith("/")) url += "/";
+  // Modelo local de un integrante (/modelos/...): TensorFlow.js necesita la dirección completa
+  if (url.startsWith("/")) url = location.origin + url;
   return url;
 }
 
