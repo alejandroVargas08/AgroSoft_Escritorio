@@ -289,26 +289,77 @@ public class GraficaSensores : Control
     }
 }
 
+/// <summary>
+/// Dona de estado de sensores. Tramos (índices): 0 conectados sin alerta, 1 con alerta, 2 desconectados.
+/// Al pasar el mouse resalta el tramo y muestra un tooltip; al hacer clic avisa con <see cref="TramoClic"/>.
+/// </summary>
 public class DonaSensores : Control
 {
     private readonly (double Valor, string Color)[] partes;
     private readonly int total;
+    private int? sobre;
+    private int? resaltado;
+    private int? seleccionado;
 
-    public DonaSensores(int conectados, int desconectados, int alerta, double tamano = 180)
+    public const string ColorNormal = "#2E9E4F";
+    public const string ColorDesconectado = "#9CA3AF";
+    public const string ColorAlerta = "#C8102E";
+
+    public const int Normales = 0;
+    public const int ConAlerta = 1;
+    public const int Desconectados = 2;
+
+    /// <summary>Nombre de cada grupo, en el orden de los tramos.</summary>
+    public static readonly string[] NombresGrupo = { "Conectados sin alerta", "Conectados con alerta", "Desconectados" };
+    public static readonly string[] ColoresGrupo = { ColorNormal, ColorAlerta, ColorDesconectado };
+
+    /// <summary>Clic en un tramo (índice del grupo).</summary>
+    public event Action<int>? TramoClic;
+
+    /// <param name="normales">Conectados sin alerta.</param>
+    /// <param name="desconectados">Sensores fuera de línea.</param>
+    /// <param name="alerta">Conectados con alerta.</param>
+    public DonaSensores(int normales, int desconectados, int alerta, double tamano = 180)
     {
-        partes = new (double, string)[] { (conectados, "#2E9E4F"), (desconectados, "#9CA3AF"), (alerta, "#C8102E") };
-        total = conectados + desconectados + alerta;
+        partes = new (double, string)[] { (normales, ColorNormal), (alerta, ColorAlerta), (desconectados, ColorDesconectado) };
+        total = normales + desconectados + alerta;
         Width = tamano;
         Height = tamano;
+        ToolTip.SetShowDelay(this, 0);
     }
 
-    private static IBrush Pincel(string hex) => new SolidColorBrush(Color.Parse(hex));
+    /// <summary>Tramo resaltado desde fuera (p. ej. al pasar el mouse por la leyenda).</summary>
+    public int? Resaltado
+    {
+        get => resaltado;
+        set { resaltado = value; InvalidateVisual(); }
+    }
+
+    /// <summary>Grupo cuyo panel de detalle está abierto: queda resaltado.</summary>
+    public int? Seleccionado
+    {
+        get => seleccionado;
+        set { seleccionado = value; InvalidateVisual(); }
+    }
+
+    public int Cantidad(int grupo) => (int)partes[grupo].Valor;
+
+    private static IBrush Pincel(string hex, double opacidad = 1)
+    {
+        var c = Color.Parse(hex);
+        return new SolidColorBrush(opacidad >= 1 ? c : Color.FromArgb((byte)(255 * opacidad), c.R, c.G, c.B));
+    }
+
+    private double Grosor => Bounds.Width * 0.16;
+    private double Radio => Math.Min(Bounds.Width, Bounds.Height) / 2 - Grosor / 2;
+    private Point Centro => new(Bounds.Width / 2, Bounds.Height / 2);
 
     public override void Render(DrawingContext context)
     {
-        var grosor = Bounds.Width * 0.16;
-        var radio = Math.Min(Bounds.Width, Bounds.Height) / 2 - grosor / 2;
-        var centro = new Point(Bounds.Width / 2, Bounds.Height / 2);
+        var grosor = Grosor;
+        var radio = Radio;
+        var centro = Centro;
+        var activo = sobre ?? resaltado ?? seleccionado;
 
         if (total == 0)
         {
@@ -319,13 +370,18 @@ public class DonaSensores : Control
             var visibles = partes.Count(p => p.Valor > 0);
             var hueco = visibles > 1 ? 2.0 : 0;
             var inicio = -90.0;
-            foreach (var (valor, color) in partes)
+            for (var i = 0; i < partes.Length; i++)
             {
+                var (valor, color) = partes[i];
                 if (valor <= 0) continue;
+                // El tramo activo se dibuja más grueso; los demás se atenúan.
+                var pen = activo == null || activo == i
+                    ? new Pen(Pincel(color), activo == i ? grosor + 8 : grosor)
+                    : new Pen(Pincel(color, 0.35), grosor);
                 var barrido = valor / total * 360;
                 if (barrido >= 359.9)
                 {
-                    context.DrawEllipse(null, new Pen(Pincel(color), grosor), centro, radio, radio);
+                    context.DrawEllipse(null, pen, centro, radio, radio);
                     break;
                 }
                 var desde = inicio + hueco / 2;
@@ -339,18 +395,90 @@ public class DonaSensores : Control
                         ctx.ArcTo(Punto(centro, radio, hasta), new Size(radio, radio), 0, hasta - desde > 180, SweepDirection.Clockwise);
                         ctx.EndFigure(false);
                     }
-                    context.DrawGeometry(null, new Pen(Pincel(color), grosor), g);
+                    context.DrawGeometry(null, pen, g);
                 }
                 inicio += barrido;
             }
         }
 
-        var numero = new FormattedText(total.ToString(CultureInfo.InvariantCulture), CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
-            new Typeface(FontFamily.Default, FontStyle.Normal, FontWeight.Bold), 26, Pincel("#1A2E1A"));
-        var texto = new FormattedText(total == 1 ? "sensor" : "sensores", CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
+        // Al pasar el mouse, el centro muestra la cantidad del grupo; si no, el total.
+        var (cifra, etiqueta, colorCifra) = sobre is int s
+            ? (Cantidad(s), s switch { Normales => "sin alerta", ConAlerta => "con alerta", _ => "desconectados" }, partes[s].Color)
+            : (total, total == 1 ? "sensor" : "sensores", "#1A2E1A");
+        var numero = new FormattedText(cifra.ToString(CultureInfo.InvariantCulture), CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
+            new Typeface(FontFamily.Default, FontStyle.Normal, FontWeight.Bold), 26, Pincel(colorCifra));
+        var texto = new FormattedText(etiqueta, CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
             new Typeface(FontFamily.Default), 12, Pincel("#5A6C5A"));
         context.DrawText(numero, new Point(centro.X - numero.Width / 2, centro.Y - numero.Height + 4));
         context.DrawText(texto, new Point(centro.X - texto.Width / 2, centro.Y + 4));
+    }
+
+    /// <summary>Tramo bajo el punto, o null si está fuera del anillo.</summary>
+    private int? TramoEn(Point p)
+    {
+        if (total == 0) return null;
+        var dx = p.X - Centro.X;
+        var dy = p.Y - Centro.Y;
+        var distancia = Math.Sqrt(dx * dx + dy * dy);
+        if (Math.Abs(distancia - Radio) > Grosor / 2 + 6) return null;
+        // Ángulo medido en sentido horario desde las 12 en punto (donde empieza el primer tramo).
+        var angulo = (Math.Atan2(dy, dx) * 180 / Math.PI + 90 + 360) % 360;
+        var acumulado = 0.0;
+        int? ultimo = null;
+        for (var i = 0; i < partes.Length; i++)
+        {
+            if (partes[i].Valor <= 0) continue;
+            acumulado += partes[i].Valor / total * 360;
+            ultimo = i;
+            if (angulo < acumulado) return i;
+        }
+        return ultimo;
+    }
+
+    private void ActualizarSobre(Point p)
+    {
+        var tramo = TramoEn(p);
+        if (tramo == sobre) return;
+        sobre = tramo;
+        Cursor = tramo == null ? null : new Cursor(StandardCursorType.Hand);
+        ToolTip.SetIsOpen(this, false);
+        if (tramo is int t)
+        {
+            var n = Cantidad(t);
+            ToolTip.SetTip(this, $"{NombresGrupo[t]}: {n} sensor{(n == 1 ? string.Empty : "es")} · clic para ver el detalle");
+            ToolTip.SetIsOpen(this, true);
+        }
+        else ToolTip.SetTip(this, null);
+        InvalidateVisual();
+    }
+
+    protected override void OnPointerEntered(PointerEventArgs e)
+    {
+        base.OnPointerEntered(e);
+        ActualizarSobre(e.GetPosition(this));
+    }
+
+    protected override void OnPointerMoved(PointerEventArgs e)
+    {
+        base.OnPointerMoved(e);
+        ActualizarSobre(e.GetPosition(this));
+    }
+
+    protected override void OnPointerExited(PointerEventArgs e)
+    {
+        base.OnPointerExited(e);
+        sobre = null;
+        Cursor = null;
+        ToolTip.SetIsOpen(this, false);
+        ToolTip.SetTip(this, null);
+        InvalidateVisual();
+    }
+
+    protected override void OnPointerReleased(PointerReleasedEventArgs e)
+    {
+        base.OnPointerReleased(e);
+        if (e.InitialPressMouseButton != MouseButton.Left) return;
+        if (TramoEn(e.GetPosition(this)) is int t) TramoClic?.Invoke(t);
     }
 
     private static Point Punto(Point centro, double radio, double grados)

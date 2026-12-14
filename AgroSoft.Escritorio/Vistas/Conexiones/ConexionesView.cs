@@ -12,6 +12,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 
 namespace AgroSoft.Escritorio.Vistas.Conexiones;
 
@@ -57,7 +58,10 @@ public class ConexionesView : UserControl
     private string pestana = "Panel";
     /// <summary>Medida elegida en la gráfica ("temperatura", "humedad"...). Null: todos los sensores.</summary>
     private string? medidaGrafica;
-    private string rango = "Día";
+    /// <summary>Modo de la gráfica: "vivo" (por defecto), "minuto" o "24h".</summary>
+    private string modoGrafica = "vivo";
+    /// <summary>Series ocultadas desde la leyenda.</summary>
+    private readonly HashSet<string> seriesOcultas = new();
     private bool cargando = true;
     private bool visible = true;
     private (string Texto, bool Ok)? avisoProtocolos;
@@ -68,7 +72,24 @@ public class ConexionesView : UserControl
     private readonly Dictionary<int, (double Valor, DateTime Fecha)> ultimoVivo = new();
     private readonly Dictionary<int, List<LecturaSensor>> lecturasVivo = new();
     private bool repintarPendiente;
-    private ComboBox? comboGrafica;
+    private readonly ComboBox comboGrafica;
+    private readonly GraficaTiempo grafica = new(300);
+    private readonly Border contenedorSubtitulo = new();
+    /// <summary>Refresca solo la gráfica (no todo el panel): cada 1 s en vivo, más espaciado en los otros modos.</summary>
+    private readonly DispatcherTimer refrescoGrafica = new() { Interval = TimeSpan.FromSeconds(1) };
+    private int ticksGrafica;
+    private string firmaLeyenda = string.Empty;
+    /// <summary>Texto de cada elemento de la leyenda, para actualizar su valor actual sin reconstruirla.</summary>
+    private readonly Dictionary<string, TextBlock> textosLeyenda = new();
+
+    /// <summary>Grupo de la dona cuyo detalle está abierto (ver <see cref="DonaSensores"/>), o null.</summary>
+    private int? grupoDona;
+    /// <summary>Tarjeta de la dona pintada (contenido intercambiable) y sus piezas, para abrir o cerrar el detalle sin repintar todo.</summary>
+    private Border? hostDona;
+    private DonaSensores? donaActual;
+    private Control? panelGrupoDona;
+    private ScrollViewer? scrollGrupoDona;
+    private Vector desplazamientoGrupoDona;
 
     public ConexionesView()
     {
@@ -101,6 +122,29 @@ public class ConexionesView : UserControl
         txtBuscar.TextChanged += (_, _) => PintarTablaAnomalias();
         barraFiltros = CrearBarraFiltros();
 
+        contenedorGrafica.Child = grafica;
+        comboGrafica = VentanaModal.Opciones(new (string, object?)[] { ("Todos los sensores", null) }
+            .Concat(SeriesGrafica.Select(s => (s.Nombre, (object?)s.Medida))));
+        comboGrafica.MinWidth = 180;
+        comboGrafica.HorizontalAlignment = HorizontalAlignment.Left;
+        comboGrafica.SelectionChanged += (_, _) =>
+        {
+            if (comboGrafica.SelectedIndex < 0) return;
+            medidaGrafica = VentanaModal.Valor(comboGrafica) as string;
+            // Elegir un sensor en el selector siempre lo muestra, aunque se hubiera ocultado en la leyenda.
+            if (medidaGrafica != null) seriesOcultas.Remove(medidaGrafica);
+            ActualizarGrafica();
+        };
+        refrescoGrafica.Tick += (_, _) => TickGrafica();
+        // Clic fuera del detalle de la dona (y fuera de la dona y su leyenda): se cierra. Solo se oculta, sin repintar,
+        // para no quitar del árbol el control que recibe el clic.
+        AddHandler(PointerPressedEvent, (_, e) =>
+        {
+            if (grupoDona == null || e.Source is not Visual origen) return;
+            if (hostDona != null && hostDona.IsVisualAncestorOf(origen)) return;
+            CerrarGrupoDona();
+        }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+
         reloj.Tick += (_, _) => _ = RefrescarAsync();
         reloj.Start();
 
@@ -109,6 +153,7 @@ public class ConexionesView : UserControl
         mqtt.EstadoCambiado += AlCambiarEstadoMqtt;
         repintadoVivo.Tick += (_, _) => RepintarVivo();
         repintadoVivo.Start();
+        refrescoGrafica.Start();
         HistorialLecturas.Cambiado += AlCambiarHistorial;
 
         DetachedFromVisualTree += (_, _) =>
@@ -116,6 +161,7 @@ public class ConexionesView : UserControl
             visible = false;
             reloj.Stop();
             repintadoVivo.Stop();
+            refrescoGrafica.Stop();
             mqtt.MensajeRecibido -= AlRecibirMqtt;
             mqtt.EstadoCambiado -= AlCambiarEstadoMqtt;
             HistorialLecturas.Cambiado -= AlCambiarHistorial;
@@ -179,16 +225,11 @@ public class ConexionesView : UserControl
         if (lectura != null) Dispatcher.UIThread.Post(() => AplicarLectura(lectura));
     }
 
-    /// <summary>Se guardó un registro de 5 min (o cambiaron los datos de prueba): la gráfica se repinta sola.</summary>
+    /// <summary>Se guardó un registro de 5 min (o cambiaron los datos de prueba): solo se actualiza la gráfica.</summary>
     private void AlCambiarHistorial() => Dispatcher.UIThread.Post(() =>
     {
         if (!visible || cargando || pestana != "Panel") return;
-        if (comboGrafica?.IsDropDownOpen == true)
-        {
-            repintarPendiente = true;
-            return;
-        }
-        PintarGrafica();
+        ActualizarGrafica();
     });
 
     private void AlCambiarEstadoMqtt(string estado) => Dispatcher.UIThread.Post(() =>
@@ -201,6 +242,7 @@ public class ConexionesView : UserControl
         if (!visible) return;
         var conexionEnVivo = ConexionEnVivo.Actual;
         var vinculados = ConexionEnVivo.SensoresVinculados;
+        // La gráfica no depende de esto: se refresca sola con su propio temporizador (LecturasVivo).
         if (TelemetriaArduino.CoincideTopico(conexionEnVivo.TopicoSuscripcion, lectura.Topico)) enVivo.Aplicar(lectura);
 
         var fechaUtc = lectura.Fecha.ToUniversalTime().ToString("o", System.Globalization.CultureInfo.InvariantCulture);
@@ -252,7 +294,9 @@ public class ConexionesView : UserControl
     private void RepintarVivo()
     {
         if (!repintarPendiente || !visible || cargando || pestana != "Panel") return;
-        if (comboGrafica?.IsDropDownOpen == true) return;
+        if (comboGrafica.IsDropDownOpen) return;
+        // Con el mouse sobre la dona o su detalle no se repinta (se perdería el resaltado y el tooltip); se hace al salir.
+        if (hostDona?.IsPointerOver == true) return;
         repintarPendiente = false;
         Pintar();
     }
@@ -471,16 +515,29 @@ public class ConexionesView : UserControl
         return UiConexion.ConUnidad(valor.Value, medida == "luminosidad" ? 0 : referencia.Decimales ?? 1, referencia.Unidad);
     }
 
+    /// <summary>
+    /// Única fuente de conteo para la tarjeta «Sensores conectados» y la dona «Estado de sensores».
+    /// Las alertas solo existen en sensores conectados (<see cref="SensorIot.Alerta"/> exige EnLinea),
+    /// así que Total = Conectados + Desconectados y Conectados = Normales + ConAlerta.
+    /// </summary>
+    private (int Total, int Conectados, int Desconectados, int Normales, int ConAlerta) ConteoSensores()
+    {
+        var conectados = sensores.Count(s => s.EnLinea);
+        var conAlerta = sensores.Count(s => s.EnLinea && s.Alerta);
+        return (sensores.Count, conectados, sensores.Count - conectados, conectados - conAlerta, conAlerta);
+    }
+
     private void PintarPanel()
     {
-        var enLinea = sensores.Count(s => s.EnLinea);
-        var desconectados = sensores.Count - enLinea;
+        var conteo = ConteoSensores();
+        var enLinea = conteo.Conectados;
+        var desconectados = conteo.Desconectados;
         var punto = new Border { Width = 7, Height = 7, CornerRadius = new CornerRadius(4), Background = UiDron.C(desconectados > 0 ? "#9CA3AF" : "#10B981"), VerticalAlignment = VerticalAlignment.Center };
         var extra = UiDron.Fila(5, punto, UiDron.T($"{desconectados} desconectado{(desconectados == 1 ? string.Empty : "s")}", 12, UiDron.Muted, envolver: false));
 
         contenido.Children.Add(UiDron.Rejilla(4, 16, new[]
         {
-            UiConexion.Indicador(IcoConexion.Wifi, "#E8F5EA", UiDron.Primario, "Sensores conectados", $"{enLinea} / {sensores.Count}", extra),
+            UiConexion.Indicador(IcoConexion.Wifi, "#E8F5EA", UiDron.Primario, "Sensores conectados", $"{enLinea} / {conteo.Total}", extra),
             UiConexion.Indicador(IcoConexion.Termometro, "#FFF1E6", "#EA580C", "Temperatura actual", Actual("temperatura")),
             UiConexion.Indicador(Ico.Gotas, "#EFF6FF", "#2563EB", "Humedad actual", Actual("humedad")),
             sensores.Any(s => s.Medida == "luminosidad") || !sensores.Any(s => s.Medida == "uv")
@@ -498,8 +555,6 @@ public class ConexionesView : UserControl
         contenido.Children.Add(TarjetaSensores());
     }
 
-    private static readonly string[] MedidasGrafica = { "temperatura", "humedad", "humedad_suelo", "uv" };
-
     private static string UnidadMedida(string medida) => medida switch
     {
         "temperatura" => "°C",
@@ -509,41 +564,40 @@ public class ConexionesView : UserControl
         _ => string.Empty,
     };
 
+    private static readonly (string Clave, string Texto)[] ModosGrafica = { ("vivo", "En vivo"), ("minuto", "Por minuto"), ("24h", "Últimas 24 h") };
+
+    /// <summary>Series de la gráfica, en el orden del selector y de la leyenda.</summary>
+    private static readonly (string Medida, string Nombre)[] SeriesGrafica =
+    {
+        ("temperatura", "Temperatura"), ("humedad", "Humedad del aire"), ("humedad_suelo", "Humedad del suelo"), ("uv", "Radiación UV"),
+    };
+
+    private static string NombreSerie(string medida) => SeriesGrafica.FirstOrDefault(s => s.Medida == medida).Nombre ?? UiConexion.NombreMedida(medida);
+
     private Control TarjetaGrafica()
     {
-        var titulo = new StackPanel { Spacing = 2 };
-        titulo.Children.Add(UiDron.T("Lecturas de sensores", 17, UiDron.Texto, FontWeight.Bold));
-        var vivo = new Border { Width = 8, Height = 8, CornerRadius = new CornerRadius(4), Background = UiDron.C("#10B981"), VerticalAlignment = VerticalAlignment.Center };
-        titulo.Children.Add(UiDron.Fila(6, vivo, UiDron.T($"Promedio cada {HistorialLecturas.MinutosIntervalo} min · hora de Colombia", 12, UiDron.Muted, envolver: false)));
-
-        // Una opción por medida: con el nombre del sensor registrado si existe, o el de la medida si solo hay historial local.
-        var opciones = new List<(string, object?)> { ("Todos los sensores", null) };
-        foreach (var medida in MedidasGrafica)
-        {
-            var primero = sensores.Where(s => s.Medida == medida).OrderBy(s => s.Nombre, StringComparer.OrdinalIgnoreCase).FirstOrDefault();
-            opciones.Add((primero?.Nombre ?? UiConexion.NombreMedida(medida), medida));
-        }
-        if (medidaGrafica != null && opciones.All(o => !Equals(o.Item2, medidaGrafica))) medidaGrafica = null;
-        var combo = VentanaModal.Opciones(opciones, medidaGrafica);
-        comboGrafica = combo;
-        combo.MinWidth = 170;
-        combo.SelectionChanged += (_, _) =>
-        {
-            medidaGrafica = VentanaModal.Valor(combo) as string;
-            PintarGrafica();
-        };
-
-        var controles = UiDron.Fila(8, combo, contenedorRango);
-        controles.VerticalAlignment = VerticalAlignment.Top;
-        var cabecera = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(0, 0, 0, 12) };
-        cabecera.Children.Add(titulo);
-        Grid.SetColumn(controles, 1);
-        cabecera.Children.Add(controles);
-
+        // Los controles de la tarjeta son fijos (se crean una vez): el repintado del panel solo los vuelve a colocar,
+        // así el selector conserva su valor y la gráfica no pierde el tooltip.
+        UiConexion.Quitar(contenedorSubtitulo);
+        UiConexion.Quitar(comboGrafica);
         UiConexion.Quitar(contenedorRango);
         UiConexion.Quitar(contenedorGrafica);
         UiConexion.Quitar(contenedorLeyenda);
         UiConexion.Quitar(contenedorAvisoPrueba);
+
+        var titulo = new StackPanel { Spacing = 2 };
+        titulo.Children.Add(UiDron.T("Lecturas de sensores", 17, UiDron.Texto, FontWeight.Bold));
+        titulo.Children.Add(contenedorSubtitulo);
+
+        // Título y subtítulo en su propia fila (ancho completo, sin cortes de palabra); debajo, el selector y los modos,
+        // que pasan a otra línea si la tarjeta es angosta.
+        var controles = new WrapPanel { ItemSpacing = 8, LineSpacing = 8, Margin = new Thickness(0, 12, 0, 0) };
+        controles.Children.Add(comboGrafica);
+        controles.Children.Add(contenedorRango);
+        var cabecera = new StackPanel { Margin = new Thickness(0, 0, 0, 12) };
+        cabecera.Children.Add(titulo);
+        cabecera.Children.Add(controles);
+
         var panel = new StackPanel();
         panel.Children.Add(cabecera);
         panel.Children.Add(contenedorAvisoPrueba);
@@ -552,11 +606,12 @@ public class ConexionesView : UserControl
 #if DEBUG
         panel.Children.Add(BotonesPrueba());
 #endif
-        PintarGrafica();
+        PintarModo();
+        ActualizarGrafica();
         return UiDron.Card(panel, new Thickness(20));
     }
 
-    private readonly Border contenedorAvisoPrueba = new() { Margin = new Thickness(0, 0, 0, 8) };
+    private readonly Border contenedorAvisoPrueba = new() { Margin = new Thickness(0, 0, 0, 8), IsVisible = false };
 
 #if DEBUG
     /// <summary>SOLO DEBUG: genera o borra datos inventados (archivo aparte, marcado como PRUEBA).</summary>
@@ -566,7 +621,9 @@ public class ConexionesView : UserControl
         var generar = UiDron.Btn("Generar datos de prueba (30 días)", "outline", null, true, () =>
         {
             var n = HistorialLecturas.GenerarPrueba();
-            estado.Text = $"{n} registros de prueba creados.";
+            estado.Text = modoGrafica == "vivo"
+                ? $"{n} registros de prueba creados. Se ven en «Por minuto» y «Últimas 24 h» (En vivo solo muestra lecturas MQTT)."
+                : $"{n} registros de prueba creados.";
         });
         var borrar = UiDron.Btn("Borrar datos de prueba", "outline", null, true, () =>
         {
@@ -579,24 +636,28 @@ public class ConexionesView : UserControl
     }
 #endif
 
-    private void PintarRango()
+    /// <summary>Selector de modo (En vivo | Por minuto | Últimas 24 h) y subtítulo que lo describe.</summary>
+    private void PintarModo()
     {
         var fila = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2 };
-        foreach (var r in new[] { "Día", "Semana", "Mes" })
+        foreach (var (clave, texto) in ModosGrafica)
         {
-            var activo = r == rango;
+            var activo = clave == modoGrafica;
             var opcion = new Border
             {
                 Padding = new Thickness(10, 5),
                 CornerRadius = new CornerRadius(6),
                 Background = activo ? Brushes.White : Brushes.Transparent,
                 BoxShadow = activo ? BoxShadows.Parse("0 1 2 0 #14000000") : default,
-                Child = UiDron.T(r, 12, activo ? UiDron.Primario : UiDron.Muted, FontWeight.SemiBold, false),
+                Child = UiDron.T(texto, 12, activo ? UiDron.Primario : UiDron.Muted, FontWeight.SemiBold, false),
             };
             fila.Children.Add(UiCultivo.Clic(opcion, () =>
             {
-                rango = r;
-                PintarGrafica();
+                if (modoGrafica == clave) return;
+                modoGrafica = clave;
+                ticksGrafica = 0;
+                PintarModo();
+                ActualizarGrafica();
             }));
         }
         contenedorRango.Background = UiDron.C(UiDron.MutedFondo);
@@ -604,145 +665,451 @@ public class ConexionesView : UserControl
         contenedorRango.Padding = new Thickness(3);
         contenedorRango.VerticalAlignment = VerticalAlignment.Center;
         contenedorRango.Child = fila;
+
+        var (subtitulo, enVivoActivo) = modoGrafica switch
+        {
+            "vivo" => ($"En vivo · últimos {LecturasVivo.VentanaVivo.TotalMinutes:0} min · una lectura cada ~2 s · hora de Colombia", true),
+            "minuto" => ($"Promedio por minuto · últimas {LecturasVivo.VentanaPorMinuto.TotalHours:0} h · hora de Colombia", false),
+            _ => ($"Promedio cada {HistorialLecturas.MinutosIntervalo} min · últimas 24 h · hora de Colombia", false),
+        };
+        var punto = new Border
+        {
+            Width = 8, Height = 8, CornerRadius = new CornerRadius(4), VerticalAlignment = VerticalAlignment.Center,
+            Background = UiDron.C(enVivoActivo ? "#10B981" : "#9CA3AF"),
+        };
+        // El subtítulo envuelve por palabras (no se recorta) cuando la tarjeta es angosta.
+        punto.VerticalAlignment = VerticalAlignment.Top;
+        punto.Margin = new Thickness(0, 5, 6, 0);
+        var textoSubtitulo = UiDron.T(subtitulo, 12, UiDron.Muted);
+        var filaSubtitulo = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*") };
+        filaSubtitulo.Children.Add(punto);
+        Grid.SetColumn(textoSubtitulo, 1);
+        filaSubtitulo.Children.Add(textoSubtitulo);
+        contenedorSubtitulo.Child = filaSubtitulo;
     }
 
-    private void PintarGrafica()
+    /// <summary>Cada segundo: en vivo repinta siempre; por minuto cada 5 s; últimas 24 h cada 30 s (y al guardarse un registro).</summary>
+    private void TickGrafica()
     {
-        PintarRango();
-        var d = DatosGrafica();
-        contenedorAvisoPrueba.Child = d.HayPrueba
-            ? UiDron.Aviso("Esta gráfica incluye DATOS DE PRUEBA inventados (solo Debug). Bórralos con «Borrar datos de prueba».", "aviso")
-            : null;
-        contenedorAvisoPrueba.IsVisible = d.HayPrueba;
-        if (d.Series.Count == 0 || d.Series.All(s => s.Valores.All(v => v == null)))
-        {
-            var vacio = UiCultivo.Vacio(Ico.Barras, "Sin lecturas en este rango",
-                $"Mientras lleguen datos por MQTT se guarda un promedio cada {HistorialLecturas.MinutosIntervalo} min; el primero aparecerá aquí solo.");
-            contenedorGrafica.Child = new Border { Height = 300, Child = vacio };
-        }
-        else
-        {
-            contenedorGrafica.Child = new GraficaSensores(d.Etiquetas, d.Series, 300, d.Minimo, d.Maximo)
-            {
-                Barras = rango != "Día",
-                TituloIzquierdo = d.TituloIzq,
-                TituloDerecho = d.TituloDer,
-                EscalaPorcentaje = d.EscalaPorcentaje,
-                Marcas = d.Marcas,
-                TitulosTooltip = d.Titulos,
-            };
-        }
-        contenedorLeyenda.Child = UiConexion.Leyenda(d.Series.Select(s => (s.Unidad.Length > 0 ? $"{s.Nombre} ({s.Unidad})" : s.Nombre, s.Color)));
+        if (!visible || cargando || pestana != "Panel" || TopLevel.GetTopLevel(grafica) == null) return;
+        ticksGrafica++;
+        // El valor actual de la leyenda se refresca cada segundo en cualquier modo.
+        foreach (var (medida, texto) in textosLeyenda) texto.Text = TextoLeyenda(medida);
+        var cada = modoGrafica switch { "vivo" => 1, "minuto" => 5, _ => 30 };
+        if (ticksGrafica % cada == 0) ActualizarGrafica();
     }
 
-    private sealed record DatosGraficaSensores(
-        string[] Etiquetas, string[] Titulos, int[]? Marcas, List<SerieSensor> Series,
-        double? Minimo, double? Maximo, string? TituloIzq, string? TituloDer, bool EscalaPorcentaje, bool HayPrueba);
+    /// <summary>Recalcula los datos y los pasa a la gráfica existente (sin recrearla).</summary>
+    private void ActualizarGrafica()
+    {
+        grafica.Datos = DatosGrafica(out var medidasLeyenda, out var hayPrueba);
+        if (hayPrueba != contenedorAvisoPrueba.IsVisible)
+        {
+            contenedorAvisoPrueba.Child = hayPrueba
+                ? UiDron.Aviso("Esta gráfica incluye DATOS DE PRUEBA inventados (solo Debug). Bórralos con «Borrar datos de prueba».", "aviso")
+                : null;
+            contenedorAvisoPrueba.IsVisible = hayPrueba;
+        }
+        PintarLeyenda(medidasLeyenda);
+    }
+
+    /// <summary>Leyenda clicable: cada elemento muestra u oculta su serie. Solo se reconstruye si cambia algo.</summary>
+    private void PintarLeyenda(List<string> medidas)
+    {
+        var firma = string.Join(",", medidas.Select(m => m + (seriesOcultas.Contains(m) ? "-" : "+")));
+        if (firma == firmaLeyenda && contenedorLeyenda.Child != null)
+        {
+            // Misma estructura: solo se refresca el valor actual de cada serie.
+            foreach (var medida in medidas)
+                if (textosLeyenda.TryGetValue(medida, out var t)) t.Text = TextoLeyenda(medida);
+            return;
+        }
+        firmaLeyenda = firma;
+        textosLeyenda.Clear();
+
+        var panel = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Center, ItemSpacing = 8, LineSpacing = 4 };
+        foreach (var medida in medidas)
+        {
+            var oculta = seriesOcultas.Contains(medida);
+            var color = UiConexion.ColorSerie(medida);
+            var muestra = new Border
+            {
+                Width = 16, Height = 3, CornerRadius = new CornerRadius(1.5), VerticalAlignment = VerticalAlignment.Center,
+                Background = UiDron.C(oculta ? "#D1D5DB" : color),
+            };
+            var texto = UiDron.T(TextoLeyenda(medida), 13, oculta ? "#9CA3AF" : color, FontWeight.Medium, false);
+            textosLeyenda[medida] = texto;
+            if (oculta) texto.TextDecorations = TextDecorations.Strikethrough;
+            var item = new Border
+            {
+                Padding = new Thickness(8, 4),
+                CornerRadius = new CornerRadius(6),
+                Background = Brushes.Transparent,
+                Child = UiDron.Fila(6, muestra, texto),
+            };
+            ToolTip.SetTip(item, oculta ? "Clic para mostrar esta serie" : "Clic para ocultar esta serie");
+            panel.Children.Add(UiCultivo.Clic(item, () =>
+            {
+                if (!seriesOcultas.Remove(medida)) seriesOcultas.Add(medida);
+                ActualizarGrafica();
+            }));
+        }
+        contenedorLeyenda.Child = panel;
+    }
+
+    /// <summary>Nombre de la serie y su valor actual (el mismo de las tarjetas de arriba), p. ej. «Humedad del suelo 16 %».</summary>
+    private string TextoLeyenda(string medida)
+    {
+        var actual = Actual(medida);
+        return actual == "—" ? $"{NombreSerie(medida)} — {UnidadMedida(medida)}".TrimEnd() : $"{NombreSerie(medida)} {actual}";
+    }
 
     /// <summary>
-    /// Día: últimas 24 h, un punto por intervalo de muestreo (línea).
-    /// Semana / Mes: últimos 7 / 30 días, promedio por día (barras). Todo en hora de Colombia.
-    /// Los promedios se ponderan por el número de muestras de cada registro.
+    /// En vivo: lecturas crudas de los últimos 10 min (buffer en memoria).
+    /// Por minuto: promedios de 1 min de las últimas 2 h; lo que no esté en memoria (p. ej. antes de abrir la app) sale del historial de 5 min.
+    /// Últimas 24 h: historial de 5 min + el intervalo en curso. Todo en hora de Colombia.
     /// </summary>
-    private DatosGraficaSensores DatosGrafica()
+    private DatosGraficaTiempo DatosGrafica(out List<string> medidasLeyenda, out bool hayPrueba)
     {
-        var es = new System.Globalization.CultureInfo("es-CO");
         var ahoraUtc = DateTime.UtcNow;
-        var intervalo = HistorialLecturas.Intervalo;
-        int n;
-        DateTime desdeUtc;
-        Func<RegistroMuestreo, int> indice;
-        string[] etiquetas, titulos;
-        int[]? marcas = null;
-
-        if (rango == "Día")
+        TimeSpan ventana, marcas, hueco;
+        string formato, vacio;
+        switch (modoGrafica)
         {
-            n = (int)(TimeSpan.FromHours(24).Ticks / intervalo.Ticks);
-            var ultimo = new DateTime(ahoraUtc.Ticks / intervalo.Ticks * intervalo.Ticks, DateTimeKind.Utc);
-            desdeUtc = ultimo - intervalo * (n - 1);
-            var inicio = desdeUtc;
-            indice = r => (int)Math.Floor((r.Fecha - inicio) / intervalo);
-            var horas = Enumerable.Range(0, n).Select(i => HoraColombia.De(inicio + intervalo * i)).ToArray();
-            etiquetas = horas.Select(h => h.ToString("HH:mm", es)).ToArray();
-            titulos = horas.Select(h => $"{h.ToString("ddd d MMM · HH:mm", es)}–{h.Add(intervalo):HH:mm}").ToArray();
-            marcas = Enumerable.Range(0, n).Where(i => horas[i].Minute == 0 && horas[i].Hour % 3 == 0).ToArray();
+            case "vivo":
+                ventana = LecturasVivo.VentanaVivo;
+                marcas = TimeSpan.FromMinutes(1);
+                hueco = TimeSpan.FromSeconds(10);
+                formato = "HH:mm:ss";
+                vacio = "Esperando lecturas de la estación por MQTT…";
+                break;
+            case "minuto":
+                ventana = LecturasVivo.VentanaPorMinuto;
+                marcas = TimeSpan.FromMinutes(15);
+                hueco = TimeSpan.FromMinutes(3 * LecturasVivo.MinutosPorPunto);
+                formato = "HH:mm";
+                vacio = "Sin lecturas en las últimas horas";
+                break;
+            default:
+                ventana = TimeSpan.FromHours(24);
+                marcas = TimeSpan.FromHours(3);
+                hueco = HistorialLecturas.Intervalo * 3;
+                formato = "HH:mm";
+                vacio = "Sin lecturas en las últimas 24 h";
+                break;
+        }
+        var desdeUtc = ahoraUtc - ventana;
+
+        List<RegistroMuestreo>? historial = null;
+        if (modoGrafica != "vivo")
+        {
+            historial = HistorialLecturas.Desde(desdeUtc - HistorialLecturas.Intervalo);
+            historial.AddRange(MuestreoLecturas.Instancia.EnCurso());
+        }
+        var conPrueba = false;
+
+        List<PuntoLectura> Puntos(string medida)
+        {
+            if (historial == null) return LecturasVivo.Crudas(medida, desdeUtc - hueco);
+
+            // Un punto por intervalo: si hay varios registros del mismo (p. ej. tras reiniciar la app), se promedian por muestras.
+            var guardados = historial.Where(r => r.Sensor == medida)
+                .GroupBy(r => r.Fecha)
+                .Select(g =>
+                {
+                    conPrueba |= g.Any(r => r.Prueba);
+                    var peso = g.Sum(r => Math.Max(r.Muestras, 1));
+                    var minutosRegistro = g.First().Minutos > 0 ? g.First().Minutos : HistorialLecturas.MinutosIntervalo;
+                    return new PuntoLectura(g.Key, g.Sum(r => r.Promedio * Math.Max(r.Muestras, 1)) / peso, minutosRegistro);
+                });
+            if (modoGrafica != "minuto") return guardados.OrderBy(p => p.Utc).ToList();
+
+            var memoria = LecturasVivo.PorMinuto(medida, desdeUtc - TimeSpan.FromMinutes(LecturasVivo.MinutosPorPunto));
+            var corte = memoria.Count > 0 ? memoria[0].Utc : DateTime.MaxValue;
+            return guardados.Where(p => p.Utc + TimeSpan.FromMinutes(p.Minutos) <= corte).Concat(memoria).OrderBy(p => p.Utc).ToList();
+        }
+
+        medidasLeyenda = medidaGrafica is string elegida ? new List<string> { elegida } : SeriesGrafica.Select(s => s.Medida).ToList();
+        var visibles = medidasLeyenda.Where(m => !seriesOcultas.Contains(m)).ToList();
+        // El UV va en el eje derecho solo si comparte la gráfica con otras series.
+        var uvDerecha = visibles.Count > 1 && visibles.Contains("uv");
+        var desde = HoraColombia.De(desdeUtc);
+        var series = visibles.Select(m => new SerieTiempo(m, NombreSerie(m), UiConexion.ColorSerie(m), UnidadMedida(m), uvDerecha && m == "uv",
+            Puntos(m).Select(p => new PuntoSerie(HoraColombia.De(p.Utc), p.Valor, p.Minutos)).ToList())).ToList();
+        hayPrueba = conPrueba;
+
+        List<double> Valores(Func<SerieTiempo, bool> filtro) =>
+            series.Where(filtro).SelectMany(s => s.Puntos).Where(p => p.Hora >= desde).Select(p => p.Valor).ToList();
+
+        double? limiteMin = null, limiteMax = null;
+        EjeTiempoY izquierdo;
+        EjeTiempoY? derecho = null;
+        if (visibles.Count == 1)
+        {
+            var sola = visibles[0];
+            if (medidaGrafica != null)
+            {
+                var sensor = sensores.Where(s => s.Medida == sola).OrderBy(s => s.Nombre, StringComparer.OrdinalIgnoreCase).FirstOrDefault();
+                limiteMin = sensor?.ValorMinimoSensor;
+                limiteMax = sensor?.ValorMaximoSensor;
+            }
+            izquierdo = EjeSensor(sola, Valores(_ => true), limiteMin, limiteMax);
         }
         else
         {
-            n = rango == "Semana" ? 7 : 30;
-            var primerDia = HoraColombia.Ahora.Date.AddDays(-(n - 1));
-            desdeUtc = HoraColombia.AUtc(primerDia);
-            indice = r => (int)(HoraColombia.De(r.Fecha).Date - primerDia).TotalDays;
-            var dias = Enumerable.Range(0, n).Select(i => primerDia.AddDays(i)).ToArray();
-            etiquetas = dias.Select(d => rango == "Semana" ? d.ToString("ddd d", es) : d.ToString("dd/MM", es)).ToArray();
-            titulos = dias.Select(d => d.ToString("dddd d 'de' MMMM", es) + " · promedio del día").ToArray();
+            var unidades = series.Where(s => !s.EjeDerecho).Select(s => s.Unidad).Distinct().ToList();
+            izquierdo = EjeFijo(Valores(s => !s.EjeDerecho), 0, 100, 20, unidades.Count > 0 ? string.Join(" · ", unidades) : "°C · %");
+            if (uvDerecha) derecho = EjeFijo(Valores(s => s.EjeDerecho), 0, 12, 2, "Índice UV");
         }
 
-        var registros = HistorialLecturas.Desde(desdeUtc);
-        var hayPrueba = false;
+        return new DatosGraficaTiempo(desde, HoraColombia.De(ahoraUtc), marcas, formato, hueco, series, izquierdo, derecho,
+            limiteMin, limiteMax, vacio);
+    }
 
-        double?[] Serie(string medida)
+    /// <summary>
+    /// Escala fija y con sentido por sensor, para que el ruido de los sensores no parezca una variación enorme:
+    /// humedades 0–100 %, UV 0–12; la temperatura se centra en los datos pero abarca al menos 10 °C.
+    /// </summary>
+    private static EjeTiempoY EjeSensor(string medida, List<double> valores, double? limiteMin, double? limiteMax)
+    {
+        var conLimites = valores.Concat(new[] { limiteMin, limiteMax }.OfType<double>()).ToList();
+        return medida switch
         {
-            var sumas = new double[n];
-            var pesos = new double[n];
-            foreach (var r in registros)
-            {
-                if (r.Sensor != medida) continue;
-                var i = indice(r);
-                if (i < 0 || i >= n) continue;
-                var peso = Math.Max(r.Muestras, 1);
-                sumas[i] += r.Promedio * peso;
-                pesos[i] += peso;
-                hayPrueba |= r.Prueba;
-            }
-            return Enumerable.Range(0, n).Select(i => pesos[i] == 0 ? (double?)null : Math.Round(sumas[i] / pesos[i], 2)).ToArray();
-        }
+            "humedad" or "humedad_suelo" => EjeFijo(conLimites, 0, 100, 20, "%"),
+            "uv" => EjeFijo(conLimites, 0, 12, 2, "Índice UV"),
+            "temperatura" => EjeCentrado(conLimites, 10, "°C"),
+            _ => EjeCentrado(conLimites, 10, UnidadMedida(medida)),
+        };
+    }
 
-        var series = new List<SerieSensor>();
-        if (medidaGrafica is string m)
+    /// <summary>Rango fijo [min, max] que solo se amplía (de a un paso) si algún valor se sale.</summary>
+    private static EjeTiempoY EjeFijo(List<double> valores, double min, double max, double paso, string titulo)
+    {
+        if (valores.Count > 0)
         {
-            // Un solo sensor: todo en el eje izquierdo con su unidad; límites del sensor registrado si existe.
-            var sensor = sensores.Where(s => s.Medida == m).OrderBy(s => s.Nombre, StringComparer.OrdinalIgnoreCase).FirstOrDefault();
-            var unidad = UnidadMedida(m);
-            series.Add(new SerieSensor(UiConexion.NombreMedida(m, sensor), UiConexion.ColorSerie(m), Serie(m), false, unidad));
-            return new DatosGraficaSensores(etiquetas, titulos, marcas, series, sensor?.ValorMinimoSensor, sensor?.ValorMaximoSensor,
-                unidad.Length > 0 ? char.ToUpper(unidad[0]) + unidad[1..] : null, null, unidad == "%", hayPrueba);
+            while (valores.Max() > max) max += paso;
+            while (valores.Min() < min) min -= paso;
         }
+        return new EjeTiempoY(min, max, paso, titulo);
+    }
 
-        foreach (var medida in MedidasGrafica)
-        {
-            var valores = Serie(medida);
-            var registrado = sensores.Any(s => s.Medida == medida);
-            if (!registrado && valores.All(v => v == null)) continue;
-            series.Add(new SerieSensor(UiConexion.NombreMedida(medida), UiConexion.ColorSerie(medida), valores, medida == "uv", UnidadMedida(medida)));
-        }
-        var izq = string.Join(" · ", series.Where(s => !s.EjeDerecho).Select(s => s.Unidad).Distinct());
-        return new DatosGraficaSensores(etiquetas, titulos, marcas, series, null, null,
-            izq.Length > 0 ? izq : null, series.Any(s => s.EjeDerecho) ? "Índice UV" : null, true, hayPrueba);
+    /// <summary>Rango alrededor de los datos con un ancho mínimo, en pasos redondos.</summary>
+    private static EjeTiempoY EjeCentrado(List<double> valores, double anchoMinimo, string titulo)
+    {
+        if (valores.Count == 0) return new EjeTiempoY(0, 40, 10, titulo);
+        double bajo = valores.Min(), alto = valores.Max();
+        var centro = (bajo + alto) / 2;
+        var ancho = Math.Max(alto - bajo, anchoMinimo) * 1.2;
+        var paso = new[] { 0.5, 1, 2, 2.5, 5, 10, 20, 25, 50, 100 }.First(p => ancho / p <= 6);
+        var min = Math.Floor((centro - ancho / 2) / paso) * paso;
+        var max = Math.Ceiling((centro + ancho / 2) / paso) * paso;
+        return new EjeTiempoY(min, max, paso, titulo);
     }
 
     private Control TarjetaDona()
     {
-        var alerta = sensores.Count(s => s.Alerta);
-        var desconectados = sensores.Count(s => !s.EnLinea);
-        var conectados = sensores.Count - alerta - desconectados;
+        hostDona = new Border();
+        PintarDona();
+        return UiDron.Card(hostDona, new Thickness(20));
+    }
+
+    /// <summary>Sensores de cada grupo de la dona, con la misma regla que <see cref="ConteoSensores"/>.</summary>
+    private List<SensorIot> SensoresDeGrupo(int grupo) => sensores
+        .Where(s => grupo switch
+        {
+            DonaSensores.Normales => s.EnLinea && !s.Alerta,
+            DonaSensores.ConAlerta => s.EnLinea && s.Alerta,
+            _ => !s.EnLinea,
+        })
+        .OrderBy(s => Array.IndexOf(Medidas, s.Medida) is var i && i >= 0 ? i : 9)
+        .ThenBy(s => s.Nombre, StringComparer.OrdinalIgnoreCase)
+        .ToList();
+
+    /// <summary>(Re)construye el contenido de la tarjeta de la dona, con el detalle encima si hay un grupo abierto.</summary>
+    private void PintarDona()
+    {
+        if (hostDona == null) return;
+        if (scrollGrupoDona != null) desplazamientoGrupoDona = scrollGrupoDona.Offset;
+        var c = ConteoSensores();
 
         var panel = new StackPanel { Spacing = 2 };
         panel.Children.Add(UiDron.T("Estado de sensores", 17, UiDron.Texto, FontWeight.Bold));
-        panel.Children.Add(UiDron.T("Distribución actual", 12, UiDron.Muted));
-        var dona = new DonaSensores(conectados, desconectados, alerta, 190)
+        panel.Children.Add(UiDron.T("Distribución actual · clic en un tramo para ver sus sensores", 12, UiDron.Muted));
+        var dona = new DonaSensores(c.Normales, c.Desconectados, c.ConAlerta, 190)
         {
             HorizontalAlignment = HorizontalAlignment.Center,
             Margin = new Thickness(0, 28, 0, 24),
+            Seleccionado = grupoDona,
         };
+        dona.TramoClic += AbrirGrupoDona;
+        donaActual = dona;
         panel.Children.Add(dona);
-        panel.Children.Add(UiConexion.Leyenda(new[]
+        // Resumen igual al de la tarjeta de arriba y una entrada por cada color de la dona (mismos colores).
+        var resumen = UiDron.T($"{c.Conectados} / {c.Total} conectados · {c.Desconectados} desconectado{(c.Desconectados == 1 ? string.Empty : "s")}",
+            12, UiDron.Muted, FontWeight.Medium, false);
+        resumen.HorizontalAlignment = HorizontalAlignment.Center;
+        resumen.Margin = new Thickness(0, 0, 0, 8);
+        panel.Children.Add(resumen);
+        var leyenda = new StackPanel { Spacing = 2, HorizontalAlignment = HorizontalAlignment.Center };
+        for (var g = 0; g < 3; g++)
         {
-            ($"Conectados ({conectados})", "#2E9E4F"),
-            ($"Desconectados ({desconectados})", "#6B7280"),
-            ($"Con alerta ({alerta})", "#C8102E"),
-        }, 12));
-        return UiDron.Card(panel, new Thickness(20));
+            var grupo = g;
+            var item = new Border
+            {
+                Padding = new Thickness(8, 3),
+                CornerRadius = new CornerRadius(6),
+                Background = grupoDona == grupo ? UiDron.C(UiDron.MutedFondo) : Brushes.Transparent,
+                Child = UiConexion.Leyenda(new[] { ($"{DonaSensores.NombresGrupo[grupo]} ({dona.Cantidad(grupo)})", DonaSensores.ColoresGrupo[grupo]) }, 12),
+            };
+            ToolTip.SetTip(item, "Clic para ver los sensores de este grupo");
+            item.PointerEntered += (_, _) =>
+            {
+                dona.Resaltado = grupo;
+                if (grupoDona != grupo) item.Background = UiDron.C("#F3F6F2");
+            };
+            item.PointerExited += (_, _) =>
+            {
+                dona.Resaltado = null;
+                if (grupoDona != grupo) item.Background = Brushes.Transparent;
+            };
+            leyenda.Children.Add(UiCultivo.Clic(item, () => AbrirGrupoDona(grupo)));
+        }
+        panel.Children.Add(leyenda);
+
+        var capas = new CapaDetalle();
+        capas.Children.Add(panel);
+        panelGrupoDona = null;
+        scrollGrupoDona = null;
+        if (grupoDona is int abierto)
+        {
+            panelGrupoDona = PanelGrupoDona(abierto);
+            capas.Children.Add(panelGrupoDona);
+        }
+        hostDona.Child = capas;
+        if (scrollGrupoDona is { } sv)
+        {
+            var offset = desplazamientoGrupoDona;
+            Dispatcher.UIThread.Post(() => sv.Offset = offset, DispatcherPriority.Loaded);
+        }
+    }
+
+    private void AbrirGrupoDona(int grupo)
+    {
+        if (grupoDona != grupo) desplazamientoGrupoDona = default;
+        grupoDona = grupo;
+        scrollGrupoDona = null;
+        PintarDona();
+    }
+
+    private void CerrarGrupoDona()
+    {
+        grupoDona = null;
+        scrollGrupoDona = null;
+        if (panelGrupoDona != null) panelGrupoDona.IsVisible = false;
+        if (donaActual != null) donaActual.Seleccionado = null;
+        // El resto (fondo de la leyenda) se actualiza en el siguiente repintado; se agenda uno ligero.
+        Dispatcher.UIThread.Post(PintarDona, DispatcherPriority.Background);
+    }
+
+    /// <summary>Detalle de un grupo: nombre, valor actual con unidad y, si tiene alerta, el motivo.</summary>
+    private Control PanelGrupoDona(int grupo)
+    {
+        var lista = SensoresDeGrupo(grupo);
+        var color = DonaSensores.ColoresGrupo[grupo];
+
+        var punto = new Border { Width = 10, Height = 10, CornerRadius = new CornerRadius(5), Background = UiDron.C(color), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };
+        var titulo = UiDron.T($"{DonaSensores.NombresGrupo[grupo]} ({lista.Count})", 14, UiDron.Texto, FontWeight.Bold);
+        var cerrar = UiDron.Btn(string.Empty, "ghost", Ico.X, true, CerrarGrupoDona);
+        cerrar.Padding = new Thickness(4);
+        cerrar.VerticalAlignment = VerticalAlignment.Top;
+        ToolTip.SetTip(cerrar, "Cerrar");
+        var cabecera = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), Margin = new Thickness(0, 0, 0, 8) };
+        cabecera.Children.Add(punto);
+        Grid.SetColumn(titulo, 1);
+        cabecera.Children.Add(titulo);
+        Grid.SetColumn(cerrar, 2);
+        cabecera.Children.Add(cerrar);
+
+        Control cuerpo;
+        if (lista.Count == 0)
+        {
+            var vacio = grupo switch
+            {
+                DonaSensores.Normales => "No hay sensores conectados sin alerta",
+                DonaSensores.ConAlerta => "No hay sensores con alerta",
+                _ => "No hay sensores desconectados",
+            };
+            var texto = UiDron.T(vacio, 13, UiDron.Muted);
+            texto.HorizontalAlignment = HorizontalAlignment.Center;
+            texto.TextAlignment = TextAlignment.Center;
+            texto.Margin = new Thickness(0, 24);
+            cuerpo = texto;
+        }
+        else
+        {
+            var filas = new StackPanel();
+            for (var i = 0; i < lista.Count; i++)
+            {
+                var s = lista[i];
+                var fila = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+                var textos = new StackPanel { Spacing = 2 };
+                textos.Children.Add(UiDron.T(s.Nombre, 13, UiDron.Texto, FontWeight.SemiBold));
+                textos.Children.Add(UiDron.T(DetalleSensorDona(s), 12, s.Alerta ? "#B91C1C" : UiDron.Muted));
+                fila.Children.Add(textos);
+                var valor = UiDron.T(ValorSensorDona(s), 13, s.Alerta ? "#B91C1C" : s.EnLinea ? UiDron.Texto : UiDron.Muted, FontWeight.Bold, false);
+                valor.VerticalAlignment = VerticalAlignment.Top;
+                valor.Margin = new Thickness(10, 0, 0, 0);
+                Grid.SetColumn(valor, 1);
+                fila.Children.Add(valor);
+                var borde = new Border
+                {
+                    Padding = new Thickness(0, 8),
+                    BorderBrush = UiDron.C("#EEF2EC"),
+                    BorderThickness = new Thickness(0, i == 0 ? 0 : 1, 0, 0),
+                    Background = Brushes.Transparent,
+                    Child = fila,
+                };
+                ToolTip.SetTip(borde, "Clic para abrir el sensor");
+                filas.Children.Add(UiCultivo.Clic(borde, () => _ = AbrirSensorAsync(s)));
+            }
+            scrollGrupoDona = new ScrollViewer { Content = filas, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled };
+            cuerpo = scrollGrupoDona;
+        }
+
+        var contenidoPanel = new DockPanel();
+        DockPanel.SetDock(cabecera, Dock.Top);
+        contenidoPanel.Children.Add(cabecera);
+        contenidoPanel.Children.Add(cuerpo);
+        return new Border
+        {
+            Background = Brushes.White,
+            BorderBrush = UiDron.C("#E5E7EB"),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(10),
+            BoxShadow = BoxShadows.Parse("0 6 18 0 #22000000"),
+            Padding = new Thickness(14, 12),
+            Child = contenidoPanel,
+        };
+    }
+
+    /// <summary>Valor actual con unidad; desconectado: «—».</summary>
+    private static string ValorSensorDona(SensorIot s) =>
+        s.EnLinea && s.UltimoValor is double v ? UiConexion.ConUnidad(v, s.Decimales ?? 1, s.Unidad) : "—";
+
+    /// <summary>Segunda línea: motivo de la alerta (p. ej. «Humedad del suelo 3 % · por debajo del mínimo 20 %»), o tipo y ubicación.</summary>
+    private string DetalleSensorDona(SensorIot s)
+    {
+        var medida = UiConexion.NombreMedida(s.Medida, s);
+        if (s.Alerta && s.UltimoValor is double v)
+        {
+            var dec = s.Decimales ?? 1;
+            var motivo = s.ValorMinimoSensor is double min && v < min
+                ? $"por debajo del mínimo {UiConexion.ConUnidad(min, dec, s.Unidad)}"
+                : s.ValorMaximoSensor is double max ? $"por encima del máximo {UiConexion.ConUnidad(max, dec, s.Unidad)}" : "fuera de rango";
+            return $"{medida} {UiConexion.ConUnidad(v, dec, s.Unidad)} · {motivo}";
+        }
+        if (!s.EnLinea) return $"{medida} · {Ubicacion(s)} · última lectura: {UiConexion.Hace(s.UltimaMedicion).ToLowerInvariant()}";
+        return $"{medida} · {Ubicacion(s)}";
     }
 
     private Control TarjetaSensores()

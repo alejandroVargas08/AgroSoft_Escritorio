@@ -195,19 +195,16 @@ public static class UiConexion
     public static Control Tarjeta(string titulo, string? subtitulo, Control contenido, params Control[] acciones)
     {
         var panel = new StackPanel { Spacing = 16 };
-        var cabecera = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
         var textos = new StackPanel { Spacing = 2 };
         textos.Children.Add(UiDron.T(titulo, 17, UiDron.Texto, FontWeight.Bold));
         if (!string.IsNullOrEmpty(subtitulo)) textos.Children.Add(UiDron.T(subtitulo, 12, UiDron.Muted));
-        cabecera.Children.Add(textos);
         if (acciones.Length > 0)
         {
-            var fila = new WrapPanel { ItemSpacing = 8, LineSpacing = 8, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top };
+            var fila = new WrapPanel { ItemSpacing = 8, LineSpacing = 8 };
             foreach (var a in acciones) fila.Children.Add(a);
-            Grid.SetColumn(fila, 1);
-            cabecera.Children.Add(fila);
+            panel.Children.Add(new CabeceraAdaptable(textos, fila));
         }
-        panel.Children.Add(cabecera);
+        else panel.Children.Add(textos);
         panel.Children.Add(contenido);
         return UiDron.Card(panel, new Thickness(20));
     }
@@ -248,5 +245,90 @@ public static class UiConexion
                 cc.Content = null;
                 break;
         }
+    }
+}
+
+/// <summary>
+/// Cabecera de tarjeta: título a la izquierda y acciones a la derecha si caben sin cortar el título;
+/// si la ventana es angosta, las acciones bajan a su propia fila (alineadas a la izquierda) y el título usa todo el ancho.
+/// Así el título nunca queda apretado a unas pocas letras por línea.
+/// </summary>
+public class CabeceraAdaptable : Panel
+{
+    private const double Separacion = 12;
+    private readonly Control titulo;
+    private readonly Control acciones;
+    private bool enLinea;
+
+    public CabeceraAdaptable(Control titulo, Control acciones)
+    {
+        this.titulo = titulo;
+        this.acciones = acciones;
+        acciones.VerticalAlignment = VerticalAlignment.Top;
+        acciones.HorizontalAlignment = HorizontalAlignment.Left;
+        Children.Add(titulo);
+        Children.Add(acciones);
+    }
+
+    protected override Size MeasureOverride(Size disponible)
+    {
+        var infinito = new Size(double.PositiveInfinity, double.PositiveInfinity);
+        // Ancho natural (sin envolver) de cada parte.
+        titulo.Measure(infinito);
+        acciones.Measure(infinito);
+        var natTitulo = titulo.DesiredSize;
+        var natAcciones = acciones.DesiredSize;
+        var ancho = disponible.Width;
+
+        enLinea = double.IsInfinity(ancho) || natTitulo.Width + Separacion + natAcciones.Width <= ancho;
+        if (enLinea)
+        {
+            if (!double.IsInfinity(ancho)) titulo.Measure(new Size(Math.Max(0, ancho - natAcciones.Width - Separacion), double.PositiveInfinity));
+            var w = double.IsInfinity(ancho) ? natTitulo.Width + Separacion + natAcciones.Width : ancho;
+            return new Size(w, Math.Max(titulo.DesiredSize.Height, natAcciones.Height));
+        }
+
+        titulo.Measure(new Size(ancho, double.PositiveInfinity));
+        acciones.Measure(new Size(ancho, double.PositiveInfinity));
+        return new Size(ancho, titulo.DesiredSize.Height + Separacion + acciones.DesiredSize.Height);
+    }
+
+    protected override Size ArrangeOverride(Size final)
+    {
+        if (enLinea)
+        {
+            var wAcciones = acciones.DesiredSize.Width;
+            titulo.Arrange(new Rect(0, 0, Math.Max(0, final.Width - wAcciones - Separacion), final.Height));
+            acciones.Arrange(new Rect(final.Width - wAcciones, 0, wAcciones, acciones.DesiredSize.Height));
+        }
+        else
+        {
+            var hTitulo = titulo.DesiredSize.Height;
+            titulo.Arrange(new Rect(0, 0, final.Width, hTitulo));
+            acciones.Arrange(new Rect(0, hTitulo + Separacion, final.Width, acciones.DesiredSize.Height));
+        }
+        return final;
+    }
+}
+
+/// <summary>
+/// Apila sus hijos en el mismo sitio, pero solo el primero decide el tamaño: los demás (p. ej. un panel de detalle)
+/// se superponen ocupando ese mismo espacio, sin agrandar la tarjeta.
+/// </summary>
+public class CapaDetalle : Panel
+{
+    protected override Size MeasureOverride(Size disponible)
+    {
+        if (Children.Count == 0) return default;
+        Children[0].Measure(disponible);
+        var tamano = Children[0].DesiredSize;
+        for (var i = 1; i < Children.Count; i++) Children[i].Measure(tamano);
+        return tamano;
+    }
+
+    protected override Size ArrangeOverride(Size final)
+    {
+        foreach (var hijo in Children) hijo.Arrange(new Rect(final));
+        return final;
     }
 }

@@ -347,6 +347,16 @@ namespace AgroSoft.Escritorio.Mqtt
             }
         }
 
+        /// <summary>
+        /// Intervalos que siguen abiertos (el actual), con el promedio parcial de lo que ha llegado.
+        /// No están en el historial todavía: la gráfica los suma para no esperar 5 min al primer punto.
+        /// </summary>
+        public List<RegistroMuestreo> EnCurso()
+        {
+            lock (candado)
+                return acumulados.Select(kv => Resumen(kv.Key, kv.Value)).OfType<RegistroMuestreo>().ToList();
+        }
+
         private static DateTime InicioIntervalo(DateTime utc) =>
             new(utc.Ticks / HistorialLecturas.Intervalo.Ticks * HistorialLecturas.Intervalo.Ticks, DateTimeKind.Utc);
 
@@ -357,6 +367,7 @@ namespace AgroSoft.Escritorio.Mqtt
             if (!TelemetriaArduino.CoincideTopico(ConexionEnVivo.Actual.TopicoSuscripcion, topico)) return;
             var lectura = TelemetriaArduino.Interpretar(topico, payload);
             if (lectura == null) return;
+            LecturasVivo.Agregar(lectura);
 
             var utc = lectura.Fecha.ToUniversalTime();
             var inicio = InicioIntervalo(utc);

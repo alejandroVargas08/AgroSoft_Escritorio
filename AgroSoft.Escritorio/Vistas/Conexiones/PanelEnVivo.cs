@@ -57,10 +57,7 @@ public class PanelEnVivo : UserControl
         var titulo = new StackPanel { Spacing = 2 };
         titulo.Children.Add(UiDron.T("Estación en vivo", 17, UiDron.Texto, FontWeight.Bold));
         titulo.Children.Add(cajaTopico);
-        var cabecera = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(0, 0, 0, 14) };
-        cabecera.Children.Add(titulo);
-        Grid.SetColumn(pastilla, 1);
-        cabecera.Children.Add(pastilla);
+        var cabecera = new CabeceraAdaptable(titulo, pastilla) { Margin = new Thickness(0, 0, 0, 14) };
 
         var tarjetas = new List<Control>();
         foreach (var (medida, etiqueta, _) in Medidas)
