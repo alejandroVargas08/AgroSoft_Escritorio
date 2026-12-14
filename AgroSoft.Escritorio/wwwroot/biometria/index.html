@@ -91,7 +91,7 @@ function explicarError(e) {
   if (e.name === "NotFoundError" || e.name === "OverconstrainedError") {
     return "No se encontró esa cámara.";
   }
-  return "No se pudo abrir la cámara (" + e.name + ").";
+  return "No se pudo abrir la cámara (" + e.name + (e.message ? ": " + e.message : "") + ").";
 }
 
 async function abrirCamara(video, id) {
@@ -224,14 +224,47 @@ const VOZ_MAYORIA = 0.6;
 const VOZ_SEGURA = 0.95;
 const VOZ_SEGUIDAS = 3;
 
-function cargarScript(src) {
+const REINTENTOS = 3;
+const esperar = ms => new Promise(ok => setTimeout(ok, ms));
+
+function cargarScriptUnaVez(src) {
   return new Promise((ok, mal) => {
     const s = document.createElement("script");
     s.src = src;
     s.onload = ok;
-    s.onerror = () => mal(new Error("sin-internet"));
+    s.onerror = () => { s.remove(); mal(new Error("sin-internet")); };
     document.head.appendChild(s);
   });
+}
+
+// Un corte breve de internet no debe dejar al usuario sin poder entrar: se reintenta
+async function cargarScript(src) {
+  for (let intento = 1; ; intento++) {
+    try {
+      return await cargarScriptUnaVez(src);
+    } catch (e) {
+      if (intento >= REINTENTOS) throw e;
+      await esperar(800 * intento);
+    }
+  }
+}
+
+// La descarga del modelo puede fallar por la red con un TypeError ("Failed to fetch").
+// Se reintenta y, si no hay caso, se avisa que fue el modelo y no la cámara.
+async function cargarModelo(cargar) {
+  for (let intento = 1; ; intento++) {
+    try {
+      return await cargar();
+    } catch (e) {
+      if (intento >= REINTENTOS) {
+        const error = new Error("modelo-no-cargo");
+        error.detalle = (e && (e.message || e.name)) || String(e);
+        throw error;
+      }
+      visor.textContent = `Reintentando descargar el modelo (${intento + 1} de ${REINTENTOS})...`;
+      await esperar(800 * intento);
+    }
+  }
 }
 
 // Evita que el navegador use una versión vieja del modelo cuando se vuelve a subir con el mismo enlace
@@ -256,9 +289,9 @@ function ganador(sumas, cuadros) {
 
 async function iniciarTmCamara(url) {
   const esPostura = modo === "postura";
-  const modelo = esPostura
-    ? await tmPose.load(url + "model.json" + v, url + "metadata.json" + v)
-    : await tmImage.load(url + "model.json" + v, url + "metadata.json" + v);
+  const modelo = await cargarModelo(() => esPostura
+    ? tmPose.load(url + "model.json" + v, url + "metadata.json" + v)
+    : tmImage.load(url + "model.json" + v, url + "metadata.json" + v));
 
   const video = document.createElement("video");
   video.muted = true;
@@ -325,8 +358,11 @@ async function iniciarTmCamara(url) {
 }
 
 async function iniciarTmVoz(url) {
-  const reconocedor = speechCommands.create("BROWSER_FFT", undefined, url + "model.json" + v, url + "metadata.json" + v);
-  await reconocedor.ensureModelLoaded();
+  const reconocedor = await cargarModelo(async () => {
+    const r = speechCommands.create("BROWSER_FFT", undefined, url + "model.json" + v, url + "metadata.json" + v);
+    await r.ensureModelLoaded();
+    return r;
+  });
   const etiquetas = reconocedor.wordLabels();
   visor.textContent = "Micrófono listo";
 
@@ -411,6 +447,7 @@ async function principalTm() {
   } catch (e) {
     const mensaje = e.message === "sin-modelo" ? "Falta configurar el modelo de Teachable Machine para este método."
       : e.message === "sin-internet" ? "No se pudo descargar Teachable Machine. Revisa la conexión a internet."
+      : e.message === "modelo-no-cargo" ? `No se pudo descargar el modelo de Teachable Machine tras ${REINTENTOS} intentos. Revisa la conexión a internet e intenta de nuevo (${e.detalle}).`
       : e.name === "NotAllowedError" ? (modo === "voz" ? "Windows bloqueó el micrófono. Actívalo en Configuración > Privacidad > Micrófono." : explicarError(e))
       : (e.name && e.name !== "Error" ? explicarError(e) : "No se pudo cargar el modelo (" + e.message + ").");
     terminar({ tipo: "error", mensaje });
