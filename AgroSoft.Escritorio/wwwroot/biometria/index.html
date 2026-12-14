@@ -101,7 +101,9 @@ function explicarError(e) {
 
 async function abrirCamara(video, id) {
   if (camara) camara.getTracks().forEach(t => t.stop());
-  const restricciones = { width: 640, height: 480 };
+  // Postura: Teachable Machine graba sus ejemplos a 320x240; se usa lo mismo para que el
+  // encuadre (y el tamaño del cuerpo en la imagen) sea igual al del entrenamiento.
+  const restricciones = accion === "tm" && modo === "postura" ? { width: 320, height: 240, frameRate: 30 } : { width: 640, height: 480 };
   if (id) restricciones.deviceId = { exact: id };
   camara = await navigator.mediaDevices.getUserMedia({ video: restricciones, audio: false });
   video.srcObject = camara;
@@ -450,11 +452,22 @@ async function principal() {
   }
 }
 
-comenzar.onclick = () => {
+// Postura: la persona presiona Comenzar junto al PC y luego tiene que alejarse hasta
+// verse de cuerpo entero. Se da una cuenta regresiva antes de empezar a reconocer.
+const CUENTA_POSTURA = 6;
+
+comenzar.onclick = async () => {
   if (capturando || accion === "tm" && modo === "voz") return;
-  capturando = true;
   comenzar.disabled = true;
   selector.disabled = true;
+  if (accion === "tm" && modo === "postura") {
+    for (let s = CUENTA_POSTURA; s > 0; s--) {
+      if (terminado) return;
+      estado.textContent = `Aléjate y ponte en tu pose... ${s}`;
+      await new Promise(r => setTimeout(r, 1000));
+    }
+  }
+  capturando = true;
   estado.textContent = accion === "tm" ? (modo === "postura" ? "Haz tu pose y quédate quieto..." : "Reconociendo...")
     : registro ? "Capturando fotos, mueve la cabeza despacio..." : "Capturando...";
 };
