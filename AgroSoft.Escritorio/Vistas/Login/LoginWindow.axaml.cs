@@ -222,10 +222,10 @@ public partial class LoginWindow : Window
         ["postura"] = "TM_MODELO_POSTURA",
     };
 
-    // Modelos exportados de Teachable Machine como archivos (model.json, metadata.json, weights.bin):
-    //   1) wwwroot/biometria/modelos/<metodo>/todos/    → modelo del grupo, con los 4 integrantes
-    //   2) wwwroot/biometria/modelos/<metodo>/<correo>/ → modelo propio de un integrante
-    // Si no hay ninguno, se usa el enlace del .env.
+    // Orden para elegir el modelo de Teachable Machine:
+    //   1) el enlace del .env (TM_MODELO_*) → modelo en la nube, se actualiza con "Actualizar modelo en la nube"
+    //   2) wwwroot/biometria/modelos/<metodo>/todos/    → copia local del modelo del grupo (sin internet)
+    //   3) wwwroot/biometria/modelos/<metodo>/<correo>/ → modelo propio de un integrante
     private static string? ModeloLocal(string metodo, string correo)
     {
         static bool Existe(string metodo, string nombre)
@@ -247,7 +247,8 @@ public partial class LoginWindow : Window
     private async Task CapturarAsync()
     {
         var correo = TxtCorreo.Text?.Trim() ?? string.Empty;
-        var modelo = ModeloLocal(metodo, correo) ?? Preferencias.Valor(VariableModelo[metodo]);
+        var enlace = Preferencias.Valor(VariableModelo[metodo]);
+        var modelo = string.IsNullOrWhiteSpace(enlace) ? ModeloLocal(metodo, correo) : enlace;
         if (string.IsNullOrWhiteSpace(modelo))
         {
             Fallo($"Falta el modelo de Teachable Machine para este método. Ponlo en {VariableModelo[metodo]} del archivo .env.");

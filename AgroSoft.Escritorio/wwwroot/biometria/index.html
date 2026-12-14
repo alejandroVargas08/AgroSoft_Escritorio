@@ -32,6 +32,11 @@ button:disabled,select:disabled{opacity:.55;cursor:default}
 <button id="cancelar">Cancelar</button>
 </div>
 <script>
+// El navegador guardaba en caché weights.bin (su dirección no cambia al reentrenar) y mezclaba
+// el model.json nuevo con los pesos viejos. Todas las descargas se piden sin caché.
+const fetchOriginal = window.fetch.bind(window);
+window.fetch = (recurso, opciones) => fetchOriginal(recurso, Object.assign({}, opciones, { cache: "no-store" }));
+
 const parametros = new URLSearchParams(location.search);
 const modo = parametros.get("modo");
 const accion = parametros.get("accion");
