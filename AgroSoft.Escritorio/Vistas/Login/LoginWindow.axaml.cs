@@ -27,11 +27,13 @@ public partial class LoginWindow : Window
     private string metodo = "rostro";
     private CancellationTokenSource? captura;
     private Sesion? sesionLista;
+    private readonly RegistroView registro = new();
 
     public LoginWindow()
     {
         InitializeComponent();
         CargarLogos();
+        PrepararRegistro();
         Opened += (_, _) => TxtCorreo.Focus();
         Closed += (_, _) => captura?.Cancel();
     }
@@ -153,8 +155,36 @@ public partial class LoginWindow : Window
         }
     }
 
-    private void Registro_Click(object? sender, RoutedEventArgs e) =>
-        MostrarError("Por ahora crea tu cuenta desde la versión web de AgroSoft.");
+    private void PrepararRegistro()
+    {
+        if (PanelFormulario.Parent is not Panel contenedor) return;
+        contenedor.Children.Add(registro);
+        registro.VolverAlLogin += CerrarRegistro;
+        registro.Terminado += (correo, aprobada) =>
+        {
+            CerrarRegistro();
+            TxtCorreo.Text = correo;
+            MostrarInfo(aprobada
+                ? "Cuenta creada. Ya puedes iniciar sesión."
+                : "Solicitud enviada. Podrás ingresar cuando un administrador la apruebe.");
+            TxtPassword.Focus();
+        };
+    }
+
+    private void CerrarRegistro()
+    {
+        registro.IsVisible = false;
+        PanelFormulario.IsVisible = true;
+        TxtCorreo.Focus();
+    }
+
+    private void Registro_Click(object? sender, RoutedEventArgs e)
+    {
+        PanelError.IsVisible = false;
+        registro.Reiniciar();
+        PanelFormulario.IsVisible = false;
+        registro.IsVisible = true;
+    }
 
     private void Metodo_Click(object? sender, RoutedEventArgs e)
     {
@@ -214,7 +244,6 @@ public partial class LoginWindow : Window
         await CapturarAsync();
     }
 
-    // Variables del .env con el enlace de cada modelo de Teachable Machine
     private static readonly Dictionary<string, string> VariableModelo = new()
     {
         ["rostro"] = "TM_MODELO_ROSTRO",
@@ -239,7 +268,6 @@ public partial class LoginWindow : Window
         return nombre.Length > 0 && Existe(metodo, nombre) ? $"/modelos/{metodo}/{Uri.EscapeDataString(nombre)}/" : null;
     }
 
-    // Clases que significan "no es ningún integrante"
     private static bool EsNadie(string clase) =>
         clase.Equals("Nadie", StringComparison.OrdinalIgnoreCase) || clase.Equals("Desconocido", StringComparison.OrdinalIgnoreCase)
         || clase.Equals("otra_voz", StringComparison.OrdinalIgnoreCase) || clase.Equals("otra_postura", StringComparison.OrdinalIgnoreCase);
@@ -294,11 +322,9 @@ public partial class LoginWindow : Window
             return;
         }
 
-        // Las clases del modelo se llaman igual que el correo de cada integrante
         var porcentaje = Math.Round(resultado.Confianza * 100);
         if (!string.Equals(resultado.Clase.Trim(), correo, StringComparison.OrdinalIgnoreCase))
         {
-            // No se dice a quién reconoció: solo si fue "Nadie" o alguien distinto al correo escrito
             Fallo(EsNadie(resultado.Clase.Trim())
                 ? $"El modelo no reconoció a ningún integrante (Nadie, {porcentaje} %). {ConsejoMetodo()}"
                 : $"Lo que vio la cámara no coincide con este correo ({porcentaje} %). Intenta de nuevo o usa tu contraseña.");
