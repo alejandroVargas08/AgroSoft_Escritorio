@@ -14,7 +14,7 @@ public record SerieSensor(string Nombre, string Color, double?[] Valores, bool E
 public class GraficaSensores : Control
 {
     private const double Izquierda = 40;
-    private const double Arriba = 12;
+    private const double ArribaBase = 12;
     private const double Abajo = 26;
 
     private readonly string[] etiquetas;
@@ -25,6 +25,22 @@ public class GraficaSensores : Control
     private readonly int? marcador;
     private readonly string marcadorTexto;
     private int? sobre;
+
+    /// <summary>Barras agrupadas (una por serie) en lugar de líneas.</summary>
+    public bool Barras { get; init; }
+
+    /// <summary>Unidad o título del eje izquierdo/derecho (p. ej. "°C · %" o "Índice UV").</summary>
+    public string? TituloIzquierdo { get; init; }
+    public string? TituloDerecho { get; init; }
+
+    /// <summary>Si el eje izquierdo es de porcentaje: con valores ≤ 100 se fija en 0–100.</summary>
+    public bool EscalaPorcentaje { get; init; } = true;
+
+    /// <summary>Índices de <c>etiquetas</c> que se rotulan en el eje X (null: se reparten solos).</summary>
+    public int[]? Marcas { get; init; }
+
+    /// <summary>Título largo de cada punto para el tooltip (null: se usa la etiqueta del eje).</summary>
+    public string[]? TitulosTooltip { get; init; }
 
     public GraficaSensores(string[] etiquetas, List<SerieSensor> series, double alto,
         double? minimo = null, double? maximo = null, bool limitesDerecha = false, int? marcador = null, string marcadorTexto = "")
@@ -43,6 +59,8 @@ public class GraficaSensores : Control
     private bool HayDerecha => series.Any(s => s.EjeDerecho);
 
     private double Derecha => HayDerecha ? 48 : 12;
+
+    private double Arriba => ArribaBase + (TituloIzquierdo != null || TituloDerecho != null ? 14 : 0);
 
     private Rect Area => new(Izquierda, Arriba,
         Math.Max(Bounds.Width - Izquierda - Derecha, 1), Math.Max(Bounds.Height - Arriba - Abajo, 1));
@@ -68,7 +86,7 @@ public class GraficaSensores : Control
         var valores = series.Where(s => s.EjeDerecho == derecha).SelectMany(s => s.Valores).Where(v => v.HasValue).Select(v => v!.Value).ToList();
         var mayor = valores.Count == 0 ? 0 : valores.Max();
         if (limitesDerecha == derecha && maximo is double m) mayor = Math.Max(mayor, m);
-        if (!derecha && mayor <= 100) return 100;
+        if (!derecha && EscalaPorcentaje && mayor <= 100) return 100;
         return Tope(mayor * 1.1);
     }
 
@@ -76,7 +94,17 @@ public class GraficaSensores : Control
         v >= 1000 ? (v / 1000).ToString("0.#", CultureInfo.InvariantCulture) + "k" : v.ToString("0.##", CultureInfo.InvariantCulture);
 
     private double X(int i, Rect area) =>
-        etiquetas.Length <= 1 ? area.Left + area.Width / 2 : area.Left + i * area.Width / (etiquetas.Length - 1);
+        Barras ? area.Left + (i + 0.5) * area.Width / Math.Max(etiquetas.Length, 1)
+        : etiquetas.Length <= 1 ? area.Left + area.Width / 2 : area.Left + i * area.Width / (etiquetas.Length - 1);
+
+    private int Indice(double x, Rect area)
+    {
+        if (etiquetas.Length <= 1) return 0;
+        var i = Barras
+            ? (int)Math.Floor((x - area.Left) / area.Width * etiquetas.Length)
+            : (int)Math.Round((x - area.Left) / area.Width * (etiquetas.Length - 1));
+        return Math.Clamp(i, 0, etiquetas.Length - 1);
+    }
 
     public override void Render(DrawingContext context)
     {
@@ -102,13 +130,33 @@ public class GraficaSensores : Control
         context.DrawLine(eje, new Point(area.Left, area.Top), new Point(area.Left, area.Bottom));
         context.DrawLine(eje, new Point(area.Left, area.Bottom), new Point(area.Right, area.Bottom));
         if (HayDerecha) context.DrawLine(eje, new Point(area.Right, area.Top), new Point(area.Right, area.Bottom));
+        if (TituloIzquierdo is { Length: > 0 } ti)
+            context.DrawText(Texto(ti, 11, "#5A6C5A", FontWeight.SemiBold), new Point(2, 0));
+        if (HayDerecha && TituloDerecho is { Length: > 0 } td)
+        {
+            var t = Texto(td, 11, "#5A6C5A", FontWeight.SemiBold);
+            context.DrawText(t, new Point(Math.Max(Bounds.Width - t.Width - 2, 0), 0));
+        }
 
         if (etiquetas.Length == 0) return;
 
-        var salto = 1;
         var anchoEtiqueta = etiquetas.Max(e => Texto(e, 11, "#5A6C5A").Width) + 12;
-        while (etiquetas.Length > 1 && area.Width / (etiquetas.Length - 1) * salto < anchoEtiqueta) salto++;
-        for (var i = 0; i < etiquetas.Length; i += salto)
+        IEnumerable<int> rotulos;
+        if (Marcas != null)
+        {
+            var elegidos = new List<int>();
+            foreach (var i in Marcas.Where(i => i >= 0 && i < etiquetas.Length))
+                if (elegidos.Count == 0 || X(i, area) - X(elegidos[^1], area) >= anchoEtiqueta) elegidos.Add(i);
+            rotulos = elegidos;
+        }
+        else
+        {
+            var salto = 1;
+            var hueco = area.Width / Math.Max(Barras ? etiquetas.Length : etiquetas.Length - 1, 1);
+            while (etiquetas.Length > 1 && hueco * salto < anchoEtiqueta) salto++;
+            rotulos = Enumerable.Range(0, (etiquetas.Length + salto - 1) / salto).Select(k => k * salto);
+        }
+        foreach (var i in rotulos)
         {
             var t = Texto(etiquetas[i], 11, "#5A6C5A");
             var x = Math.Clamp(X(i, area) - t.Width / 2, 0, Math.Max(Bounds.Width - t.Width, 0));
@@ -139,7 +187,28 @@ public class GraficaSensores : Control
             }
         }
 
-        foreach (var serie in series)
+        if (Barras)
+        {
+            var banda = area.Width / Math.Max(etiquetas.Length, 1);
+            var grupo = banda * 0.7;
+            var ancho = grupo / Math.Max(series.Count, 1);
+            for (var k = 0; k < series.Count; k++)
+            {
+                var serie = series[k];
+                var relleno = Pincel(serie.Color);
+                for (var i = 0; i < serie.Valores.Length && i < etiquetas.Length; i++)
+                {
+                    if (serie.Valores[i] is not double v) continue;
+                    var izq = X(i, area) - grupo / 2 + k * ancho;
+                    var y = Y(v, serie.EjeDerecho);
+                    var opacidad = sobre is int si && si != i ? 0.55 : 1;
+                    using (context.PushOpacity(opacidad))
+                        context.DrawRectangle(relleno, null, new Rect(izq + 1, y, Math.Max(ancho - 2, 1), Math.Max(area.Bottom - y, 1)), 2, 2);
+                }
+            }
+        }
+
+        foreach (var serie in Barras ? new List<SerieSensor>() : series)
         {
             var pen = new Pen(Pincel(serie.Color), 2.2, null, PenLineCap.Round, PenLineJoin.Round);
             var geometria = new StreamGeometry();
@@ -179,8 +248,9 @@ public class GraficaSensores : Control
         if (sobre is int s && s < etiquetas.Length)
         {
             var x = X(s, area);
-            context.DrawLine(new Pen(Pincel("#D1D5DB"), 1), new Point(x, area.Top), new Point(x, area.Bottom));
-            var lineas = new List<FormattedText> { Texto(etiquetas[s], 12, "#1A2E1A", FontWeight.SemiBold) };
+            if (!Barras) context.DrawLine(new Pen(Pincel("#D1D5DB"), 1), new Point(x, area.Top), new Point(x, area.Bottom));
+            var titulo = TitulosTooltip != null && s < TitulosTooltip.Length ? TitulosTooltip[s] : etiquetas[s];
+            var lineas = new List<FormattedText> { Texto(titulo, 12, "#1A2E1A", FontWeight.SemiBold) };
             foreach (var serie in series)
             {
                 if (s < serie.Valores.Length && serie.Valores[s] is double v)
@@ -205,10 +275,7 @@ public class GraficaSensores : Control
     {
         base.OnPointerMoved(e);
         if (etiquetas.Length == 0) return;
-        var area = Area;
-        var x = e.GetPosition(this).X;
-        var indice = etiquetas.Length <= 1 ? 0 : (int)Math.Round((x - area.Left) / area.Width * (etiquetas.Length - 1));
-        indice = Math.Clamp(indice, 0, etiquetas.Length - 1);
+        var indice = Indice(e.GetPosition(this).X, Area);
         if (indice == sobre) return;
         sobre = indice;
         InvalidateVisual();

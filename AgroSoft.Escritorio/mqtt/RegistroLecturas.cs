@@ -55,6 +55,8 @@ namespace AgroSoft.Escritorio.Mqtt
                 activo = true;
             }
             MqttService.Instancia.MensajeRecibido += AlRecibir;
+            // Historial local de la gráfica (promedios cada 5 min): no depende de los sensores del backend.
+            MuestreoLecturas.Instancia.Iniciar();
             recarga = new Timer(_ => _ = RecargarSensoresAsync(), null, TimeSpan.Zero, RecargaSensores);
         }
 
@@ -69,6 +71,7 @@ namespace AgroSoft.Escritorio.Mqtt
                 estados.Clear();
             }
             MqttService.Instancia.MensajeRecibido -= AlRecibir;
+            MuestreoLecturas.Instancia.Detener();
             recarga?.Dispose();
             recarga = null;
         }

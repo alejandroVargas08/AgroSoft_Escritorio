@@ -19,6 +19,9 @@ public partial class App : Application
 
     public override void OnFrameworkInitializationCompleted()
     {
+        // Carga el historial de lecturas y borra los registros de más de 90 días (en segundo plano).
+        _ = System.Threading.Tasks.Task.Run(Mqtt.HistorialLecturas.Inicializar);
+
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime escritorio)
         {
             escritorio.ShutdownMode = ShutdownMode.OnLastWindowClose;

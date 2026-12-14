@@ -22,7 +22,6 @@ public class ConexionesView : UserControl
     private static readonly TimeSpan VentanaVivo = TimeSpan.FromHours(3);
     /// <summary>Historial que se pide al backend: el rango más largo de la gráfica es 7 días.</summary>
     private static readonly TimeSpan Historial = TimeSpan.FromDays(7);
-    private static readonly string[] DiasCortos = { "Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb" };
 
     private readonly StackPanel raiz = new();
     private readonly Border pestanasHost = new() { Margin = new Thickness(0, 0, 0, 16) };
@@ -56,8 +55,9 @@ public class ConexionesView : UserControl
     private DateTime ultimasLecturas = DateTime.MinValue;
 
     private string pestana = "Panel";
-    private int? sensorGrafica;
-    private string rango = "24 h";
+    /// <summary>Medida elegida en la gráfica ("temperatura", "humedad"...). Null: todos los sensores.</summary>
+    private string? medidaGrafica;
+    private string rango = "Día";
     private bool cargando = true;
     private bool visible = true;
     private (string Texto, bool Ok)? avisoProtocolos;
@@ -109,6 +109,7 @@ public class ConexionesView : UserControl
         mqtt.EstadoCambiado += AlCambiarEstadoMqtt;
         repintadoVivo.Tick += (_, _) => RepintarVivo();
         repintadoVivo.Start();
+        HistorialLecturas.Cambiado += AlCambiarHistorial;
 
         DetachedFromVisualTree += (_, _) =>
         {
@@ -117,6 +118,7 @@ public class ConexionesView : UserControl
             repintadoVivo.Stop();
             mqtt.MensajeRecibido -= AlRecibirMqtt;
             mqtt.EstadoCambiado -= AlCambiarEstadoMqtt;
+            HistorialLecturas.Cambiado -= AlCambiarHistorial;
         };
 
         Pintar();
@@ -176,6 +178,18 @@ public class ConexionesView : UserControl
         var lectura = TelemetriaArduino.Interpretar(topico, payload);
         if (lectura != null) Dispatcher.UIThread.Post(() => AplicarLectura(lectura));
     }
+
+    /// <summary>Se guardó un registro de 5 min (o cambiaron los datos de prueba): la gráfica se repinta sola.</summary>
+    private void AlCambiarHistorial() => Dispatcher.UIThread.Post(() =>
+    {
+        if (!visible || cargando || pestana != "Panel") return;
+        if (comboGrafica?.IsDropDownOpen == true)
+        {
+            repintarPendiente = true;
+            return;
+        }
+        PintarGrafica();
+    });
 
     private void AlCambiarEstadoMqtt(string estado) => Dispatcher.UIThread.Post(() =>
     {
@@ -484,26 +498,38 @@ public class ConexionesView : UserControl
         contenido.Children.Add(TarjetaSensores());
     }
 
+    private static readonly string[] MedidasGrafica = { "temperatura", "humedad", "humedad_suelo", "uv" };
+
+    private static string UnidadMedida(string medida) => medida switch
+    {
+        "temperatura" => "°C",
+        "humedad" or "humedad_suelo" => "%",
+        "uv" => "índice UV",
+        "luminosidad" => "lux",
+        _ => string.Empty,
+    };
+
     private Control TarjetaGrafica()
     {
         var titulo = new StackPanel { Spacing = 2 };
         titulo.Children.Add(UiDron.T("Lecturas de sensores", 17, UiDron.Texto, FontWeight.Bold));
         var vivo = new Border { Width = 8, Height = 8, CornerRadius = new CornerRadius(4), Background = UiDron.C("#10B981"), VerticalAlignment = VerticalAlignment.Center };
-        titulo.Children.Add(UiDron.Fila(6, vivo, UiDron.T("En vivo", 12, UiDron.Muted, envolver: false)));
+        titulo.Children.Add(UiDron.Fila(6, vivo, UiDron.T($"Promedio cada {HistorialLecturas.MinutosIntervalo} min · hora de Colombia", 12, UiDron.Muted, envolver: false)));
 
+        // Una opción por medida: con el nombre del sensor registrado si existe, o el de la medida si solo hay historial local.
         var opciones = new List<(string, object?)> { ("Todos los sensores", null) };
-        foreach (var medida in Medidas)
+        foreach (var medida in MedidasGrafica)
         {
             var primero = sensores.Where(s => s.Medida == medida).OrderBy(s => s.Nombre, StringComparer.OrdinalIgnoreCase).FirstOrDefault();
-            if (primero != null) opciones.Add((primero.Nombre, primero.Id));
+            opciones.Add((primero?.Nombre ?? UiConexion.NombreMedida(medida), medida));
         }
-        if (sensorGrafica is int elegido && opciones.All(o => !Equals(o.Item2, elegido))) sensorGrafica = null;
-        var combo = VentanaModal.Opciones(opciones, sensorGrafica);
+        if (medidaGrafica != null && opciones.All(o => !Equals(o.Item2, medidaGrafica))) medidaGrafica = null;
+        var combo = VentanaModal.Opciones(opciones, medidaGrafica);
         comboGrafica = combo;
         combo.MinWidth = 170;
         combo.SelectionChanged += (_, _) =>
         {
-            sensorGrafica = VentanaModal.Valor(combo) as int?;
+            medidaGrafica = VentanaModal.Valor(combo) as string;
             PintarGrafica();
         };
 
@@ -517,18 +543,46 @@ public class ConexionesView : UserControl
         UiConexion.Quitar(contenedorRango);
         UiConexion.Quitar(contenedorGrafica);
         UiConexion.Quitar(contenedorLeyenda);
+        UiConexion.Quitar(contenedorAvisoPrueba);
         var panel = new StackPanel();
         panel.Children.Add(cabecera);
+        panel.Children.Add(contenedorAvisoPrueba);
         panel.Children.Add(contenedorGrafica);
         panel.Children.Add(contenedorLeyenda);
+#if DEBUG
+        panel.Children.Add(BotonesPrueba());
+#endif
         PintarGrafica();
         return UiDron.Card(panel, new Thickness(20));
     }
 
+    private readonly Border contenedorAvisoPrueba = new() { Margin = new Thickness(0, 0, 0, 8) };
+
+#if DEBUG
+    /// <summary>SOLO DEBUG: genera o borra datos inventados (archivo aparte, marcado como PRUEBA).</summary>
+    private Control BotonesPrueba()
+    {
+        var estado = UiDron.T(string.Empty, 12, UiDron.Muted, envolver: false);
+        var generar = UiDron.Btn("Generar datos de prueba (30 días)", "outline", null, true, () =>
+        {
+            var n = HistorialLecturas.GenerarPrueba();
+            estado.Text = $"{n} registros de prueba creados.";
+        });
+        var borrar = UiDron.Btn("Borrar datos de prueba", "outline", null, true, () =>
+        {
+            HistorialLecturas.BorrarPrueba();
+            estado.Text = "Datos de prueba borrados.";
+        });
+        var fila = UiDron.Fila(8, UiDron.Badge("DEBUG", "#FEF3C7", "#92400E"), generar, borrar, estado);
+        fila.Margin = new Thickness(0, 12, 0, 0);
+        return fila;
+    }
+#endif
+
     private void PintarRango()
     {
         var fila = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2 };
-        foreach (var r in new[] { "1 h", "24 h", "7 días" })
+        foreach (var r in new[] { "Día", "Semana", "Mes" })
         {
             var activo = r == rango;
             var opcion = new Border
@@ -555,87 +609,116 @@ public class ConexionesView : UserControl
     private void PintarGrafica()
     {
         PintarRango();
-        var (etiquetas, series, minimo, maximo, derecha) = DatosGrafica();
-        if (series.Count == 0 || series.All(s => s.Valores.All(v => v == null)))
+        var d = DatosGrafica();
+        contenedorAvisoPrueba.Child = d.HayPrueba
+            ? UiDron.Aviso("Esta gráfica incluye DATOS DE PRUEBA inventados (solo Debug). Bórralos con «Borrar datos de prueba».", "aviso")
+            : null;
+        contenedorAvisoPrueba.IsVisible = d.HayPrueba;
+        if (d.Series.Count == 0 || d.Series.All(s => s.Valores.All(v => v == null)))
         {
-            var vacio = UiCultivo.Vacio(Ico.Barras, "Sin lecturas en este rango", "Cuando los sensores envíen datos verás aquí su comportamiento.");
+            var vacio = UiCultivo.Vacio(Ico.Barras, "Sin lecturas en este rango",
+                $"Mientras lleguen datos por MQTT se guarda un promedio cada {HistorialLecturas.MinutosIntervalo} min; el primero aparecerá aquí solo.");
             contenedorGrafica.Child = new Border { Height = 300, Child = vacio };
         }
         else
         {
-            contenedorGrafica.Child = new GraficaSensores(etiquetas, series, 300, minimo, maximo, derecha);
+            contenedorGrafica.Child = new GraficaSensores(d.Etiquetas, d.Series, 300, d.Minimo, d.Maximo)
+            {
+                Barras = rango != "Día",
+                TituloIzquierdo = d.TituloIzq,
+                TituloDerecho = d.TituloDer,
+                EscalaPorcentaje = d.EscalaPorcentaje,
+                Marcas = d.Marcas,
+                TitulosTooltip = d.Titulos,
+            };
         }
-        contenedorLeyenda.Child = UiConexion.Leyenda(series.Select(s => (s.Nombre, s.Color)));
+        contenedorLeyenda.Child = UiConexion.Leyenda(d.Series.Select(s => (s.Unidad.Length > 0 ? $"{s.Nombre} ({s.Unidad})" : s.Nombre, s.Color)));
     }
 
-    private (string[] Etiquetas, List<SerieSensor> Series, double? Minimo, double? Maximo, bool Derecha) DatosGrafica()
+    private sealed record DatosGraficaSensores(
+        string[] Etiquetas, string[] Titulos, int[]? Marcas, List<SerieSensor> Series,
+        double? Minimo, double? Maximo, string? TituloIzq, string? TituloDer, bool EscalaPorcentaje, bool HayPrueba);
+
+    /// <summary>
+    /// Día: últimas 24 h, un punto por intervalo de muestreo (línea).
+    /// Semana / Mes: últimos 7 / 30 días, promedio por día (barras). Todo en hora de Colombia.
+    /// Los promedios se ponderan por el número de muestras de cada registro.
+    /// </summary>
+    private DatosGraficaSensores DatosGrafica()
     {
-        var ahora = DateTime.Now;
+        var es = new System.Globalization.CultureInfo("es-CO");
+        var ahoraUtc = DateTime.UtcNow;
+        var intervalo = HistorialLecturas.Intervalo;
         int n;
-        TimeSpan paso;
-        DateTime inicio;
-        Func<DateTime, string> etiqueta;
-        switch (rango)
+        DateTime desdeUtc;
+        Func<RegistroMuestreo, int> indice;
+        string[] etiquetas, titulos;
+        int[]? marcas = null;
+
+        if (rango == "Día")
         {
-            case "1 h":
-                n = 12;
-                paso = TimeSpan.FromMinutes(5);
-                var bloque = new DateTime(ahora.Year, ahora.Month, ahora.Day, ahora.Hour, ahora.Minute / 5 * 5, 0);
-                inicio = bloque.AddMinutes(-5 * (n - 1));
-                etiqueta = d => d.ToString("HH:mm");
-                break;
-            case "7 días":
-                n = 7;
-                paso = TimeSpan.FromDays(1);
-                inicio = ahora.Date.AddDays(-(n - 1));
-                etiqueta = d => d.Date == ahora.Date ? "Hoy" : DiasCortos[(int)d.DayOfWeek];
-                break;
-            default:
-                n = 24;
-                paso = TimeSpan.FromHours(1);
-                inicio = new DateTime(ahora.Year, ahora.Month, ahora.Day, ahora.Hour, 0, 0).AddHours(-(n - 1));
-                etiqueta = d => d.ToString("HH:00");
-                break;
+            n = (int)(TimeSpan.FromHours(24).Ticks / intervalo.Ticks);
+            var ultimo = new DateTime(ahoraUtc.Ticks / intervalo.Ticks * intervalo.Ticks, DateTimeKind.Utc);
+            desdeUtc = ultimo - intervalo * (n - 1);
+            var inicio = desdeUtc;
+            indice = r => (int)Math.Floor((r.Fecha - inicio) / intervalo);
+            var horas = Enumerable.Range(0, n).Select(i => HoraColombia.De(inicio + intervalo * i)).ToArray();
+            etiquetas = horas.Select(h => h.ToString("HH:mm", es)).ToArray();
+            titulos = horas.Select(h => $"{h.ToString("ddd d MMM · HH:mm", es)}–{h.Add(intervalo):HH:mm}").ToArray();
+            marcas = Enumerable.Range(0, n).Where(i => horas[i].Minute == 0 && horas[i].Hour % 3 == 0).ToArray();
+        }
+        else
+        {
+            n = rango == "Semana" ? 7 : 30;
+            var primerDia = HoraColombia.Ahora.Date.AddDays(-(n - 1));
+            desdeUtc = HoraColombia.AUtc(primerDia);
+            indice = r => (int)(HoraColombia.De(r.Fecha).Date - primerDia).TotalDays;
+            var dias = Enumerable.Range(0, n).Select(i => primerDia.AddDays(i)).ToArray();
+            etiquetas = dias.Select(d => rango == "Semana" ? d.ToString("ddd d", es) : d.ToString("dd/MM", es)).ToArray();
+            titulos = dias.Select(d => d.ToString("dddd d 'de' MMMM", es) + " · promedio del día").ToArray();
         }
 
-        var etiquetas = Enumerable.Range(0, n).Select(i => etiqueta(inicio + paso * i)).ToArray();
+        var registros = HistorialLecturas.Desde(desdeUtc);
+        var hayPrueba = false;
 
-        double?[] Serie(IEnumerable<SensorIot> grupo)
+        double?[] Serie(string medida)
         {
             var sumas = new double[n];
-            var cuentas = new int[n];
-            foreach (var s in grupo)
+            var pesos = new double[n];
+            foreach (var r in registros)
             {
-                if (!lecturas.TryGetValue(s.Id, out var lista)) continue;
-                foreach (var l in lista)
-                {
-                    if (l.Fecha is not DateTime f || l.Numero is not double v) continue;
-                    var indice = (int)Math.Floor((f - inicio) / paso);
-                    if (indice < 0 || indice >= n) continue;
-                    sumas[indice] += v;
-                    cuentas[indice]++;
-                }
+                if (r.Sensor != medida) continue;
+                var i = indice(r);
+                if (i < 0 || i >= n) continue;
+                var peso = Math.Max(r.Muestras, 1);
+                sumas[i] += r.Promedio * peso;
+                pesos[i] += peso;
+                hayPrueba |= r.Prueba;
             }
-            return Enumerable.Range(0, n).Select(i => cuentas[i] == 0 ? (double?)null : sumas[i] / cuentas[i]).ToArray();
+            return Enumerable.Range(0, n).Select(i => pesos[i] == 0 ? (double?)null : Math.Round(sumas[i] / pesos[i], 2)).ToArray();
         }
 
         var series = new List<SerieSensor>();
-        if (sensorGrafica is int id && Sensor(id) is SensorIot sensor)
+        if (medidaGrafica is string m)
         {
-            var luz = sensor.Medida is "luminosidad" or "uv";
-            series.Add(new SerieSensor(UiConexion.NombreMedida(sensor.Medida, sensor), UiConexion.ColorSerie(sensor.Medida),
-                Serie(new[] { sensor }), luz, UiConexion.Unidad(sensor.Unidad)));
-            return (etiquetas, series, sensor.ValorMinimoSensor, sensor.ValorMaximoSensor, luz);
+            // Un solo sensor: todo en el eje izquierdo con su unidad; límites del sensor registrado si existe.
+            var sensor = sensores.Where(s => s.Medida == m).OrderBy(s => s.Nombre, StringComparer.OrdinalIgnoreCase).FirstOrDefault();
+            var unidad = UnidadMedida(m);
+            series.Add(new SerieSensor(UiConexion.NombreMedida(m, sensor), UiConexion.ColorSerie(m), Serie(m), false, unidad));
+            return new DatosGraficaSensores(etiquetas, titulos, marcas, series, sensor?.ValorMinimoSensor, sensor?.ValorMaximoSensor,
+                unidad.Length > 0 ? char.ToUpper(unidad[0]) + unidad[1..] : null, null, unidad == "%", hayPrueba);
         }
 
-        foreach (var medida in Medidas)
+        foreach (var medida in MedidasGrafica)
         {
-            var grupo = sensores.Where(s => s.Medida == medida).ToList();
-            if (grupo.Count == 0) continue;
-            series.Add(new SerieSensor(UiConexion.NombreMedida(medida), UiConexion.ColorSerie(medida), Serie(grupo),
-                medida == "luminosidad", UiConexion.Unidad(grupo[0].Unidad)));
+            var valores = Serie(medida);
+            var registrado = sensores.Any(s => s.Medida == medida);
+            if (!registrado && valores.All(v => v == null)) continue;
+            series.Add(new SerieSensor(UiConexion.NombreMedida(medida), UiConexion.ColorSerie(medida), valores, medida == "uv", UnidadMedida(medida)));
         }
-        return (etiquetas, series, null, null, false);
+        var izq = string.Join(" · ", series.Where(s => !s.EjeDerecho).Select(s => s.Unidad).Distinct());
+        return new DatosGraficaSensores(etiquetas, titulos, marcas, series, null, null,
+            izq.Length > 0 ? izq : null, series.Any(s => s.EjeDerecho) ? "Índice UV" : null, true, hayPrueba);
     }
 
     private Control TarjetaDona()
