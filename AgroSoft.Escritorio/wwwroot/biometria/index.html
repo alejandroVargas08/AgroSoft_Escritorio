@@ -32,6 +32,11 @@ button:disabled,select:disabled{opacity:.55;cursor:default}
 <button id="cancelar">Cancelar</button>
 </div>
 <script>
+// El navegador guardaba en caché weights.bin (su dirección no cambia al reentrenar) y mezclaba
+// el model.json nuevo con los pesos viejos. Todas las descargas se piden sin caché.
+const fetchOriginal = window.fetch.bind(window);
+window.fetch = (recurso, opciones) => fetchOriginal(recurso, Object.assign({}, opciones, { cache: "no-store" }));
+
 const parametros = new URLSearchParams(location.search);
 const modo = parametros.get("modo");
 const accion = parametros.get("accion");
@@ -96,7 +101,9 @@ function explicarError(e) {
 
 async function abrirCamara(video, id) {
   if (camara) camara.getTracks().forEach(t => t.stop());
-  const restricciones = { width: 640, height: 480 };
+  // Postura: Teachable Machine graba sus ejemplos a 320x240; se usa lo mismo para que el
+  // encuadre (y el tamaño del cuerpo en la imagen) sea igual al del entrenamiento.
+  const restricciones = accion === "tm" && modo === "postura" ? { width: 320, height: 240, frameRate: 30 } : { width: 640, height: 480 };
   if (id) restricciones.deviceId = { exact: id };
   camara = await navigator.mediaDevices.getUserMedia({ video: restricciones, audio: false });
   video.srcObject = camara;
@@ -222,7 +229,7 @@ const esFondo = clase => /background|fondo/i.test(clase);
 const VOZ_MIN_VENTANAS = 2;
 const VOZ_MAYORIA = 0.6;
 const VOZ_SEGURA = 0.95;
-const VOZ_SEGUIDAS = 3;
+const VOZ_SEGUIDAS = 2;
 
 const REINTENTOS = 3;
 const esperar = ms => new Promise(ok => setTimeout(ok, ms));
@@ -383,7 +390,7 @@ async function iniciarTmVoz(url) {
     await reconocedor.listen(r => {
       let mejor = 0;
       r.scores.forEach((p, i) => { if (p > r.scores[mejor]) mejor = i; });
-      ventanas.push({ clase: etiquetas[mejor], p: r.scores[mejor] });
+      ventanas.push({ clase: etiquetas[mejor], p: r.scores[mejor], scores: Array.from(r.scores) });
       // Si la misma clase gana dos ventanas seguidas con seguridad alta, la
       // frase ya se dijo: se termina sin esperar a que se acaben los segundos
       const ultimas = ventanas.slice(-VOZ_SEGUIDAS);
@@ -411,19 +418,19 @@ async function iniciarTmVoz(url) {
         terminar({ tipo: "error", mensaje: "No se escuchó bien la frase. Dila completa y más cerca del micrófono." });
         return;
       }
-      const votos = {};
-      alrededor.forEach(w => {
-        const v = votos[w.clase] || (votos[w.clase] = { veces: 0, suma: 0 });
-        v.veces++;
-        v.suma += w.p;
-      });
-      const [clase, v] = Object.entries(votos).sort((x, y) => y[1].veces - x[1].veces || y[1].suma - x[1].suma)[0];
-      // Debe ganar la mayoría de las ventanas de la frase; si no, el modelo dudó
-      if (v.veces / alrededor.length < VOZ_MAYORIA) {
-        terminar({ tipo: "reconocido", clase: "Nadie", confianza: 1 - v.veces / alrededor.length });
+      // Se promedian las probabilidades de TODAS las clases en las ventanas de la frase
+      // (el pico y la ventana de cada lado). Es más estable que contar quién ganó cada
+      // ventana: una ventana que solo toca el borde de la palabra ya no tumba el resultado.
+      const cerca = ventanas.slice(Math.max(0, pico - 1), pico + 2).filter(esVoz);
+      const promedio = etiquetas.map((_, k) => cerca.reduce((t, w) => t + w.scores[k], 0) / cerca.length);
+      let gana = 0;
+      promedio.forEach((p, k) => { if (p > promedio[gana]) gana = k; });
+      const clase = etiquetas[gana];
+      if (esFondo(clase)) {
+        terminar({ tipo: "error", mensaje: "No se escuchó bien la frase. Dila completa y más cerca del micrófono." });
         return;
       }
-      terminar({ tipo: "reconocido", clase, confianza: v.suma / v.veces });
+      terminar({ tipo: "reconocido", clase, confianza: promedio[gana] });
     };
     avanzar();
   };
@@ -482,11 +489,22 @@ async function principal() {
   }
 }
 
-comenzar.onclick = () => {
+// Postura: la persona presiona Comenzar junto al PC y luego tiene que alejarse hasta
+// verse de cuerpo entero. Se da una cuenta regresiva antes de empezar a reconocer.
+const CUENTA_POSTURA = 6;
+
+comenzar.onclick = async () => {
   if (capturando || accion === "tm" && modo === "voz") return;
-  capturando = true;
   comenzar.disabled = true;
   selector.disabled = true;
+  if (accion === "tm" && modo === "postura") {
+    for (let s = CUENTA_POSTURA; s > 0; s--) {
+      if (terminado) return;
+      estado.textContent = `Aléjate y ponte en tu pose... ${s}`;
+      await new Promise(r => setTimeout(r, 1000));
+    }
+  }
+  capturando = true;
   estado.textContent = accion === "tm" ? (modo === "postura" ? "Haz tu pose y quédate quieto..." : "Reconociendo...")
     : registro ? "Capturando fotos, mueve la cabeza despacio..." : "Capturando...";
 };
